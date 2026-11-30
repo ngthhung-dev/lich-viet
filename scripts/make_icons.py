@@ -49,7 +49,7 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
         ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 26, x1, y1 + 26), r, fill=(20, 10, 80, 110))
         img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(28)))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle(box, r, fill=WHITE, outline=(214, 222, 235, 255), width=max(2, int((x1 - x0) * 0.012)))
+    d.rounded_rectangle(box, r, fill=WHITE)
     hh = (y1 - y0) * 0.24
     # Dải đầu tờ lịch: chuyển màu xanh dương -> tím
     hm = Image.new('L', img.size, 0)
@@ -67,22 +67,23 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
 
 # Vài ô ngày tô màu (vị trí hàng, cột) như đánh dấu sự kiện trên lịch.
 CELL_COLORS = {
-    # Màu đi theo vòng màu (ấm -> lạnh) dọc một đường chữ V: đỏ -> cam -> xanh ngọc -> xanh dương -> tím.
+    # Lưới 5 cột x 3 hàng, ô màu tạo chữ V cân đối, màu đi theo vòng màu:
+    # đỏ -> cam -> xanh ngọc (đáy) -> xanh dương -> tím.
     (0, 0): (244, 63, 94, 255),    # hồng đỏ
     (1, 1): (249, 115, 22, 255),   # cam
     (2, 2): (20, 184, 166, 255),   # xanh ngọc
     (1, 3): (59, 130, 246, 255),   # xanh dương
-    (0, 3): (139, 92, 246, 255),   # tím
+    (0, 4): (139, 92, 246, 255),   # tím
 }
 
 
-def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, extra=None, cols: int = 4, rows: int = 3) -> None:
+def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, extra=None, cols: int = 5, rows: int = 3) -> None:
     """Lưới ô ngày bo góc, ô (1, 2) màu `hi`, các ô trong `extra` tô màu riêng."""
     extra = extra or {}
     x0, y0, x1, y1 = area
     w, h = x1 - x0, y1 - y0
-    mx, my = w * 0.13, h * 0.15
-    gx, gy = w * 0.05, h * 0.07
+    mx, my = w * 0.10, h * 0.14
+    gx, gy = w * 0.045, h * 0.07
     cw = (w - 2 * mx - (cols - 1) * gx) / cols
     ch = (h - 2 * my - (rows - 1) * gy) / rows
     for rr in range(rows):

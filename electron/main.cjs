@@ -1,5 +1,5 @@
 // Tiến trình chính của bản Windows: cửa sổ, khay hệ thống, lưu file dữ liệu, thông báo, chạy cùng Windows.
-const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, nativeImage, shell, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -9,13 +9,17 @@ let win = null;
 let tray = null;
 let quitting = false;
 
+// Bản dev dùng thư mục dữ liệu riêng, không đụng vào dữ liệu của app đã cài.
+if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + ' Dev');
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => showWindow());
 }
 
-app.setAppUserModelId(APP_ID);
+// Bản dev (chạy bằng electron.exe) dùng mã riêng, để Windows không gán nhầm icon Electron cho app đã cài trên taskbar.
+app.setAppUserModelId(app.isPackaged ? APP_ID : APP_ID + '.dev');
 
 const dataFile = () => path.join(app.getPath('userData'), 'data.json');
 const iconPath = (name) => path.join(__dirname, '..', 'build', name);
@@ -28,9 +32,12 @@ function showWindow() {
 }
 
 function createWindow(show) {
+  // Cửa sổ vừa màn hình (tối đa 1180x820) và nằm giữa màn hình.
+  const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: 1180,
-    height: 800,
+    width: Math.min(1180, Math.round(sw * 0.9)),
+    height: Math.min(820, Math.round(sh * 0.9)),
+    center: true,
     minWidth: 380,
     minHeight: 560,
     show: false,

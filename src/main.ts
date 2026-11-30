@@ -83,12 +83,6 @@ function render() {
   root.replaceChildren(
     h('div', { class: 'shell' },
       renderHeader(),
-      h('nav', { class: 'tabs' },
-        tabBtn('calendar', 'Lịch', 'calendar'),
-        tabBtn('events', 'Ngày quan trọng', 'star', 'Ngày nhớ'),
-        tabBtn('notes', 'Ghi chú', 'note'),
-        tabBtn('settings', 'Cài đặt', 'gear'),
-      ),
       h('main', { class: `content view-${view}` },
         view === 'calendar' ? renderCalendarView()
           : view === 'events' ? renderEventsView()
@@ -118,20 +112,30 @@ function finishGuide() {
 function tabBtn(v: View, label: string, ic: 'calendar' | 'star' | 'note' | 'gear', short?: string) {
   return h('button', {
     class: 'tab' + (view === v ? ' active' : ''),
+    title: label,
     onclick: () => go(v),
-  }, icon(ic, 22), short ? [h('span', { class: 'long' }, label), h('span', { class: 'short' }, short)] : h('span', null, label));
+  }, icon(ic, 20), short ? [h('span', { class: 'long' }, label), h('span', { class: 'short' }, short)] : h('span', null, label));
 }
 
+/** Thanh trên: logo + tên app, menu, đồng hồ + hướng dẫn trên cùng một hàng, căn giữa. */
 function renderHeader() {
   return h('header', { class: 'topbar' },
-    h('button', { class: 'brand', title: 'Giới thiệu', onclick: () => go('about') },
-      h('img', { src: './icon.png', alt: '', class: 'brand-logo' }),
-      h('span', { class: 'brand-name' }, APP_NAME),
-      h('span', { class: 'brand-by' }, `by ${APP_AUTHOR}`),
-    ),
-    h('div', { class: 'top-right' },
-      h('div', { class: 'clock' }, h('span', { id: 'clock' }, clockText()), h('span', { class: 'clock-cc', id: 'clock-cc' }, clockCanChi())),
-      h('button', { class: 'top-btn' + (view === 'help' ? ' on' : ''), title: 'Hướng dẫn sử dụng', onclick: () => go('help') }, icon('help', 20)),
+    h('div', { class: 'topbar-inner' },
+      h('button', { class: 'brand', title: 'Giới thiệu', onclick: () => go('about') },
+        h('img', { src: './icon.png', alt: '', class: 'brand-logo' }),
+        h('span', { class: 'brand-name' }, APP_NAME),
+        h('span', { class: 'brand-by' }, `by ${APP_AUTHOR}`),
+      ),
+      h('nav', { class: 'tabs' },
+        tabBtn('calendar', 'Lịch', 'calendar'),
+        tabBtn('events', 'Ngày quan trọng', 'star', 'Ngày nhớ'),
+        tabBtn('notes', 'Ghi chú', 'note'),
+        tabBtn('settings', 'Cài đặt', 'gear'),
+      ),
+      h('div', { class: 'top-right' },
+        h('div', { class: 'clock' }, h('span', { id: 'clock' }, clockText()), h('span', { class: 'clock-cc', id: 'clock-cc' }, clockCanChi())),
+        h('button', { class: 'top-btn' + (view === 'help' ? ' on' : ''), title: 'Hướng dẫn sử dụng', onclick: () => go('help') }, icon('help', 20)),
+      ),
     ),
   );
 }
