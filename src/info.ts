@@ -122,8 +122,7 @@ export function renderHelp(onClose?: () => void) {
 
     section('9. Cập nhật phiên bản mới', false,
       ul(
-        ['App tự kiểm tra bản mới trên GitHub khi mở (mỗi ngày một lần) và báo khi có bản mới. Tắt ở ', b('Cài đặt → Trợ giúp'), '.'],
-        ['Kiểm tra bằng tay: ', b('Cài đặt → Kiểm tra cập nhật'), ' hoặc nút trong trang Giới thiệu.'],
+        ['Mở trang ', b('Giới thiệu'), ' (bấm logo Lịch Việt, hoặc Cài đặt → Giới thiệu & bản quyền) rồi bấm ', b('Kiểm tra cập nhật'), '. App sẽ xem bản mới nhất trên GitHub.'],
         isWin ? ['Windows: bấm ', b('Tải và cài đặt'), ', app tự tải bộ cài, cài đè và mở lại. Dữ liệu được giữ nguyên.'] : ['Điện thoại: bấm tải bản mới rồi mở file để cài đè lên bản cũ. Dữ liệu được giữ nguyên.'],
       )),
 

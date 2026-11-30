@@ -16,7 +16,7 @@ import {
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
 import { App } from '@capacitor/app';
 import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
-import { fetchLatest, compareVersions, shouldAutoCheck, markChecked, RELEASES_PAGE, type UpdateInfo } from './update.ts';
+import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
 
@@ -89,7 +89,7 @@ function render() {
           : view === 'events' ? renderEventsView()
             : view === 'notes' ? renderNotesView()
               : view === 'help' ? renderHelp(data.settings.guideSeen ? undefined : finishGuide)
-                : view === 'about' ? renderAbout(appVersion, () => checkUpdate(true))
+                : view === 'about' ? renderAbout(appVersion, checkUpdate)
                   : renderSettingsView(),
       ),
     ),
@@ -902,12 +902,7 @@ function renderSettingsView() {
     h('section', { class: 'card' },
       h('h3', null, 'Trợ giúp'),
       h('button', { class: 'link-row', onclick: () => go('help') }, icon('help', 18), h('span', null, 'Hướng dẫn sử dụng'), icon('right', 16)),
-      h('button', { class: 'link-row', onclick: () => go('about') }, icon('info', 18), h('span', null, 'Giới thiệu & bản quyền'), icon('right', 16)),
-      h('button', { class: 'link-row', onclick: () => checkUpdate(true) }, icon('download', 18), h('span', null, 'Kiểm tra cập nhật'), h('small', { class: 'muted' }, `Đang dùng ${appVersion}`)),
-      h('label', { class: 'check' },
-        h('input', { type: 'checkbox', checked: data.settings.autoUpdateCheck, onchange: (ev: Event) => { data.settings.autoUpdateCheck = (ev.target as HTMLInputElement).checked; changed(); } }),
-        'Tự kiểm tra bản mới khi mở app'),
-    ),
+      h('button', { class: 'link-row', onclick: () => go('about') }, icon('info', 18), h('span', null, 'Giới thiệu & bản quyền'), icon('right', 16)),    ),
     h('p', { class: 'muted center' }, `${APP_NAME} ${appVersion} by ${APP_AUTHOR}`, h('br'), APP_COPYRIGHT),
   );
 }
@@ -994,17 +989,17 @@ function openExternal(url: string) {
 
 let checkingUpdate = false;
 
-async function checkUpdate(manual: boolean) {
+/** Chỉ chạy khi người dùng bấm "Kiểm tra cập nhật" trong trang Giới thiệu. */
+async function checkUpdate() {
   if (checkingUpdate) return;
   checkingUpdate = true;
-  if (manual) toast('Đang kiểm tra cập nhật…');
+  toast('Đang kiểm tra cập nhật…');
   try {
     const info = await fetchLatest();
-    markChecked();
     if (info.version && compareVersions(info.version, appVersion) > 0) openUpdateDialog(info);
-    else if (manual) toast(`Bạn đang dùng bản mới nhất (${appVersion})`);
+    else toast(`Bạn đang dùng bản mới nhất (${appVersion})`);
   } catch (err) {
-    if (manual) toast('Không kiểm tra được cập nhật. Kiểm tra kết nối mạng rồi thử lại.');
+    toast('Không kiểm tra được cập nhật. Kiểm tra kết nối mạng rồi thử lại.');
     console.warn('update check', err);
   } finally {
     checkingUpdate = false;
@@ -1087,8 +1082,6 @@ async function boot() {
   }
   render();
   scheduler.start();
-  // Tự kiểm tra bản mới (mỗi ngày tối đa 1 lần), không làm phiền nếu lỗi mạng.
-  if (data.settings.autoUpdateCheck && shouldAutoCheck()) setTimeout(() => checkUpdate(false), 5000);
   if (isNative) {
     // Nút Back của Android: đóng hộp thoại -> về tab Lịch -> thoát app.
     App.addListener('backButton', () => {

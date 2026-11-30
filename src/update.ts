@@ -41,15 +41,3 @@ export async function fetchLatest(): Promise<UpdateInfo> {
     asset: a ? { name: a.name, url: a.browser_download_url, size: a.size } : null,
   };
 }
-
-const LAST_CHECK_KEY = 'lich-viet-last-update-check';
-
-/** Có nên tự kiểm tra lúc mở app không (tối đa mỗi ngày một lần). */
-export function shouldAutoCheck(): boolean {
-  const last = Number(localStorage.getItem(LAST_CHECK_KEY) || 0);
-  return Date.now() - last > 20 * 3600 * 1000;
-}
-
-export function markChecked() {
-  localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
-}
