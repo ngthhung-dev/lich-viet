@@ -67,10 +67,11 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
 
 # Vài ô ngày tô màu (vị trí hàng, cột) như đánh dấu sự kiện trên lịch.
 CELL_COLORS = {
-    (0, 1): (20, 184, 166, 255),   # xanh ngọc
-    (0, 3): (139, 92, 246, 255),   # tím
-    (2, 0): (59, 130, 246, 255),   # xanh dương
-    (2, 2): (244, 63, 94, 255),    # hồng đỏ
+    (0, 2): (249, 115, 22, 255),   # cam
+    (1, 0): (244, 63, 94, 255),    # hồng đỏ
+    (1, 3): (20, 184, 166, 255),   # xanh ngọc
+    (2, 1): (139, 92, 246, 255),   # tím
+    (2, 3): (59, 130, 246, 255),   # xanh dương
 }
 
 
@@ -88,7 +89,7 @@ def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, extra=None, cols: int = 4,
             cx0 = x0 + mx + cc * (cw + gx)
             cy0 = y0 + my + rr * (ch + gy)
             d.rounded_rectangle((cx0, cy0, cx0 + cw, cy0 + ch), min(cw, ch) * 0.28,
-                                fill=hi if (rr, cc) == (1, 2) else extra.get((rr, cc), base))
+                                fill=extra.get((rr, cc), hi if not extra and (rr, cc) == (1, 2) else base))
 
 
 def gradient(s: int) -> Image.Image:
