@@ -12,9 +12,16 @@ export const APP_COPYRIGHT = `Copyright © 2026 ${APP_AUTHOR}`;
 const LOGO = './icon.png';
 
 function section(title: string, open: boolean, ...body: (HTMLElement | string | null)[]) {
-  return h('details', { class: 'guide-sec card', open },
+  const el = h('details', { class: 'guide-sec card', open, name: 'guide' },
     h('summary', null, h('span', null, title), icon('right', 18)),
     h('div', { class: 'guide-body' }, ...body));
+  // Mở mục này thì đóng các mục khác (dự phòng cho WebView chưa hỗ trợ thuộc tính name).
+  el.addEventListener('toggle', () => {
+    if (!el.open) return;
+    el.parentElement?.querySelectorAll<HTMLDetailsElement>('details.guide-sec[open]').forEach((d) => { if (d !== el) d.open = false; });
+    setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+  });
+  return el;
 }
 
 const p = (...c: (string | HTMLElement)[]) => h('p', null, ...c);
@@ -41,6 +48,8 @@ export function renderHelp(onClose?: () => void) {
         ['Bấm vào một ngày để xem chi tiết: can chi ngày/tháng/năm, tiết khí, giờ hoàng đạo, ngày lễ, việc cần làm.'],
         ['Chuyển tháng bằng nút ‹ ›', isWin ? '' : ' hoặc vuốt ngang trên lịch', '. Nút ', b('Hôm nay'), ' quay về ngày hiện tại.'],
         ['Mục ', b('Sắp tới'), ' liệt kê ngày lễ và ngày quan trọng trong 45 ngày tới.'],
+        ['Mỗi ngày có một câu ', b('ca dao, tục ngữ hoặc thơ'), ' kèm giải nghĩa; bấm nút ↻ để xem câu khác.'],
+        ['Ngày lễ, mùng 1, ngày rằm, ngày giỗ có nút ', b('Ý nghĩa & văn khấn'), ': giải thích nguồn gốc, phong tục, lễ vật và bài văn khấn tham khảo (có nút sao chép).'],
       )),
 
     section('2. Đổi ngày âm ↔ dương', false,

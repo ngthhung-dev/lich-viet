@@ -17,6 +17,8 @@ import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureN
 import { App } from '@capacitor/app';
 import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
 import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
+import { quoteOfDay } from './content/quotes.ts';
+import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
 
@@ -297,15 +299,30 @@ function renderDayDetail() {
       h('dt', null, 'Giờ hoàng đạo'),
       h('dd', { class: 'hd' }, hd.map((g) => h('span', { class: 'chip' }, `${g.chi} ${g.from}-${g.to}h`))),
     ),
-    items.holidays.length
-      ? h('div', { class: 'day-list' }, items.holidays.map((x) =>
-        h('div', { class: 'item holiday' }, icon('star', 16), h('span', null, x.name), x.dayOff ? h('em', null, 'Nghỉ lễ') : null)))
+    items.holidays.length || l.day === 1 || l.day === 15
+      ? h('div', { class: 'day-list' },
+        items.holidays.map((x) => {
+          const g = guideFor(x.id);
+          return h(g ? 'button' : 'div', { class: 'item holiday' + (g ? ' link' : ''), onclick: g ? () => openGuide(g) : undefined },
+            icon('star', 16), h('span', null, x.name),
+            x.dayOff ? h('em', null, 'Nghỉ lễ') : null,
+            g ? h('small', { class: 'item-more' }, g.prayers?.length ? 'Ý nghĩa & văn khấn' : 'Ý nghĩa', icon('right', 14)) : null);
+        }),
+        // Mùng 1, ngày rằm hằng tháng (rằm đã có hướng dẫn riêng ở ngày lễ thì không lặp lại)
+        (l.day === 1 || l.day === 15) && !items.holidays.some((x) => guideFor(x.id)?.prayers?.length)
+          ? h('button', { class: 'item ritual link', onclick: () => openGuide(MUNG1_RAM) },
+            icon('moon', 16), h('span', null, l.day === 1 ? `Mùng 1 tháng ${lunarMonthName(l.month, l.leap)}` : `Rằm tháng ${lunarMonthName(l.month, l.leap)}`),
+            h('small', { class: 'item-more' }, 'Lễ vật & văn khấn', icon('right', 14)))
+          : null)
       : null,
     items.events.length
       ? h('div', { class: 'day-list' }, items.events.map((e) => {
         const age = eventAge(e, d);
-        return h('button', { class: 'item event', onclick: () => openEventDialog(e) },
-          icon('bell', 16), h('span', null, e.title + (age > 0 ? ` (${age} năm)` : '')), h('em', null, eventDateLabel(e)));
+        const isGio = /giỗ/i.test(e.title);
+        return h('div', { class: 'event-wrap' },
+          h('button', { class: 'item event', onclick: () => openEventDialog(e) },
+            icon('bell', 16), h('span', null, e.title + (age > 0 ? ` (${age} năm)` : '')), h('em', null, eventDateLabel(e))),
+          isGio ? h('button', { class: 'item ritual link small', onclick: () => openGuide(GIO) }, icon('note', 14), h('span', null, 'Lễ vật & văn khấn ngày giỗ'), icon('right', 14)) : null);
       }))
       : null,
     items.notes.length
@@ -315,7 +332,55 @@ function renderDayDetail() {
       h('button', { class: 'btn', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('plus', 16), 'Ghi chú'),
       h('button', { class: 'btn outline', onclick: () => openEventDialog(undefined, d) }, icon('plus', 16), 'Ngày quan trọng'),
     ),
+    renderQuote(d),
   );
+}
+
+// ================= Lời hay mỗi ngày, hướng dẫn ngày lễ =================
+
+let quoteOffset = 0;
+let quoteDayKey = '';
+
+function renderQuote(d: DayInfo) {
+  const key = isoDate(d.day, d.month, d.year);
+  if (key !== quoteDayKey) { quoteDayKey = key; quoteOffset = 0; }
+  const q = quoteOfDay(jdFromDate(d.day, d.month, d.year), quoteOffset);
+  const box = h('div', { class: 'quote' },
+    h('div', { class: 'quote-head' },
+      h('span', { class: 'quote-kind' }, q.kind),
+      h('button', { class: 'icon-btn small', title: 'Câu khác', onclick: () => { quoteOffset++; box.replaceWith(renderQuote(d)); } }, icon('repeat', 16)),
+    ),
+    h('p', { class: 'quote-text' }, q.text),
+    q.author ? h('p', { class: 'quote-author' }, '— ', q.author) : null,
+    q.note ? h('p', { class: 'quote-note' }, q.note) : null,
+  );
+  return box;
+}
+
+function openGuide(g: DayGuide) {
+  const list = (items: string[]) => h('ul', null, items.map((t) => h('li', null, t)));
+  modal(g.title, h('div', { class: 'guide-dlg' },
+    h('h4', null, 'Ý nghĩa'),
+    ...g.about.map((p) => h('p', null, p)),
+    g.customs?.length ? [h('h4', null, 'Phong tục'), list(g.customs)] : null,
+    g.offerings?.length ? [h('h4', null, 'Lễ vật'), list(g.offerings)] : null,
+    g.prayers?.length
+      ? [
+        h('h4', null, 'Văn khấn'),
+        h('p', { class: 'muted small-note' }, 'Văn khấn tham khảo theo lối cổ truyền; mỗi vùng, mỗi nhà có thể khác. Thay dấu … bằng thông tin của gia đình.'),
+        ...g.prayers.map((p, i) => {
+          const copy = h('button', { class: 'btn small ghost', onclick: async (ev: Event) => {
+            ev.preventDefault();
+            try { await navigator.clipboard.writeText(p.text); toast('Đã sao chép văn khấn'); } catch { toast('Không sao chép được'); }
+          } }, 'Sao chép');
+          return h('details', { class: 'prayer', open: i === 0 },
+            h('summary', null, h('span', null, p.title), icon('right', 16)),
+            h('div', { class: 'prayer-text' }, p.text),
+            h('div', { class: 'prayer-actions' }, copy));
+        }),
+      ]
+      : null,
+  ));
 }
 
 function renderUpcoming() {
