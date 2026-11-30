@@ -1043,25 +1043,31 @@ function openUpdateDialog(info: UpdateInfo) {
   const later = h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Để sau');
   let main: HTMLButtonElement;
   if (desktop && info.asset) {
+    const label = `Tải và cài đặt${sizeMb}`;
     main = h('button', { class: 'btn', onclick: async () => {
       main.disabled = true; later.disabled = true;
+      main.textContent = 'Đang tải…';
       bar.style.display = 'block'; status.style.display = 'block';
       status.textContent = 'Đang tải bộ cài…';
       const off = desktop!.onUpdateProgress((p) => {
-        (bar.firstChild as HTMLElement).style.width = `${Math.round(p * 100)}%`;
-        status.textContent = `Đang tải bộ cài… ${Math.round(p * 100)}%`;
+        const pct = Math.round(p * 100);
+        (bar.firstChild as HTMLElement).style.width = `${pct}%`;
+        status.textContent = `Đang tải bộ cài… ${pct}%`;
+        main.textContent = pct >= 100 ? 'Đang cài…' : `Đang tải ${pct}%`;
       });
       try {
         await persistNow();
         await desktop!.installUpdate(info.asset!.url);
-        status.textContent = 'Đang cài bản mới, app sẽ tự mở lại sau ít giây…';
+        main.textContent = 'Đang cài…';
+        status.textContent = 'Đã tải xong. App sẽ tự đóng, cài bản mới và mở lại sau ít giây…';
       } catch (err) {
         status.textContent = 'Lỗi: ' + (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
         main.disabled = false; later.disabled = false;
+        main.textContent = label;
       } finally {
         off();
       }
-    } }, `Tải và cài đặt${sizeMb}`);
+    } }, label);
   } else if (platformName === 'android' && info.asset) {
     main = h('button', { class: 'btn', onclick: () => { openExternal(info.asset!.url); dlg.close(); } }, `Tải bản mới (APK)${sizeMb}`);
   } else {

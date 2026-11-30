@@ -118,6 +118,7 @@ h3 { margin: 0 0 10px; font-size: 16px; }
   background: var(--accent); color: var(--on-accent); font-weight: 600;
 }
 .btn:hover { filter: brightness(1.05); }
+.btn:disabled, .icon-btn:disabled { opacity: .5; cursor: default; filter: none; pointer-events: none; }
 .btn.outline { background: transparent; color: var(--accent); }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--text); }
 .btn.small { padding: 6px 10px; font-size: 13px; }
