@@ -14,6 +14,7 @@ BG_B = (124, 58, 237, 255)    # tím
 HEADER = (59, 130, 246, 255)
 RING = (30, 41, 99, 255)
 SUN = (249, 115, 22, 255)     # cam
+BG_LIGHT = (244, 247, 252, 255)
 
 def draw_sun(d: ImageDraw.ImageDraw, cx: float, cy: float, R: float, color, hole) -> None:
     """Mặt trời kiểu mặt trống đồng: vòng ngoài, 14 tia nhọn, đĩa giữa có trăng khuyết (âm dương)."""
@@ -48,10 +49,15 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
         ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 26, x1, y1 + 26), r, fill=(20, 10, 80, 110))
         img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(28)))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle(box, r, fill=WHITE)
-    hh = (y1 - y0) * 0.22
-    d.rounded_rectangle((x0, y0, x1, y0 + hh + r), r, fill=HEADER)
-    d.rectangle((x0, y0 + hh, x1, y0 + hh + r + 3), fill=WHITE)
+    d.rounded_rectangle(box, r, fill=WHITE, outline=(214, 222, 235, 255), width=max(2, int((x1 - x0) * 0.012)))
+    hh = (y1 - y0) * 0.24
+    # Dải đầu tờ lịch: chuyển màu xanh dương -> tím
+    hm = Image.new('L', img.size, 0)
+    hd = ImageDraw.Draw(hm)
+    hd.rounded_rectangle((x0, y0, x1, y0 + hh + r), r, fill=255)
+    hd.rectangle((x0, y0 + hh, x1, y0 + hh + r + 3), fill=0)
+    img.paste(gradient(img.size[0]), (0, 0), hm)
+    d = ImageDraw.Draw(img)
     ring_w = (x1 - x0) * 0.065
     for fx in (0.30, 0.70):
         cx = x0 + (x1 - x0) * fx
@@ -88,13 +94,15 @@ def draw_icon(size: int, pad_ratio: float = 0.06, background: bool = True, round
     img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     p = s * pad_ratio
     if background:
+        # Chỉ dùng cho iOS (icon iOS không được trong suốt): nền sáng phẳng.
         mask = Image.new('L', (s, s), 0)
         ImageDraw.Draw(mask).rounded_rectangle((p, p, s - p, s - p), (s - 2 * p) * 0.23 if rounded else 0, fill=255)
-        img.paste(gradient(s), (0, 0), mask)
-        inner = (s * 0.21, s * 0.25, s * 0.79, s * 0.81)
-        draw_page(img, inner, shadow=size >= 64)
+        img.paste(Image.new('RGBA', (s, s), BG_LIGHT), (0, 0), mask)
+        draw_page(img, (s * 0.17, s * 0.22, s * 0.83, s * 0.86), shadow=False)
     else:
-        draw_page(img, (s * 0.10, s * 0.14, s * 0.90, s * 0.92), shadow=False)
+        # Không nền: tờ lịch chiếm gần hết khung, nền trong suốt.
+        m = s * pad_ratio
+        draw_page(img, (m + s * 0.04, m + s * 0.10, s - m - s * 0.04, s - m - s * 0.02), shadow=False)
     return img.resize((size, size), Image.LANCZOS)
 
 def white_silhouette(size: int) -> Image.Image:
@@ -116,7 +124,7 @@ def white_silhouette(size: int) -> Image.Image:
 def make_splash(size: tuple[int, int]) -> Image.Image:
     w, hgt = size
     out = Image.new('RGB', (w, hgt), CREAM[:3])
-    ic = draw_icon(max(16, int(min(w, hgt) * 0.28)))
+    ic = draw_icon(max(16, int(min(w, hgt) * 0.26)), background=False)
     out.paste(ic, ((w - ic.width) // 2, (hgt - ic.height) // 2), ic)
     return out
 
@@ -124,11 +132,11 @@ def make_splash(size: tuple[int, int]) -> Image.Image:
 def main():
     build = ROOT / 'build'
     build.mkdir(exist_ok=True)
-    big = draw_icon(1024)
+    big = draw_icon(1024, pad_ratio=0.02, background=False)
     big.resize((512, 512), Image.LANCZOS).save(build / 'icon.png')
     big.save(build / 'icon.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    draw_icon(32, pad_ratio=0.02).save(build / 'tray.png')
-    draw_icon(64, pad_ratio=0.02).save(build / 'tray@2x.png')
+    draw_icon(32, pad_ratio=0.0, background=False).save(build / 'tray.png')
+    draw_icon(64, pad_ratio=0.0, background=False).save(build / 'tray@2x.png')
     public = ROOT / 'public'
     public.mkdir(exist_ok=True)
     big.resize((192, 192), Image.LANCZOS).save(public / 'icon.png')
@@ -139,7 +147,7 @@ def main():
         for name, k in dens.items():
             folder = res / f'mipmap-{name}'
             folder.mkdir(exist_ok=True)
-            legacy = draw_icon(int(48 * k), pad_ratio=0.04)
+            legacy = draw_icon(int(48 * k), pad_ratio=0.04, background=False)
             legacy.save(folder / 'ic_launcher.png')
             legacy.save(folder / 'ic_launcher_round.png')
             # Adaptive icon: nền kem (màu trong values) + tiền cảnh nằm trong vùng an toàn 66%.
@@ -157,7 +165,7 @@ def main():
         bg = res / 'values' / 'ic_launcher_background.xml'
         if bg.exists():
             bg.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-                          '    <color name="ic_launcher_background">#4F5BEA</color>\n</resources>\n', encoding='utf-8')
+                          '    <color name="ic_launcher_background">#F4F7FC</color>\n</resources>\n', encoding='utf-8')
         print('Đã tạo icon Android')
 
     ios = ROOT / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'AppIcon.appiconset'
