@@ -901,9 +901,11 @@ function renderSettingsView() {
     ),
     h('section', { class: 'card' },
       h('h3', null, 'Danh sách ngày lễ'),
-      h('p', { class: 'muted' }, 'Bỏ chọn để tắt nhắc riêng ngày lễ đó.'),
+      h('p', { class: 'muted' }, 'Bỏ chọn để tắt nhắc riêng ngày lễ đó. ',
+        h('span', { class: 'hol-tag off' }, 'Nghỉ'), ' ngày nghỉ lễ theo luật lao động. ',
+        h('span', { class: 'hol-tag big' }, 'Lớn'), ' ngày lễ lớn, vẫn được nhắc khi bật "Chỉ nhắc ngày lễ lớn".'),
       h('div', { class: 'holiday-list' }, HOLIDAYS.map((x) =>
-        h('label', { class: 'check hol' + (x.major ? ' major' : '') },
+        h('label', { class: 'check hol' },
           h('input', {
             type: 'checkbox', checked: !s.holidayMuted.includes(x.id),
             onchange: (ev: Event) => {
@@ -911,7 +913,9 @@ function renderSettingsView() {
               set('holidayMuted', on ? s.holidayMuted.filter((id) => id !== x.id) : [...s.holidayMuted, x.id]);
             },
           }),
-          h('span', null, x.name),
+          h('span', { class: 'hol-name' }, x.name,
+            x.dayOff ? h('span', { class: 'hol-tag off' }, 'Nghỉ') : null,
+            x.major && !x.dayOff ? h('span', { class: 'hol-tag big' }, 'Lớn') : null),
           h('small', null, x.calendar === 'special' ? '30 Tết' : `${x.day}/${x.month}${x.calendar === 'lunar' ? ' âm' : ''}`),
         ))),
     ),

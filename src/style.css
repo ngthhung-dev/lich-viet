@@ -304,9 +304,12 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .inline { display: flex; align-items: center; gap: 10px; }
 .holiday-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 18px; }
-.hol span { flex: 1; }
+.hol .hol-name { flex: 1; }
 .hol small { color: var(--muted); }
-.hol.major span { font-weight: 600; }
+.hol-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.hol-tag { display: inline-block; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 6px; vertical-align: 1px; }
+.hol-tag.off { background: var(--red-soft); color: var(--red); }
+.hol-tag.big { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- Form, hộp thoại ---------- */
 .form { display: grid; gap: 12px; }
