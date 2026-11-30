@@ -41,7 +41,7 @@ jobs:
           if [ -n "${{ inputs.version }}" ]; then
             V="${{ inputs.version }}"; V="${V#v}"
           else
-            LAST=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | grep -E '^[1-9][0-9]*\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            LAST=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | grep -E '^[1-9][0-9]*\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
             LAST=${LAST:-1.0.0}
             IFS=. read -r MA MI PA <<< "$LAST"
             PA=$((PA + 1))
