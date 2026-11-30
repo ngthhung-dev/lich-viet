@@ -14,7 +14,7 @@
     "build": "vite build",
     "test": "node --test \"tests/*.test.ts\"",
     "app": "vite build && electron .",
-    "dist:win": "vite build && electron-builder --win --publish never",
+    "dist:win": "vite build && node build/nsis-vi.cjs && electron-builder --win --publish never",
     "cap:sync": "vite build && cap sync"
   },
   "devDependencies": {
