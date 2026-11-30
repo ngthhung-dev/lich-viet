@@ -75,7 +75,8 @@ export interface Settings {
 }
 
 export interface AppData {
-  version: 1;
+  /** Phiên bản cấu trúc dữ liệu (2: mặc định giao diện Theo hệ thống). */
+  version: number;
   events: PersonalEvent[];
   notes: Note[];
   settings: Settings;
@@ -93,13 +94,15 @@ export const DEFAULT_SETTINGS: Settings = {
   ramRemindTime: '07:00',
   ramRemindDayBefore: true,
   weekStartsMonday: true,
-  theme: 'light',
+  theme: 'auto',
   autoStart: true,
   guideSeen: false,
 };
 
+export const DATA_VERSION = 2;
+
 export function emptyData(): AppData {
-  return { version: 1, events: [], notes: [], settings: { ...DEFAULT_SETTINGS }, fired: [] };
+  return { version: DATA_VERSION, events: [], notes: [], settings: { ...DEFAULT_SETTINGS }, fired: [] };
 }
 
 export function normalize(raw: unknown): AppData {
@@ -110,6 +113,8 @@ export function normalize(raw: unknown): AppData {
   if (Array.isArray(r.notes)) d.notes = r.notes.filter((n) => n && typeof n.text === 'string');
   if (r.settings && typeof r.settings === 'object') d.settings = { ...DEFAULT_SETTINGS, ...r.settings };
   if (Array.isArray(r.fired)) d.fired = r.fired.slice(-500);
+  // Dữ liệu từ bản cũ (trước 1.0.5) lưu sẵn giao diện "Sáng" mặc định -> chuyển sang "Theo hệ thống" một lần.
+  if ((typeof r.version === 'number' ? r.version : 1) < 2) d.settings.theme = 'auto';
   return d;
 }
 

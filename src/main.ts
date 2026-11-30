@@ -10,7 +10,7 @@ import {
   isRepeating, noteOccursOn, nextNoteDate, noteRepeatLabel,
 } from './reminders.ts';
 import {
-  uid, pad, isoDate, parseIso, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
+  uid, pad, isoDate, parseIso, DATA_VERSION, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
   type NoteRepeat, type NoteRepeatKind,
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
@@ -969,7 +969,7 @@ async function importData() {
       if (!parsed || !Array.isArray(parsed.events) || !Array.isArray(parsed.notes)) throw new Error('sai định dạng');
       confirmDialog(`Khôi phục ${parsed.events.length} ngày quan trọng và ${parsed.notes.length} ghi chú? Dữ liệu hiện tại sẽ bị thay thế.`, () => {
         const fired = data.fired;
-        data = { ...data, ...parsed, settings: { ...data.settings, ...(parsed.settings ?? {}) }, fired };
+        data = { ...data, ...parsed, settings: { ...data.settings, ...(parsed.settings ?? {}) }, fired, version: DATA_VERSION };
         changed();
         toast('Đã khôi phục');
       });
