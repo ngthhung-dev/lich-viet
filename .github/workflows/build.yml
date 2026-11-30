@@ -130,7 +130,8 @@ jobs:
 
   ios:
     needs: [version, test]
-    runs-on: macos-15
+    # Máy Mac chip Apple (arm64) của GitHub hay thiếu; máy Intel nhận việc nhanh hơn.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
