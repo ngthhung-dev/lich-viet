@@ -70,6 +70,8 @@ export interface Settings {
   weekStartsMonday: boolean;
   theme: 'auto' | 'light' | 'dark';
   autoStart: boolean;
+  /** Đã xem hướng dẫn lần đầu chưa. */
+  guideSeen: boolean;
 }
 
 export interface AppData {
@@ -93,6 +95,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStartsMonday: true,
   theme: 'auto',
   autoStart: true,
+  guideSeen: false,
 };
 
 export function emptyData(): AppData {

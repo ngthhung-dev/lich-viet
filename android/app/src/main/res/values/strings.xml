@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Lịch Âm Dương</string>
-    <string name="title_activity_main">Lịch Âm Dương</string>
-    <string name="package_name">io.github.ngthhung.lichamduong</string>
-    <string name="custom_url_scheme">io.github.ngthhung.lichamduong</string>
+    <string name="app_name">Lịch Việt</string>
+    <string name="title_activity_main">Lịch Việt</string>
+    <string name="package_name">vn.ngthhung.lichviet</string>
+    <string name="custom_url_scheme">vn.ngthhung.lichviet</string>
 </resources>

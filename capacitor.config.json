@@ -1,6 +1,6 @@
 {
-  "appId": "io.github.ngthhung.lichamduong",
-  "appName": "Lịch Âm Dương",
+  "appId": "vn.ngthhung.lichviet",
+  "appName": "Lịch Việt",
   "webDir": "dist",
   "plugins": {
     "LocalNotifications": {

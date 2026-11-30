@@ -1,4 +1,4 @@
-# Lịch Âm Dương
+# Lịch Việt
 
 App lịch âm dương cho Windows, Android và iOS:
 

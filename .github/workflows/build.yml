@@ -73,6 +73,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
       - run: npm ci
+      - run: npm version ${{ needs.version.outputs.version }} --no-git-tag-version --allow-same-version
       - run: npm run build && npx cap sync android
       - name: Giải mã keystore
         env:
@@ -94,10 +95,10 @@ jobs:
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
             ./gradlew assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/LichAmDuong-${APP_VERSION_NAME}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/LichViet-${APP_VERSION_NAME}.apk"
           else
             ./gradlew assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/LichAmDuong-${APP_VERSION_NAME}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/LichViet-${APP_VERSION_NAME}-debug.apk"
           fi
       - uses: actions/upload-artifact@v5
         with:
@@ -113,6 +114,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
+      - run: npm version ${{ needs.version.outputs.version }} --no-git-tag-version --allow-same-version
       - run: npm run build && npx cap sync ios
       - name: Build (chưa ký)
         run: |
@@ -123,7 +125,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry "LichAmDuong-${{ needs.version.outputs.version }}-unsigned.ipa" Payload
+          zip -qry "LichViet-${{ needs.version.outputs.version }}-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v5
         with:
           name: ios
@@ -144,5 +146,5 @@ jobs:
         run: |
           ls -la out
           gh release create "v$V" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Lịch Âm Dương $V" \
+            --title "Lịch Việt $V" \
             --notes "Bộ cài Windows (.exe), Android (.apk) và iOS (.ipa chưa ký – cần tự ký bằng Apple ID để cài)."

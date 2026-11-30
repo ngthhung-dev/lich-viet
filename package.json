@@ -1,9 +1,9 @@
 {
-  "name": "lich-am-duong",
-  "productName": "Lich Am Duong",
-  "version": "0.1.0",
-  "description": "Lịch âm dương, ngày lễ Việt Nam, nhắc ngày quan trọng và ghi chú cá nhân",
-  "author": "ngthhung-dev",
+  "name": "lich-viet",
+  "productName": "Lich Viet",
+  "version": "0.2.0",
+  "description": "Lịch Việt by ngthhung - lịch âm dương, ngày lễ, nhắc ngày quan trọng và ghi chú",
+  "author": "ngthhung",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -31,9 +31,10 @@
     "vite": "^8.4.0"
   },
   "build": {
-    "appId": "io.github.ngthhung.lichamduong",
-    "productName": "Lịch Âm Dương",
-    "artifactName": "LichAmDuong-Setup-${version}.${ext}",
+    "appId": "vn.ngthhung.lichviet",
+    "productName": "Lịch Việt",
+    "copyright": "Copyright © 2026 ngthhung",
+    "artifactName": "LichViet-Setup-${version}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -53,7 +54,15 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Lịch Âm Dương"
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lịch Việt",
+      "uninstallDisplayName": "Lịch Việt by ngthhung",
+      "deleteAppDataOnUninstall": false,
+      "language": "1066",
+      "installerLanguages": ["vi_VN"],
+      "multiLanguageInstaller": true,
+      "unicode": true,
+      "displayLanguageSelector": false
     }
   }
 }

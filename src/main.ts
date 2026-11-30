@@ -15,8 +15,11 @@ import {
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
 import { App } from '@capacitor/app';
+import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
 
-type View = 'calendar' | 'events' | 'notes' | 'settings';
+type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
+
+let appVersion = __APP_VERSION__;
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const WD_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -90,7 +93,9 @@ function render() {
         view === 'calendar' ? renderCalendarView()
           : view === 'events' ? renderEventsView()
             : view === 'notes' ? renderNotesView()
-              : renderSettingsView(),
+              : view === 'help' ? renderHelp(data.settings.guideSeen ? undefined : finishGuide)
+                : view === 'about' ? renderAbout(appVersion)
+                  : renderSettingsView(),
       ),
     ),
   );
@@ -98,24 +103,47 @@ function render() {
   if (ns) ns.scrollTop = scroll;
 }
 
+function go(v: View) {
+  view = v;
+  render();
+  root.querySelector('.content')?.scrollTo(0, 0);
+}
+
+function finishGuide() {
+  data.settings.guideSeen = true;
+  persist();
+  go('calendar');
+}
+
 function tabBtn(v: View, label: string, ic: 'calendar' | 'star' | 'note' | 'gear', short?: string) {
   return h('button', {
     class: 'tab' + (view === v ? ' active' : ''),
-    onclick: () => { view = v; render(); root.querySelector('.content')?.scrollTo(0, 0); },
+    onclick: () => go(v),
   }, icon(ic, 22), short ? [h('span', { class: 'long' }, label), h('span', { class: 'short' }, short)] : h('span', null, label));
 }
 
 function renderHeader() {
   return h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, icon('moon', 22), h('span', null, 'Lịch Âm Dương')),
-    h('div', { class: 'clock', id: 'clock' }, clockText()),
+    h('button', { class: 'brand', title: 'Giới thiệu', onclick: () => go('about') },
+      h('img', { src: './icon.png', alt: '', class: 'brand-logo' }),
+      h('span', { class: 'brand-name' }, APP_NAME),
+      h('span', { class: 'brand-by' }, `by ${APP_AUTHOR}`),
+    ),
+    h('div', { class: 'top-right' },
+      h('div', { class: 'clock' }, h('span', { id: 'clock' }, clockText()), h('span', { class: 'clock-cc', id: 'clock-cc' }, clockCanChi())),
+      h('button', { class: 'top-btn' + (view === 'help' ? ' on' : ''), title: 'Hướng dẫn sử dụng', onclick: () => go('help') }, icon('help', 20)),
+    ),
   );
 }
 
 function clockText(): string {
   const n = new Date();
-  const hh = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
-  return `${hh} · giờ ${hourCanChi(n.getDate(), n.getMonth() + 1, n.getFullYear(), n.getHours())}`;
+  return `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+}
+
+function clockCanChi(): string {
+  const n = new Date();
+  return ` · giờ ${hourCanChi(n.getDate(), n.getMonth() + 1, n.getFullYear(), n.getHours())}`;
 }
 
 // ================= Lịch =================
@@ -817,7 +845,12 @@ function renderSettingsView() {
         h('button', { class: 'btn outline', onclick: importData }, 'Khôi phục'),
       ),
     ),
-    h('p', { class: 'muted center', id: 'about' }, `Lịch Âm Dương · ${platformName}`),
+    h('section', { class: 'card' },
+      h('h3', null, 'Trợ giúp'),
+      h('button', { class: 'link-row', onclick: () => go('help') }, icon('help', 18), h('span', null, 'Hướng dẫn sử dụng'), icon('right', 16)),
+      h('button', { class: 'link-row', onclick: () => go('about') }, icon('info', 18), h('span', null, 'Giới thiệu & bản quyền'), icon('right', 16)),
+    ),
+    h('p', { class: 'muted center' }, `${APP_NAME} ${appVersion} by ${APP_AUTHOR}`, h('br'), APP_COPYRIGHT),
   );
 }
 
@@ -827,7 +860,7 @@ function backupJson(): string {
 
 async function exportData() {
   const json = backupJson();
-  const name = `lich-am-duong-${isoDate(todayInfo().day, todayInfo().month, todayInfo().year)}.json`;
+  const name = `lich-viet-${isoDate(todayInfo().day, todayInfo().month, todayInfo().year)}.json`;
   if (desktop) {
     if (await desktop.saveFile(name, json)) toast('Đã lưu file sao lưu');
     return;
@@ -908,6 +941,11 @@ async function boot() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   scheduler = new Scheduler(() => data, persist);
+  // Lần đầu mở app (chưa có dữ liệu): hiện hướng dẫn.
+  if (!data.settings.guideSeen) {
+    if (data.events.length || data.notes.length) data.settings.guideSeen = true;
+    else view = 'help';
+  }
   render();
   scheduler.start();
   if (isNative) {
@@ -918,16 +956,18 @@ async function boot() {
       else if (view !== 'calendar') { view = 'calendar'; render(); }
       else App.exitApp();
     });
-    App.getInfo().then((i) => { const a = document.getElementById('about'); if (a) a.textContent = `Lịch Âm Dương ${i.version} · ${platformName}`; }).catch(() => {});
+    App.getInfo().then((i) => { appVersion = i.version; if (view === 'about' || view === 'settings') render(); }).catch(() => {});
   }
   if (desktop) {
-    desktop.version().then((v) => { const a = document.getElementById('about'); if (a) a.textContent = `Lịch Âm Dương ${v} · Windows`; });
+    desktop.version().then((v) => { appVersion = v; if (view === 'about' || view === 'settings') render(); });
   }
   // Đồng hồ + tự chuyển sang ngày mới lúc nửa đêm.
   let lastDay = todayInfo();
   setInterval(() => {
     const c = document.getElementById('clock');
     if (c) c.textContent = clockText();
+    const cc = document.getElementById('clock-cc');
+    if (cc) cc.textContent = clockCanChi();
     const t = todayInfo();
     if (!sameDay(t, lastDay)) {
       if (sameDay(selected, lastDay)) { selected = t; shownMonth = { month: t.month, year: t.year }; }

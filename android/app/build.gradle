@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "io.github.ngthhung.lichamduong"
+    namespace = "vn.ngthhung.lichviet"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.ngthhung.lichamduong"
+        applicationId "vn.ngthhung.lichviet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI truyền số phiên bản qua biến môi trường APP_VERSION_CODE / APP_VERSION_NAME.

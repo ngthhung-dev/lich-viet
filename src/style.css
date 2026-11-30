@@ -59,8 +59,35 @@ h3 { margin: 0 0 10px; font-size: 16px; }
   background: var(--accent); color: #fff;
 }
 [data-theme='dark'] .topbar { background: #5c1712; }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+.brand { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: .2px; border: 0; background: none; color: inherit; padding: 0; }
+.brand-logo { width: 28px; height: 28px; align-self: center; border-radius: 7px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.brand-by { font-size: 12px; font-weight: 500; opacity: .8; }
+.top-right { display: flex; align-items: center; gap: 10px; }
+.top-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, .12); color: #fff; }
+.top-btn:hover, .top-btn.on { background: rgba(255, 255, 255, .26); }
 .clock { font-variant-numeric: tabular-nums; opacity: .92; font-size: 14px; }
+
+/* Hướng dẫn, giới thiệu */
+.guide-sec { padding: 0; overflow: hidden; }
+.guide-sec summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.guide-sec summary::-webkit-details-marker { display: none; }
+.guide-sec summary svg { transition: transform .15s; color: var(--muted); flex: none; }
+.guide-sec[open] summary svg { transform: rotate(90deg); }
+.guide-body { padding: 0 18px 14px; line-height: 1.55; }
+.guide-body p { margin: 6px 0; }
+.guide-body ul { margin: 6px 0; padding-left: 20px; display: grid; gap: 5px; }
+.about-hero { display: flex; align-items: center; gap: 18px; padding: 18px; }
+.about-logo { width: 84px; height: 84px; border-radius: 18px; }
+.about-name { font-size: 24px; font-weight: 750; }
+.about-facts { padding: 14px 18px; }
+.about-facts a { color: var(--accent); }
+.about-text { padding: 16px 18px; line-height: 1.55; }
+.about-text h3 { margin: 12px 0 4px; }
+.about-text h3:first-child { margin-top: 0; }
+.about-text p { margin: 0; }
+.link-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
+.link-row span { flex: 1; font-weight: 600; }
+.link-row:hover { color: var(--accent); }
 
 /* ---------- Tabs ---------- */
 .tabs { display: flex; gap: 4px; padding: 8px 16px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -301,7 +328,13 @@ legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px;
   body { font-size: 14.5px; }
   .shell { grid-template-rows: auto 1fr auto; }
   .topbar { padding-left: 14px; padding-right: 14px; }
-  .clock { font-size: 12.5px; }
+  .clock { font-size: 13px; white-space: nowrap; }
+  .clock-cc { display: none; }
+  .brand { white-space: nowrap; gap: 6px; font-size: 16px; }
+  .brand-by { font-size: 11px; }
+  .top-right { gap: 8px; }
+  .about-hero { padding: 14px; gap: 14px; }
+  .about-logo { width: 68px; height: 68px; }
   .tabs {
     order: 3; grid-row: 3; justify-content: space-around; padding: 4px 4px calc(4px + var(--safe-bottom));
     border-bottom: 0; border-top: 1px solid var(--line); background: var(--card);

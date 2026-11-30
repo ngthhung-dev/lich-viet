@@ -3,7 +3,7 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, nativeIma
 const path = require('node:path');
 const fs = require('node:fs');
 
-const APP_ID = 'io.github.ngthhung.lichamduong';
+const APP_ID = 'vn.ngthhung.lichviet';
 const startHidden = process.argv.includes('--hidden');
 let win = null;
 let tray = null;
@@ -34,7 +34,7 @@ function createWindow(show) {
     minWidth: 380,
     minHeight: 560,
     show: false,
-    title: 'Lịch Âm Dương',
+    title: 'Lịch Việt by ngthhung',
     icon: iconPath('icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#f6f3ee',
@@ -67,17 +67,23 @@ function createWindow(show) {
   });
   // Link ngoài mở bằng trình duyệt.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    if (/^(https?|mailto|tel):/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (/^(https?|mailto|tel):/.test(url) && !url.startsWith(process.env.VITE_DEV_URL || '\0')) {
+      e.preventDefault();
+      shell.openExternal(url);
+    }
   });
 }
 
 function createTray() {
   const img = nativeImage.createFromPath(iconPath('tray.png'));
   tray = new Tray(img);
-  tray.setToolTip('Lịch Âm Dương');
+  tray.setToolTip('Lịch Việt by ngthhung');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Mở Lịch Âm Dương', click: () => showWindow() },
+    { label: 'Mở Lịch Việt', click: () => showWindow() },
     { type: 'separator' },
     { label: 'Thoát', click: () => { quitting = true; app.quit(); } },
   ]));

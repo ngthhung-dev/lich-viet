@@ -2,6 +2,7 @@
 
 Chạy: python scripts/make_icons.py
 """
+import math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -12,47 +13,79 @@ GOLD = (214, 150, 20, 255)
 DARK_RED = (120, 22, 16, 255)
 
 
-def draw_icon(size: int, pad_ratio: float = 0.06, background: bool = True) -> Image.Image:
+BG_TOP = (206, 44, 36, 255)
+BG_BOTTOM = (140, 24, 18, 255)
+SUN = (246, 190, 40, 255)
+
+
+def draw_sun(d: ImageDraw.ImageDraw, cx: float, cy: float, R: float, color, hole) -> None:
+    """Mặt trời kiểu mặt trống đồng: vòng ngoài, 14 tia nhọn, đĩa giữa có trăng khuyết (âm dương)."""
+    w = R * 0.075
+    d.ellipse((cx - R, cy - R, cx + R, cy + R), outline=color, width=int(w))
+    r_in, r_out, n = R * 0.40, R * 0.84, 14
+    for i in range(n):
+        a = 2 * math.pi * i / n - math.pi / 2
+        da = math.pi / n * 0.62
+        pts = [
+            (cx + r_out * math.cos(a), cy + r_out * math.sin(a)),
+            (cx + r_in * math.cos(a - da), cy + r_in * math.sin(a - da)),
+            (cx + r_in * math.cos(a + da), cy + r_in * math.sin(a + da)),
+        ]
+        d.polygon(pts, fill=color)
+    rc = R * 0.44
+    d.ellipse((cx - rc, cy - rc, cx + rc, cy + rc), fill=color)
+    # Trăng khuyết khoét trong đĩa mặt trời
+    rm = rc * 0.62
+    mx, my = cx - rc * 0.08, cy + rc * 0.02
+    d.ellipse((mx - rm, my - rm, mx + rm, my + rm), fill=hole)
+    off = rm * 0.55
+    d.ellipse((mx - rm + off, my - rm - off * 0.25, mx + rm + off, my + rm - off * 0.25), fill=color)
+
+
+def draw_page(d: ImageDraw.ImageDraw, s: int, box) -> None:
+    """Tờ lịch kem, dải đầu đỏ đậm, hai khoen, mặt trời ở giữa."""
+    x0, y0, x1, y1 = box
+    r = (x1 - x0) * 0.12
+    d.rounded_rectangle(box, r, fill=CREAM)
+    hh = (y1 - y0) * 0.22
+    d.rounded_rectangle((x0, y0, x1, y0 + hh + r), r, fill=DARK_RED)
+    d.rectangle((x0, y0 + hh, x1, y0 + hh + r + 3), fill=CREAM)
+    ring_w = (x1 - x0) * 0.06
+    for fx in (0.30, 0.70):
+        cx = x0 + (x1 - x0) * fx
+        d.rounded_rectangle((cx - ring_w / 2, y0 - hh * 0.45, cx + ring_w / 2, y0 + hh * 0.55), ring_w / 2, fill=(70, 12, 8, 255))
+    cy = y0 + hh + (y1 - y0 - hh) * 0.5
+    draw_sun(d, (x0 + x1) / 2, cy, (y1 - y0 - hh) * 0.40, (214, 140, 10, 255), CREAM)
+
+
+def draw_icon(size: int, pad_ratio: float = 0.06, background: bool = True, rounded: bool = True) -> Image.Image:
     s = 1024
     img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    p = int(s * pad_ratio)
-    box = (p, p + 40, s - p, s - p)
-    r = int(s * 0.16)
+    p = s * pad_ratio
     if background:
-        d.rounded_rectangle(box, r, fill=CREAM, outline=DARK_RED, width=18)
-    # Dải đỏ phía trên (tờ lịch)
-    top = box[1]
-    header_h = int((box[3] - box[1]) * 0.30)
-    d.rounded_rectangle((box[0], top, box[2], top + header_h + r), r, fill=RED)
-    d.rectangle((box[0] + 9, top + header_h, box[2] - 9, top + header_h + r), fill=CREAM)
-    # Hai khoen lịch
-    for cx in (s * 0.33, s * 0.67):
-        d.rounded_rectangle((cx - 34, top - 70, cx + 34, top + 90), 34, fill=DARK_RED)
-        d.ellipse((cx - 22, top - 58, cx + 22, top - 14), fill=CREAM)
-    # Trăng khuyết vàng
-    cy = top + header_h + (box[3] - top - header_h) * 0.52
-    R = (box[3] - top - header_h) * 0.33
-    cx = s * 0.5
-    moon = Image.new('L', (s, s), 0)
-    md = ImageDraw.Draw(moon)
-    md.ellipse((cx - R, cy - R, cx + R, cy + R), fill=255)
-    off = R * 0.48
-    md.ellipse((cx - R + off, cy - R - off * 0.35, cx + R + off, cy + R - off * 0.35), fill=0)
-    img.paste(Image.new('RGBA', (s, s), GOLD), (0, 0), moon)
-    # Ngôi sao nhỏ
-    sx, sy, sr = cx + R * 0.55, cy - R * 0.25, R * 0.16
-    d.ellipse((sx - sr, sy - sr, sx + sr, sy + sr), fill=RED)
+        # Nền đỏ chuyển màu, bo góc
+        grad = Image.new('RGBA', (s, s))
+        gd = ImageDraw.Draw(grad)
+        for y in range(s):
+            t = y / (s - 1)
+            gd.line([(0, y), (s, y)], fill=tuple(int(BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * t) for i in range(4)))
+        mask = Image.new('L', (s, s), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((p, p, s - p, s - p), (s - 2 * p) * 0.22 if rounded else 0, fill=255)
+        img.paste(grad, (0, 0), mask)
+        inner = (s * 0.22, s * 0.25, s * 0.78, s * 0.80)
+    else:
+        inner = (s * 0.10, s * 0.14, s * 0.90, s * 0.92)
+    draw_page(d, s, inner)
     return img.resize((size, size), Image.LANCZOS)
 
 
 def white_silhouette(size: int) -> Image.Image:
-    """Icon nhỏ trên thanh thông báo Android: chỉ dùng kênh alpha, màu trắng."""
-    src = draw_icon(1024, background=False)
-    alpha = src.getchannel('A')
-    out = Image.new('RGBA', src.size, (255, 255, 255, 0))
-    out.putalpha(alpha)
-    return out.resize((size, size), Image.LANCZOS)
+    """Icon nhỏ trên thanh thông báo Android: mặt trời trắng trên nền trong suốt."""
+    s = 1024
+    img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    draw_sun(ImageDraw.Draw(img), s / 2, s / 2, s * 0.46, (255, 255, 255, 255), (0, 0, 0, 0))
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def make_splash(size: tuple[int, int]) -> Image.Image:
@@ -99,14 +132,12 @@ def main():
         bg = res / 'values' / 'ic_launcher_background.xml'
         if bg.exists():
             bg.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-                          '    <color name="ic_launcher_background">#FCF7EE</color>\n</resources>\n', encoding='utf-8')
+                          '    <color name="ic_launcher_background">#B3261E</color>\n</resources>\n', encoding='utf-8')
         print('Đã tạo icon Android')
 
     ios = ROOT / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'AppIcon.appiconset'
     if ios.exists():
-        flat = Image.new('RGB', (1024, 1024), CREAM[:3])
-        ic = draw_icon(1024, pad_ratio=0.0, background=False)
-        flat.paste(ic, (0, 0), ic)
+        flat = draw_icon(1024, pad_ratio=0.0, rounded=False).convert('RGB')
         for f in ios.glob('*.png'):
             flat.resize(Image.open(f).size, Image.LANCZOS).save(f)
         for f in (ROOT / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'Splash.imageset').glob('*.png'):

@@ -1,4 +1,4 @@
-package io.github.ngthhung.lichamduong;
+package vn.ngthhung.lichviet;
 
 import com.getcapacitor.BridgeActivity;
 
