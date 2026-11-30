@@ -131,6 +131,7 @@ jobs:
   ios:
     needs: [version, test]
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -154,9 +155,11 @@ jobs:
           path: '*.ipa'
           if-no-files-found: error
 
+  # Phát hành khi Windows và Android build được; iOS không bắt buộc
+  # (máy Mac miễn phí của GitHub có lúc không có, khi đó bổ sung file .ipa sau).
   release:
     needs: [version, windows, android, ios]
-    if: inputs.release
+    if: ${{ !cancelled() && inputs.release && needs.windows.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
@@ -165,8 +168,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.version.outputs.version }}
+          IOS: ${{ needs.ios.result }}
         run: |
           ls -la out
+          NOTES="Bộ cài Windows (.exe), Android (.apk)"
+          if [ "$IOS" = "success" ]; then NOTES="$NOTES và iOS (.ipa chưa ký – cần tự ký bằng Apple ID để cài)."; else NOTES="$NOTES. Bản iOS chưa build được (GitHub không có máy Mac trống), sẽ bổ sung sau."; fi
           gh release create "v$V" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Lịch Việt $V" \
-            --notes "Bộ cài Windows (.exe), Android (.apk) và iOS (.ipa chưa ký – cần tự ký bằng Apple ID để cài)."
+            --title "Lịch Việt $V" --notes "$NOTES"
