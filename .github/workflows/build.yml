@@ -1,15 +1,17 @@
 name: Build & Release
 
+# Chỉ build khi được ra lệnh (Actions -> Build & Release -> Run workflow, hoặc `gh workflow run build.yml`).
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md']
   workflow_dispatch:
     inputs:
       release:
         description: 'Tạo GitHub Release'
         type: boolean
         default: true
+      version:
+        description: 'Tự nhập phiên bản (vd 1.2.3). Để trống = tự tăng từ bản phát hành gần nhất'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -29,11 +31,29 @@ jobs:
       code: ${{ steps.v.outputs.code }}
     steps:
       - uses: actions/checkout@v5
-      - id: v
+      # Phiên bản tự tăng mỗi lần build, tính từ bản phát hành gần nhất (bỏ qua các bản thử 0.x):
+      #   1.0.1 -> 1.0.2 -> ... -> 1.0.99 -> 1.1.0 -> ... -> 1.99.99 -> 2.0.0
+      # versionCode Android = MA*10000 + MI*100 + PA (luôn tăng).
+      - name: Phiên bản kế tiếp
+        id: v
+        shell: bash
         run: |
-          base=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
-          echo "version=${base}.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ inputs.version }}" ]; then
+            V="${{ inputs.version }}"; V="${V#v}"
+          else
+            LAST=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | grep -E '^[1-9][0-9]*\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            LAST=${LAST:-1.0.0}
+            IFS=. read -r MA MI PA <<< "$LAST"
+            PA=$((PA + 1))
+            if [ "$PA" -gt 99 ]; then PA=0; MI=$((MI + 1)); fi
+            if [ "$MI" -gt 99 ]; then MI=0; MA=$((MA + 1)); fi
+            V="$MA.$MI.$PA"
+            echo "Bản gần nhất: $LAST"
+          fi
+          IFS=. read -r MA MI PA <<< "$V"
+          echo "Phiên bản: $V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$((MA * 10000 + MI * 100 + PA))" >> "$GITHUB_OUTPUT"
 
   test:
     runs-on: ubuntu-latest
@@ -134,7 +154,7 @@ jobs:
 
   release:
     needs: [version, windows, android, ios]
-    if: github.event_name == 'push' || inputs.release
+    if: inputs.release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
