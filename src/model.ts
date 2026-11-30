@@ -93,7 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ramRemindTime: '07:00',
   ramRemindDayBefore: true,
   weekStartsMonday: true,
-  theme: 'auto',
+  theme: 'light',
   autoStart: true,
   guideSeen: false,
 };

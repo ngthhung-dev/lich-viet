@@ -37,7 +37,7 @@ function createWindow(show) {
     title: 'Lịch Việt by ngthhung',
     icon: iconPath('icon.png'),
     autoHideMenuBar: true,
-    backgroundColor: '#f6f3ee',
+    backgroundColor: '#f4f7fc',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
