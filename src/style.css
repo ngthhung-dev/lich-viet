@@ -153,7 +153,8 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .release-notes { max-height: 200px; overflow-y: auto; white-space: pre-wrap; font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
 .progress { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-.about-update { margin-top: 8px; }
+.about-update { margin-left: auto; flex: none; }
+@media (max-width: 640px) { .about-hero { flex-wrap: wrap; } .about-update { margin-left: 0; width: 100%; } }
 .link-row small { font-weight: normal; }
 
 /* Chọn nhanh tháng, năm */
