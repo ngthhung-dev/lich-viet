@@ -1,0 +1,111 @@
+// Kiểu dữ liệu và lưu trữ. Dữ liệu là một object JSON, lưu qua adapter của từng nền tảng.
+
+export type CalendarKind = 'solar' | 'lunar';
+export type Repeat = 'none' | 'yearly' | 'monthly';
+
+/** Ngày quan trọng cá nhân (giỗ, sinh nhật, kỷ niệm...). */
+export interface PersonalEvent {
+  id: string;
+  title: string;
+  calendar: CalendarKind;
+  day: number;
+  month: number;
+  /** Năm gốc (năm âm nếu calendar = lunar). Dùng cho sự kiện một lần và để tính "lần thứ mấy". */
+  year: number;
+  leap?: boolean;
+  repeat: Repeat;
+  /** Nhắc trước bao nhiêu ngày, ví dụ [0, 1, 7]. */
+  remindDays: number[];
+  /** Giờ nhắc "HH:mm". */
+  remindTime: string;
+  note?: string;
+  color?: string;
+}
+
+/** Ghi chú / việc cần làm. */
+export interface Note {
+  id: string;
+  text: string;
+  /** Ngày gắn ghi chú "YYYY-MM-DD" (dương), có thể trống. */
+  date?: string;
+  /** Giờ nhắc "HH:mm" (chỉ khi có ngày). */
+  time?: string;
+  remind: boolean;
+  done: boolean;
+  pinned?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Settings {
+  holidayRemind: boolean;
+  /** Chỉ nhắc ngày lễ lớn (major) hay mọi ngày lễ. */
+  holidayMajorOnly: boolean;
+  holidayRemindDays: number[];
+  holidayRemindTime: string;
+  /** Id các ngày lễ đã tắt nhắc. */
+  holidayMuted: string[];
+  /** Nhắc mùng 1 và rằm hằng tháng. */
+  remindRam: boolean;
+  ramRemindTime: string;
+  /** Nhắc trước 1 ngày cho mùng 1 / rằm (để chuẩn bị). */
+  ramRemindDayBefore: boolean;
+  weekStartsMonday: boolean;
+  theme: 'auto' | 'light' | 'dark';
+  autoStart: boolean;
+}
+
+export interface AppData {
+  version: 1;
+  events: PersonalEvent[];
+  notes: Note[];
+  settings: Settings;
+  /** Id các lần nhắc đã hiện (chỉ dùng cho desktop/web). */
+  fired: string[];
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  holidayRemind: true,
+  holidayMajorOnly: true,
+  holidayRemindDays: [0, 1],
+  holidayRemindTime: '08:00',
+  holidayMuted: [],
+  remindRam: true,
+  ramRemindTime: '07:00',
+  ramRemindDayBefore: true,
+  weekStartsMonday: true,
+  theme: 'auto',
+  autoStart: true,
+};
+
+export function emptyData(): AppData {
+  return { version: 1, events: [], notes: [], settings: { ...DEFAULT_SETTINGS }, fired: [] };
+}
+
+export function normalize(raw: unknown): AppData {
+  const d = emptyData();
+  if (!raw || typeof raw !== 'object') return d;
+  const r = raw as Partial<AppData>;
+  if (Array.isArray(r.events)) d.events = r.events.filter((e) => e && typeof e.title === 'string');
+  if (Array.isArray(r.notes)) d.notes = r.notes.filter((n) => n && typeof n.text === 'string');
+  if (r.settings && typeof r.settings === 'object') d.settings = { ...DEFAULT_SETTINGS, ...r.settings };
+  if (Array.isArray(r.fired)) d.fired = r.fired.slice(-500);
+  return d;
+}
+
+export function uid(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+export function pad(n: number): string {
+  return n < 10 ? '0' + n : String(n);
+}
+
+export function isoDate(day: number, month: number, year: number): string {
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+export function parseIso(s: string): { day: number; month: number; year: number } {
+  const [y, m, d] = s.split('-').map(Number);
+  return { day: d, month: m, year: y };
+}

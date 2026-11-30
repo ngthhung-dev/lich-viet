@@ -1,0 +1,825 @@
+import './style.css';
+import { h, icon } from './dom.ts';
+import {
+  solarToLunar, lunarToSolar, yearCanChi, monthCanChi, dayCanChi, hourCanChi, tietKhi, gioHoangDao,
+  lunarMonthName, leapMonthOfYear, jdFromDate, jdToDate,
+} from './lunar.ts';
+import { HOLIDAYS } from './holidays.ts';
+import {
+  dayInfo, itemsOn, upcoming, eventOccursOn, eventDateLabel, eventAge, type DayInfo,
+} from './reminders.ts';
+import { uid, pad, isoDate, parseIso, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind } from './model.ts';
+import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
+import { App } from '@capacitor/app';
+
+type View = 'calendar' | 'events' | 'notes' | 'settings';
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+const WD_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+let data: AppData;
+let view: View = 'calendar';
+const now0 = new Date();
+let selected: DayInfo = dayInfo(now0.getDate(), now0.getMonth() + 1, now0.getFullYear());
+let shownMonth = { month: selected.month, year: selected.year };
+let noteFilter: 'open' | 'all' | 'done' = 'open';
+let noteSearch = '';
+let saveTimer: number | undefined;
+let scheduler: Scheduler;
+
+const root = document.getElementById('app')!;
+
+function todayInfo(): DayInfo {
+  const n = new Date();
+  return dayInfo(n.getDate(), n.getMonth() + 1, n.getFullYear());
+}
+
+function sameDay(a: { day: number; month: number; year: number }, b: { day: number; month: number; year: number }) {
+  return a.day === b.day && a.month === b.month && a.year === b.year;
+}
+
+function weekday(d: { day: number; month: number; year: number }): number {
+  return new Date(d.year, d.month - 1, d.day).getDay();
+}
+
+function persist() {
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => saveData(data).catch((e) => toast('Lỗi lưu dữ liệu: ' + e)), 300);
+}
+
+function changed() {
+  persist();
+  scheduler.refresh();
+  render();
+}
+
+function toast(msg: string) {
+  const t = h('div', { class: 'toast' }, msg);
+  document.body.appendChild(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, 2600);
+}
+
+function applyTheme() {
+  const t = data.settings.theme;
+  document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+}
+
+// ================= Khung chính =================
+
+function render() {
+  const scrollEl = root.querySelector('.content');
+  const scroll = scrollEl ? scrollEl.scrollTop : 0;
+  root.replaceChildren(
+    h('div', { class: 'shell' },
+      renderHeader(),
+      h('nav', { class: 'tabs' },
+        tabBtn('calendar', 'Lịch', 'calendar'),
+        tabBtn('events', 'Ngày quan trọng', 'star', 'Ngày nhớ'),
+        tabBtn('notes', 'Ghi chú', 'note'),
+        tabBtn('settings', 'Cài đặt', 'gear'),
+      ),
+      h('main', { class: `content view-${view}` },
+        view === 'calendar' ? renderCalendarView()
+          : view === 'events' ? renderEventsView()
+            : view === 'notes' ? renderNotesView()
+              : renderSettingsView(),
+      ),
+    ),
+  );
+  const ns = root.querySelector('.content');
+  if (ns) ns.scrollTop = scroll;
+}
+
+function tabBtn(v: View, label: string, ic: 'calendar' | 'star' | 'note' | 'gear', short?: string) {
+  return h('button', {
+    class: 'tab' + (view === v ? ' active' : ''),
+    onclick: () => { view = v; render(); root.querySelector('.content')?.scrollTo(0, 0); },
+  }, icon(ic, 22), short ? [h('span', { class: 'long' }, label), h('span', { class: 'short' }, short)] : h('span', null, label));
+}
+
+function renderHeader() {
+  return h('header', { class: 'topbar' },
+    h('div', { class: 'brand' }, icon('moon', 22), h('span', null, 'Lịch Âm Dương')),
+    h('div', { class: 'clock', id: 'clock' }, clockText()),
+  );
+}
+
+function clockText(): string {
+  const n = new Date();
+  const hh = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  return `${hh} · giờ ${hourCanChi(n.getDate(), n.getMonth() + 1, n.getFullYear(), n.getHours())}`;
+}
+
+// ================= Lịch =================
+
+function renderCalendarView() {
+  return h('div', { class: 'cal-layout' },
+    h('div', { class: 'cal-main' }, renderMonth(), renderUpcoming()),
+    h('div', { class: 'cal-side' }, renderDayDetail()),
+  );
+}
+
+function goMonth(delta: number) {
+  let m = shownMonth.month + delta;
+  let y = shownMonth.year;
+  if (m < 1) { m = 12; y--; }
+  if (m > 12) { m = 1; y++; }
+  shownMonth = { month: m, year: y };
+  render();
+}
+
+function selectDay(d: DayInfo) {
+  selected = d;
+  shownMonth = { month: d.month, year: d.year };
+  render();
+}
+
+function renderMonth() {
+  const { month, year } = shownMonth;
+  const today = todayInfo();
+  const startMonday = data.settings.weekStartsMonday;
+  const first = new Date(year, month - 1, 1).getDay();
+  const lead = startMonday ? (first + 6) % 7 : first;
+  const firstJd = jdFromDate(1, month, year) - lead;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const cellsCount = Math.ceil((lead + daysInMonth) / 7) * 7;
+
+  const head = (startMonday ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]).map((w) =>
+    h('div', { class: 'wd' + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') }, WD_SHORT[w]));
+
+  const cells: HTMLElement[] = [];
+  for (let i = 0; i < cellsCount; i++) {
+    const s = jdToDate(firstJd + i);
+    const d = dayInfo(s.day, s.month, s.year);
+    const items = itemsOn(data, d);
+    const wd = weekday(d);
+    const outside = s.month !== month;
+    const lunarLabel = d.lunar.day === 1 ? `${d.lunar.day}/${d.lunar.month}${d.lunar.leap ? 'N' : ''}` : String(d.lunar.day);
+    const holiday = items.holidays[0];
+    const cls = ['cell'];
+    if (outside) cls.push('outside');
+    if (wd === 0) cls.push('sun');
+    if (wd === 6) cls.push('sat');
+    if (sameDay(d, today)) cls.push('today');
+    if (sameDay(d, selected)) cls.push('selected');
+    if (items.holidays.some((x) => x.dayOff)) cls.push('dayoff');
+    if (d.lunar.day === 1 || d.lunar.day === 15) cls.push('ram');
+    cells.push(h('button', {
+      class: cls.join(' '),
+      title: holiday ? items.holidays.map((x) => x.name).join(', ') : undefined,
+      onclick: () => selectDay(d),
+    },
+    h('span', { class: 'sd' }, s.day),
+    h('span', { class: 'ld' }, lunarLabel),
+    holiday ? h('span', { class: 'hname' }, holiday.name.replace(/\s*\(.*\)$/, '')) : null,
+    h('span', { class: 'dots' },
+      items.events.length ? h('i', { class: 'dot ev' }) : null,
+      items.notes.length ? h('i', { class: 'dot nt' + (items.notes.every((n) => n.done) ? ' done' : '') }) : null,
+    )));
+  }
+
+  const midLunar = solarToLunar(15, month, year);
+  const grid = h('div', { class: 'grid' }, ...head, ...cells);
+  let touchX = 0;
+  grid.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  grid.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 60) goMonth(dx < 0 ? 1 : -1);
+  });
+
+  return h('section', { class: 'card month' },
+    h('div', { class: 'month-head' },
+      h('button', { class: 'icon-btn', title: 'Tháng trước', onclick: () => goMonth(-1) }, icon('left')),
+      h('div', { class: 'month-title' },
+        h('div', { class: 'mt-main' }, `Tháng ${month} / ${year}`),
+        h('div', { class: 'mt-sub' }, `Năm ${yearCanChi(midLunar.year)}`),
+      ),
+      h('button', { class: 'icon-btn', title: 'Tháng sau', onclick: () => goMonth(1) }, icon('right')),
+      h('button', { class: 'btn small ghost', onclick: () => selectDay(todayInfo()) }, 'Hôm nay'),
+      h('button', { class: 'btn small ghost', onclick: openGotoDialog }, 'Đổi ngày'),
+    ),
+    grid,
+  );
+}
+
+function renderDayDetail() {
+  const d = selected;
+  const l = d.lunar;
+  const items = itemsOn(data, d);
+  const wd = weekday(d);
+  const hd = gioHoangDao(d.day, d.month, d.year);
+  const today = todayInfo();
+  const diff = jdFromDate(d.day, d.month, d.year) - jdFromDate(today.day, today.month, today.year);
+  const rel = diff === 0 ? 'Hôm nay' : diff === 1 ? 'Ngày mai' : diff === -1 ? 'Hôm qua' : diff > 0 ? `${diff} ngày nữa` : `${-diff} ngày trước`;
+
+  return h('section', { class: 'card day' },
+    h('div', { class: 'day-hero' + (wd === 0 || items.holidays.some((x) => x.dayOff) ? ' red' : '') },
+      h('div', { class: 'dh-left' },
+        h('div', { class: 'dh-wd' }, `${WEEKDAYS[wd]} · ${rel}`),
+        h('div', { class: 'dh-num' }, d.day),
+        h('div', { class: 'dh-my' }, `Tháng ${d.month} năm ${d.year}`),
+      ),
+      h('div', { class: 'dh-right' },
+        h('div', { class: 'dh-lnum' }, l.day),
+        h('div', { class: 'dh-lmonth' }, `Tháng ${lunarMonthName(l.month, l.leap)}`),
+        h('div', { class: 'dh-lyear' }, `Năm ${yearCanChi(l.year)}`),
+      ),
+    ),
+    h('dl', { class: 'facts' },
+      h('dt', null, 'Ngày'), h('dd', null, dayCanChi(d.day, d.month, d.year)),
+      h('dt', null, 'Tháng'), h('dd', null, monthCanChi(l.month, l.year) + (l.leap ? ' (nhuận)' : '')),
+      h('dt', null, 'Tiết khí'), h('dd', null, tietKhi(d.day, d.month, d.year)),
+      h('dt', null, 'Giờ hoàng đạo'),
+      h('dd', { class: 'hd' }, hd.map((g) => h('span', { class: 'chip' }, `${g.chi} ${g.from}-${g.to}h`))),
+    ),
+    items.holidays.length
+      ? h('div', { class: 'day-list' }, items.holidays.map((x) =>
+        h('div', { class: 'item holiday' }, icon('star', 16), h('span', null, x.name), x.dayOff ? h('em', null, 'Nghỉ lễ') : null)))
+      : null,
+    items.events.length
+      ? h('div', { class: 'day-list' }, items.events.map((e) => {
+        const age = eventAge(e, d);
+        return h('button', { class: 'item event', onclick: () => openEventDialog(e) },
+          icon('bell', 16), h('span', null, e.title + (age > 0 ? ` (${age} năm)` : '')), h('em', null, eventDateLabel(e)));
+      }))
+      : null,
+    items.notes.length
+      ? h('div', { class: 'day-list' }, items.notes.map((n) => noteRow(n, true)))
+      : null,
+    h('div', { class: 'day-actions' },
+      h('button', { class: 'btn', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('plus', 16), 'Ghi chú'),
+      h('button', { class: 'btn outline', onclick: () => openEventDialog(undefined, d) }, icon('plus', 16), 'Ngày quan trọng'),
+    ),
+  );
+}
+
+function renderUpcoming() {
+  const t = todayInfo();
+  const list = upcoming(data, t, 45).slice(0, 12);
+  return h('section', { class: 'card upcoming' },
+    h('h3', null, 'Sắp tới'),
+    list.length
+      ? h('div', { class: 'up-list' }, list.map((u) =>
+        h('button', { class: 'up-row', onclick: () => selectDay(u.date) },
+          h('span', { class: 'up-when' + (u.offset === 0 ? ' now' : '') }, u.offset === 0 ? 'Hôm nay' : u.offset === 1 ? 'Ngày mai' : `${u.offset} ngày`),
+          h('span', { class: 'up-label ' + u.kind }, u.label),
+          h('span', { class: 'up-date' }, `${u.date.day}/${u.date.month} · ${u.date.lunar.day}/${u.date.lunar.month} âm`),
+        )))
+      : h('p', { class: 'muted' }, 'Không có sự kiện nào trong 45 ngày tới.'),
+  );
+}
+
+function openGotoDialog() {
+  const l = selected.lunar;
+  const solarIn = h('input', { type: 'date', value: isoDate(selected.day, selected.month, selected.year) });
+  const lDay = h('input', { type: 'number', min: 1, max: 30, value: l.day });
+  const lMonth = h('input', { type: 'number', min: 1, max: 12, value: l.month });
+  const lYear = h('input', { type: 'number', min: 1900, max: 2199, value: l.year });
+  const lLeap = h('input', { type: 'checkbox', checked: l.leap });
+  const out = h('p', { class: 'muted' });
+  const showSolar = () => {
+    if (!solarIn.value) return;
+    const p = parseIso(solarIn.value);
+    const r = solarToLunar(p.day, p.month, p.year);
+    out.textContent = `= ${r.day}/${r.month}${r.leap ? ' nhuận' : ''} năm ${yearCanChi(r.year)} (âm lịch)`;
+  };
+  solarIn.addEventListener('input', showSolar);
+  showSolar();
+  const dlg = modal('Đổi ngày âm ↔ dương',
+    h('div', { class: 'form' },
+      h('label', null, 'Ngày dương', solarIn),
+      out,
+      h('button', { class: 'btn', onclick: () => {
+        if (!solarIn.value) return;
+        const p = parseIso(solarIn.value);
+        dlg.close();
+        selectDay(dayInfo(p.day, p.month, p.year));
+      } }, 'Xem ngày dương này'),
+      h('hr'),
+      h('div', { class: 'row3' },
+        h('label', null, 'Ngày âm', lDay), h('label', null, 'Tháng âm', lMonth), h('label', null, 'Năm âm', lYear)),
+      h('label', { class: 'check' }, lLeap, 'Tháng nhuận'),
+      h('button', { class: 'btn', onclick: () => {
+        const s = lunarToSolar(+lDay.value, +lMonth.value, +lYear.value, lLeap.checked);
+        if (!s) { toast('Năm này không có tháng nhuận đó'); return; }
+        const back = solarToLunar(s.day, s.month, s.year);
+        if (back.day !== +lDay.value) { toast(`Tháng ${lMonth.value} âm năm này chỉ có 29 ngày`); return; }
+        dlg.close();
+        selectDay(dayInfo(s.day, s.month, s.year));
+      } }, 'Xem ngày âm này'),
+    ));
+}
+
+// ================= Ngày quan trọng =================
+
+function nextOccurrence(e: PersonalEvent, from: DayInfo, maxDays = 800): { d: DayInfo; offset: number } | null {
+  const startJd = jdFromDate(from.day, from.month, from.year);
+  for (let i = 0; i <= maxDays; i++) {
+    const s = jdToDate(startJd + i);
+    const d = dayInfo(s.day, s.month, s.year);
+    if (eventOccursOn(e, d)) return { d, offset: i };
+  }
+  return null;
+}
+
+function renderEventsView() {
+  const t = todayInfo();
+  const rows = data.events
+    .map((e) => ({ e, next: nextOccurrence(e, t) }))
+    .sort((a, b) => (a.next?.offset ?? 99999) - (b.next?.offset ?? 99999));
+  return h('div', { class: 'page' },
+    h('div', { class: 'page-head' },
+      h('h2', null, 'Ngày quan trọng'),
+      h('button', { class: 'btn', onclick: () => openEventDialog() }, icon('plus', 16), 'Thêm'),
+    ),
+    h('p', { class: 'muted' }, 'Giỗ, sinh nhật, kỷ niệm… Lặp theo âm lịch hoặc dương lịch, có nhắc trước.'),
+    rows.length
+      ? h('div', { class: 'list' }, rows.map(({ e, next }) =>
+        h('div', { class: 'card ev-row' },
+          h('div', { class: 'ev-badge ' + e.calendar }, e.calendar === 'lunar' ? 'Âm' : 'Dương'),
+          h('div', { class: 'ev-main', onclick: () => openEventDialog(e) },
+            h('div', { class: 'ev-title' }, e.title),
+            h('div', { class: 'ev-sub' }, eventDateLabel(e) + ' · ' + repeatLabel(e.repeat)),
+            next
+              ? h('div', { class: 'ev-next' }, next.offset === 0 ? 'Hôm nay' : `Còn ${next.offset} ngày`,
+                ` · ${WEEKDAYS[weekday(next.d)]}, ${next.d.day}/${next.d.month}/${next.d.year}`,
+                eventAge(e, next.d) > 0 ? ` · ${eventAge(e, next.d)} năm` : '')
+              : h('div', { class: 'ev-next muted' }, 'Đã qua'),
+          ),
+          h('button', { class: 'icon-btn', title: 'Sửa', onclick: () => openEventDialog(e) }, icon('edit', 18)),
+          h('button', { class: 'icon-btn danger', title: 'Xóa', onclick: () => deleteEvent(e) }, icon('trash', 18)),
+        )))
+      : h('div', { class: 'empty card' }, 'Chưa có ngày quan trọng nào. Bấm “Thêm” để tạo, ví dụ “Giỗ ông nội – 10/3 âm lịch”.'),
+  );
+}
+
+function repeatLabel(r: Repeat): string {
+  return r === 'yearly' ? 'Hằng năm' : r === 'monthly' ? 'Hằng tháng' : 'Một lần';
+}
+
+function deleteEvent(e: PersonalEvent) {
+  confirmDialog(`Xóa “${e.title}”?`, () => {
+    data.events = data.events.filter((x) => x.id !== e.id);
+    changed();
+    toast('Đã xóa');
+  });
+}
+
+function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
+  const base = fromDay ?? selected;
+  const e: PersonalEvent = existing
+    ? { ...existing, remindDays: [...existing.remindDays] }
+    : {
+      id: uid(), title: '', calendar: 'lunar', day: base.lunar.day, month: base.lunar.month, year: base.lunar.year,
+      leap: false, repeat: 'yearly', remindDays: [0, 1], remindTime: '08:00', note: '',
+    };
+
+  const title = h('input', { type: 'text', value: e.title, placeholder: 'Ví dụ: Giỗ ông nội, Sinh nhật vợ…', maxlength: 120 });
+  const calSel = h('select', null,
+    h('option', { value: 'lunar', selected: e.calendar === 'lunar' }, 'Âm lịch'),
+    h('option', { value: 'solar', selected: e.calendar === 'solar' }, 'Dương lịch'));
+  const repSel = h('select', null,
+    h('option', { value: 'yearly', selected: e.repeat === 'yearly' }, 'Hằng năm'),
+    h('option', { value: 'monthly', selected: e.repeat === 'monthly' }, 'Hằng tháng'),
+    h('option', { value: 'none', selected: e.repeat === 'none' }, 'Một lần'));
+  const dayIn = h('input', { type: 'number', min: 1, max: 31, value: e.day });
+  const monthIn = h('input', { type: 'number', min: 1, max: 12, value: e.month });
+  const yearIn = h('input', { type: 'number', min: 1900, max: 2199, value: e.year });
+  const leapIn = h('input', { type: 'checkbox', checked: !!e.leap });
+  const leapWrap = h('label', { class: 'check' }, leapIn, 'Tháng nhuận');
+  const yearHint = h('small', { class: 'muted' });
+  const timeIn = h('input', { type: 'time', value: e.remindTime });
+  const noteIn = h('textarea', { rows: 2, placeholder: 'Ghi chú thêm (không bắt buộc)', value: e.note ?? '' });
+  const remindOpts = [0, 1, 3, 7];
+  const remindChecks = remindOpts.map((k) => h('input', { type: 'checkbox', checked: e.remindDays.includes(k) }));
+  const preview = h('div', { class: 'preview' });
+
+  const sync = () => {
+    const cal = calSel.value as CalendarKind;
+    const rep = repSel.value as Repeat;
+    leapWrap.style.display = cal === 'lunar' && rep === 'none' ? '' : 'none';
+    monthIn.parentElement!.style.display = rep === 'monthly' ? 'none' : '';
+    yearHint.textContent = rep === 'none' ? '' : 'Năm gốc dùng để tính số năm (giỗ, sinh nhật). Không biết thì để năm nay.';
+    dayIn.max = cal === 'lunar' ? '30' : '31';
+    const tmp = readForm();
+    const next = nextOccurrence(tmp, todayInfo());
+    preview.textContent = next
+      ? `Lần tới: ${WEEKDAYS[weekday(next.d)]}, ${next.d.day}/${next.d.month}/${next.d.year} (${next.d.lunar.day}/${next.d.lunar.month} âm)${next.offset === 0 ? ' – hôm nay' : ` – còn ${next.offset} ngày`}`
+      : 'Ngày này đã qua hoặc không có.';
+  };
+  const readForm = (): PersonalEvent => ({
+    ...e,
+    title: title.value.trim(),
+    calendar: calSel.value as CalendarKind,
+    repeat: repSel.value as Repeat,
+    day: +dayIn.value || 1,
+    month: +monthIn.value || 1,
+    year: +yearIn.value || new Date().getFullYear(),
+    leap: calSel.value === 'lunar' && repSel.value === 'none' && leapIn.checked,
+    remindTime: timeIn.value || '08:00',
+    remindDays: remindOpts.filter((_, i) => remindChecks[i].checked),
+    note: noteIn.value.trim(),
+  });
+  // Đổi loại lịch: quy đổi ngày đang nhập sang lịch kia cho tiện.
+  let lastCal = e.calendar;
+  calSel.addEventListener('change', () => {
+    const cur = readForm();
+    if (calSel.value !== lastCal) {
+      if (calSel.value === 'solar') {
+        const s = lunarToSolar(cur.day, cur.month, cur.year, false);
+        if (s) { dayIn.value = String(s.day); monthIn.value = String(s.month); yearIn.value = String(s.year); }
+      } else {
+        const l = solarToLunar(cur.day, cur.month, cur.year);
+        dayIn.value = String(l.day); monthIn.value = String(l.month); yearIn.value = String(l.year);
+      }
+      lastCal = calSel.value as CalendarKind;
+    }
+    sync();
+  });
+  [repSel, dayIn, monthIn, yearIn, leapIn].forEach((x) => x.addEventListener('input', sync));
+  repSel.addEventListener('change', sync);
+
+  const dlg = modal(existing ? 'Sửa ngày quan trọng' : 'Thêm ngày quan trọng',
+    h('div', { class: 'form' },
+      h('label', null, 'Tên', title),
+      h('div', { class: 'row2' }, h('label', null, 'Theo lịch', calSel), h('label', null, 'Lặp lại', repSel)),
+      h('div', { class: 'row3' }, h('label', null, 'Ngày', dayIn), h('label', null, 'Tháng', monthIn), h('label', null, 'Năm', yearIn)),
+      yearHint,
+      leapWrap,
+      preview,
+      h('fieldset', null,
+        h('legend', null, 'Nhắc'),
+        h('div', { class: 'checks' }, remindOpts.map((k, i) =>
+          h('label', { class: 'check' }, remindChecks[i], k === 0 ? 'Đúng ngày' : `Trước ${k} ngày`))),
+        h('label', { class: 'inline' }, 'Lúc', timeIn),
+      ),
+      h('label', null, 'Ghi chú', noteIn),
+    ),
+    [
+      existing ? h('button', { class: 'btn ghost danger', onclick: () => { dlg.close(); deleteEvent(existing); } }, 'Xóa') : null,
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
+      h('button', { class: 'btn', onclick: () => {
+        const v = readForm();
+        if (!v.title) { toast('Nhập tên trước đã'); title.focus(); return; }
+        if (v.day < 1 || v.day > (v.calendar === 'lunar' ? 30 : 31) || v.month < 1 || v.month > 12) { toast('Ngày tháng không hợp lệ'); return; }
+        if (v.calendar === 'lunar' && v.leap && leapMonthOfYear(v.year) !== v.month) {
+          toast(`Năm ${v.year} âm lịch không có tháng ${v.month} nhuận`); return;
+        }
+        const i = data.events.findIndex((x) => x.id === v.id);
+        if (i >= 0) data.events[i] = v; else data.events.push(v);
+        dlg.close();
+        changed();
+        toast('Đã lưu');
+      } }, 'Lưu'),
+    ]);
+  sync();
+  if (!existing) title.focus();
+}
+
+// ================= Ghi chú =================
+
+function noteRow(n: Note, compact = false) {
+  const due = n.date ? parseIso(n.date) : null;
+  return h('div', { class: 'note-row' + (n.done ? ' done' : '') + (compact ? ' compact' : '') },
+    h('button', {
+      class: 'checkbox' + (n.done ? ' on' : ''), title: n.done ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong',
+      onclick: () => { n.done = !n.done; n.updatedAt = Date.now(); changed(); },
+    }, n.done ? icon('check', 14) : null),
+    h('div', { class: 'note-main', onclick: () => openNoteDialog(n) },
+      h('div', { class: 'note-text' }, n.text),
+      due || n.pinned
+        ? h('div', { class: 'note-meta' },
+          n.pinned ? h('span', { class: 'tag' }, icon('pin', 12), 'Ghim') : null,
+          due ? h('span', { class: 'tag' + (isOverdue(n) ? ' late' : '') }, icon(n.remind ? 'bell' : 'calendar', 12),
+            `${due.day}/${due.month}/${due.year}${n.time ? ' ' + n.time : ''}`) : null)
+        : null,
+    ),
+  );
+}
+
+function isOverdue(n: Note): boolean {
+  if (!n.date || n.done) return false;
+  const p = parseIso(n.date);
+  const [hh, mm] = (n.time || '23:59').split(':').map(Number);
+  return new Date(p.year, p.month - 1, p.day, hh, mm).getTime() < Date.now();
+}
+
+function renderNotesView() {
+  const quick = h('input', { type: 'text', placeholder: 'Thêm nhanh việc cần làm… (Enter để lưu)', maxlength: 2000 });
+  quick.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && quick.value.trim()) {
+      const t = Date.now();
+      data.notes.push({ id: uid(), text: quick.value.trim(), remind: false, done: false, createdAt: t, updatedAt: t });
+      changed();
+      (root.querySelector('.quick input') as HTMLInputElement | null)?.focus();
+    }
+  });
+  const search = h('input', { type: 'search', placeholder: 'Tìm ghi chú', value: noteSearch });
+  search.addEventListener('input', () => {
+    noteSearch = search.value;
+    const list = root.querySelector('.notes-list');
+    list?.replaceWith(notesList());
+  });
+
+  const counts = {
+    open: data.notes.filter((n) => !n.done).length,
+    done: data.notes.filter((n) => n.done).length,
+  };
+  return h('div', { class: 'page' },
+    h('div', { class: 'page-head' },
+      h('h2', null, 'Ghi chú & việc cần làm'),
+      h('button', { class: 'btn', onclick: () => openNoteDialog() }, icon('plus', 16), 'Ghi chú mới'),
+    ),
+    h('div', { class: 'quick card' }, icon('plus', 18), quick),
+    h('div', { class: 'filters' },
+      filterBtn('open', `Chưa xong (${counts.open})`),
+      filterBtn('done', `Đã xong (${counts.done})`),
+      filterBtn('all', 'Tất cả'),
+      h('div', { class: 'search' }, icon('search', 16), search),
+    ),
+    notesList(),
+  );
+}
+
+function filterBtn(f: typeof noteFilter, label: string) {
+  return h('button', { class: 'pill' + (noteFilter === f ? ' active' : ''), onclick: () => { noteFilter = f; render(); } }, label);
+}
+
+function notesList() {
+  const q = noteSearch.trim().toLowerCase();
+  const list = data.notes
+    .filter((n) => (noteFilter === 'all' ? true : noteFilter === 'done' ? n.done : !n.done))
+    .filter((n) => !q || n.text.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      if (a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if (!!a.date !== !!b.date) return a.date ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+  return h('div', { class: 'notes-list card' },
+    list.length ? list.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có ghi chú nào ở đây.'));
+}
+
+function openNoteDialog(existing?: Note, date?: string) {
+  const t = Date.now();
+  const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
+  const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text });
+  const dateIn = h('input', { type: 'date', value: n.date ?? '' });
+  const timeIn = h('input', { type: 'time', value: n.time ?? '08:00' });
+  const remindIn = h('input', { type: 'checkbox', checked: n.remind });
+  const pinIn = h('input', { type: 'checkbox', checked: !!n.pinned });
+  const doneIn = h('input', { type: 'checkbox', checked: n.done });
+  const lunarHint = h('small', { class: 'muted' });
+  const sync = () => {
+    const has = !!dateIn.value;
+    timeIn.disabled = !has;
+    remindIn.disabled = !has;
+    if (!has) remindIn.checked = false;
+    if (has) {
+      const p = parseIso(dateIn.value);
+      const l = solarToLunar(p.day, p.month, p.year);
+      lunarHint.textContent = `Âm lịch: ${l.day}/${l.month}${l.leap ? ' nhuận' : ''} năm ${yearCanChi(l.year)}`;
+    } else lunarHint.textContent = 'Để trống ngày nếu là ghi chú chung.';
+  };
+  dateIn.addEventListener('input', () => { if (dateIn.value && !existing?.date) remindIn.checked = true; sync(); });
+
+  const dlg = modal(existing ? 'Sửa ghi chú' : 'Ghi chú mới',
+    h('div', { class: 'form' },
+      text,
+      h('div', { class: 'row2' }, h('label', null, 'Ngày', dateIn), h('label', null, 'Giờ', timeIn)),
+      lunarHint,
+      h('div', { class: 'checks' },
+        h('label', { class: 'check' }, remindIn, 'Nhắc tôi'),
+        h('label', { class: 'check' }, pinIn, 'Ghim lên đầu'),
+        existing ? h('label', { class: 'check' }, doneIn, 'Đã xong') : null),
+    ),
+    [
+      existing ? h('button', { class: 'btn ghost danger', onclick: () => {
+        dlg.close();
+        confirmDialog('Xóa ghi chú này?', () => { data.notes = data.notes.filter((x) => x.id !== n.id); changed(); });
+      } }, 'Xóa') : null,
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
+      h('button', { class: 'btn', onclick: async () => {
+        const v: Note = {
+          ...n,
+          text: text.value.trim(),
+          date: dateIn.value || undefined,
+          time: dateIn.value ? timeIn.value || '08:00' : undefined,
+          remind: !!dateIn.value && remindIn.checked,
+          pinned: pinIn.checked,
+          done: doneIn.checked,
+          updatedAt: Date.now(),
+        };
+        if (!v.text) { toast('Ghi chú đang trống'); return; }
+        if (v.remind) await ensureNotifyPermission().catch(() => false);
+        const i = data.notes.findIndex((x) => x.id === v.id);
+        if (i >= 0) data.notes[i] = v; else data.notes.push(v);
+        dlg.close();
+        changed();
+      } }, 'Lưu'),
+    ]);
+  sync();
+  text.focus();
+}
+
+// ================= Cài đặt =================
+
+function renderSettingsView() {
+  const s = data.settings;
+  const set = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => { s[k] = v; changed(); };
+  const checkbox = (k: 'holidayRemind' | 'holidayMajorOnly' | 'remindRam' | 'ramRemindDayBefore' | 'weekStartsMonday', label: string) =>
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s[k], onchange: (ev: Event) => set(k, (ev.target as HTMLInputElement).checked) }), label);
+  const time = (k: 'holidayRemindTime' | 'ramRemindTime') =>
+    h('input', { type: 'time', value: s[k], onchange: (ev: Event) => set(k, (ev.target as HTMLInputElement).value || '08:00') });
+
+  const autoStart = h('input', { type: 'checkbox', checked: s.autoStart });
+  autoStart.addEventListener('change', async () => {
+    s.autoStart = autoStart.checked;
+    await desktop?.setAutoStart(autoStart.checked);
+    changed();
+  });
+
+  const holidayDays = [0, 1, 3, 7];
+  return h('div', { class: 'page settings' },
+    h('h2', null, 'Cài đặt'),
+    h('section', { class: 'card' },
+      h('h3', null, 'Nhắc ngày lễ'),
+      checkbox('holidayRemind', 'Nhắc các ngày lễ Việt Nam'),
+      checkbox('holidayMajorOnly', 'Chỉ nhắc ngày lễ lớn (Tết, 30/4, 2/9, Trung thu, 8/3, 20/10…)'),
+      h('div', { class: 'checks' }, holidayDays.map((k) =>
+        h('label', { class: 'check' }, h('input', {
+          type: 'checkbox', checked: s.holidayRemindDays.includes(k),
+          onchange: (ev: Event) => {
+            const on = (ev.target as HTMLInputElement).checked;
+            set('holidayRemindDays', on ? [...s.holidayRemindDays, k].sort((a, b) => a - b) : s.holidayRemindDays.filter((x) => x !== k));
+          },
+        }), k === 0 ? 'Đúng ngày' : `Trước ${k} ngày`))),
+      h('label', { class: 'inline' }, 'Giờ nhắc', time('holidayRemindTime')),
+    ),
+    h('section', { class: 'card' },
+      h('h3', null, 'Mùng 1 và ngày rằm'),
+      checkbox('remindRam', 'Nhắc mùng 1 và rằm (15 âm) hằng tháng'),
+      checkbox('ramRemindDayBefore', 'Nhắc cả hôm trước để chuẩn bị'),
+      h('label', { class: 'inline' }, 'Giờ nhắc', time('ramRemindTime')),
+    ),
+    h('section', { class: 'card' },
+      h('h3', null, 'Hiển thị'),
+      checkbox('weekStartsMonday', 'Tuần bắt đầu từ thứ Hai'),
+      h('label', { class: 'inline' }, 'Giao diện',
+        h('select', { onchange: (ev: Event) => { set('theme', (ev.target as HTMLSelectElement).value as typeof s.theme); applyTheme(); } },
+          h('option', { value: 'auto', selected: s.theme === 'auto' }, 'Theo hệ thống'),
+          h('option', { value: 'light', selected: s.theme === 'light' }, 'Sáng'),
+          h('option', { value: 'dark', selected: s.theme === 'dark' }, 'Tối'))),
+      desktop ? h('label', { class: 'check' }, autoStart, 'Chạy cùng Windows (ẩn dưới khay hệ thống để nhắc)') : null,
+    ),
+    h('section', { class: 'card' },
+      h('h3', null, 'Danh sách ngày lễ'),
+      h('p', { class: 'muted' }, 'Bỏ chọn để tắt nhắc riêng ngày lễ đó.'),
+      h('div', { class: 'holiday-list' }, HOLIDAYS.map((x) =>
+        h('label', { class: 'check hol' + (x.major ? ' major' : '') },
+          h('input', {
+            type: 'checkbox', checked: !s.holidayMuted.includes(x.id),
+            onchange: (ev: Event) => {
+              const on = (ev.target as HTMLInputElement).checked;
+              set('holidayMuted', on ? s.holidayMuted.filter((id) => id !== x.id) : [...s.holidayMuted, x.id]);
+            },
+          }),
+          h('span', null, x.name),
+          h('small', null, x.calendar === 'special' ? '30 Tết' : `${x.day}/${x.month}${x.calendar === 'lunar' ? ' âm' : ''}`),
+        ))),
+    ),
+    h('section', { class: 'card' },
+      h('h3', null, 'Sao lưu dữ liệu'),
+      h('p', { class: 'muted' }, 'Dữ liệu lưu riêng trên thiết bị này. Dùng sao lưu để chuyển sang máy khác.'),
+      h('div', { class: 'day-actions' },
+        h('button', { class: 'btn outline', onclick: exportData }, 'Sao lưu'),
+        h('button', { class: 'btn outline', onclick: importData }, 'Khôi phục'),
+      ),
+    ),
+    h('p', { class: 'muted center', id: 'about' }, `Lịch Âm Dương · ${platformName}`),
+  );
+}
+
+function backupJson(): string {
+  return JSON.stringify({ ...data, fired: [] }, null, 1);
+}
+
+async function exportData() {
+  const json = backupJson();
+  const name = `lich-am-duong-${isoDate(todayInfo().day, todayInfo().month, todayInfo().year)}.json`;
+  if (desktop) {
+    if (await desktop.saveFile(name, json)) toast('Đã lưu file sao lưu');
+    return;
+  }
+  const area = h('textarea', { rows: 8, readonly: true, value: json });
+  const dlg = modal('Sao lưu', h('div', { class: 'form' },
+    h('p', { class: 'muted' }, 'Sao chép đoạn dưới đây và cất vào nơi an toàn (ghi chú, email cho chính mình…).'), area),
+  [
+    platformName === 'web' ? h('button', { class: 'btn ghost', onclick: () => {
+      const a = h('a', { href: URL.createObjectURL(new Blob([json], { type: 'application/json' })), download: name });
+      a.click();
+    } }, 'Tải file') : null,
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn', onclick: async () => {
+      try { await navigator.clipboard.writeText(json); toast('Đã sao chép'); } catch { area.select(); document.execCommand('copy'); toast('Đã sao chép'); }
+      dlg.close();
+    } }, 'Sao chép'),
+  ]);
+}
+
+async function importData() {
+  const apply = (raw: string) => {
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.events) || !Array.isArray(parsed.notes)) throw new Error('sai định dạng');
+      confirmDialog(`Khôi phục ${parsed.events.length} ngày quan trọng và ${parsed.notes.length} ghi chú? Dữ liệu hiện tại sẽ bị thay thế.`, () => {
+        const fired = data.fired;
+        data = { ...data, ...parsed, settings: { ...data.settings, ...(parsed.settings ?? {}) }, fired };
+        changed();
+        toast('Đã khôi phục');
+      });
+    } catch {
+      toast('Dữ liệu sao lưu không hợp lệ');
+    }
+  };
+  if (desktop) {
+    const raw = await desktop.openFile();
+    if (raw) apply(raw);
+    return;
+  }
+  const area = h('textarea', { rows: 8, placeholder: 'Dán nội dung sao lưu vào đây' });
+  const dlg = modal('Khôi phục', h('div', { class: 'form' }, area), [
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
+    h('button', { class: 'btn', onclick: () => { dlg.close(); apply(area.value); } }, 'Khôi phục'),
+  ]);
+}
+
+// ================= Hộp thoại =================
+
+function modal(title: string, body: HTMLElement, actions?: (HTMLElement | null)[]) {
+  const close = () => { overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 180); document.removeEventListener('keydown', onKey); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+  const overlay = h('div', { class: 'overlay', onmousedown: (e: MouseEvent) => { if (e.target === overlay) close(); } },
+    h('div', { class: 'dialog', role: 'dialog', 'aria-label': title },
+      h('div', { class: 'dlg-head' }, h('h3', null, title), h('button', { class: 'icon-btn', title: 'Đóng', onclick: () => close() }, icon('x'))),
+      h('div', { class: 'dlg-body' }, body),
+      actions ? h('div', { class: 'dlg-actions' }, actions) : null,
+    ));
+  document.body.appendChild(overlay);
+  document.addEventListener('keydown', onKey);
+  requestAnimationFrame(() => overlay.classList.add('show'));
+  return { close };
+}
+
+function confirmDialog(msg: string, onYes: () => void) {
+  const dlg = modal('Xác nhận', h('p', null, msg), [
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
+    h('button', { class: 'btn danger', onclick: () => { dlg.close(); onYes(); } }, 'Đồng ý'),
+  ]);
+}
+
+// ================= Khởi động =================
+
+async function boot() {
+  data = await loadData();
+  applyTheme();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  scheduler = new Scheduler(() => data, persist);
+  render();
+  scheduler.start();
+  if (isNative) {
+    // Nút Back của Android: đóng hộp thoại -> về tab Lịch -> thoát app.
+    App.addListener('backButton', () => {
+      const close = document.querySelector('.overlay .dlg-head .icon-btn') as HTMLButtonElement | null;
+      if (close) close.click();
+      else if (view !== 'calendar') { view = 'calendar'; render(); }
+      else App.exitApp();
+    });
+    App.getInfo().then((i) => { const a = document.getElementById('about'); if (a) a.textContent = `Lịch Âm Dương ${i.version} · ${platformName}`; }).catch(() => {});
+  }
+  if (desktop) {
+    desktop.version().then((v) => { const a = document.getElementById('about'); if (a) a.textContent = `Lịch Âm Dương ${v} · Windows`; });
+  }
+  // Đồng hồ + tự chuyển sang ngày mới lúc nửa đêm.
+  let lastDay = todayInfo();
+  setInterval(() => {
+    const c = document.getElementById('clock');
+    if (c) c.textContent = clockText();
+    const t = todayInfo();
+    if (!sameDay(t, lastDay)) {
+      if (sameDay(selected, lastDay)) { selected = t; shownMonth = { month: t.month, year: t.year }; }
+      lastDay = t;
+      render();
+    }
+  }, 1000);
+}
+
+boot();

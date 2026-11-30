@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.ngthhung.lichamduong",
+  "appName": "Lịch Âm Dương",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_lich",
+      "iconColor": "#C0392B"
+    }
+  }
+}
