@@ -147,6 +147,26 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .mt-main { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .mt-main svg { color: var(--muted); }
 
+/* Mức độ quan trọng */
+.note-row.prio-1 { box-shadow: inset 3px 0 0 var(--gold); }
+.note-row.prio-2 { box-shadow: inset 3px 0 0 var(--red); }
+.note-row.compact.prio-1, .note-row.compact.prio-2 { box-shadow: none; }
+.tag.prio-1 { background: var(--gold-soft); color: var(--gold); }
+.tag.prio-2 { background: var(--red-soft); color: var(--red); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg-btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; font-size: 13.5px; color: var(--muted); }
+.seg-btn.on.prio-0 { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.seg-btn.on.prio-1 { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+.seg-btn.on.prio-2 { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Kéo thả sắp xếp */
+.drag-handle { flex: none; display: grid; place-items: center; width: 22px; height: 26px; margin: -2px -6px 0 -6px; color: var(--muted); opacity: .55; cursor: grab; touch-action: none; border-radius: 6px; }
+.drag-handle svg { fill: currentColor; stroke: none; }
+.note-row:hover .drag-handle { opacity: 1; }
+.notes-list.sorting { user-select: none; }
+.notes-list.sorting .drag-handle { cursor: grabbing; }
+.note-row.dragging { background: var(--accent-soft); box-shadow: 0 6px 18px rgba(37, 99, 235, .18); position: relative; z-index: 2; }
+
 /* Nhiều giờ nhắc */
 .time-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .time-list.disabled { opacity: .5; }

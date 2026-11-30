@@ -1,7 +1,7 @@
 import { solarToLunar, jdFromDate, jdToDate, type LunarDate } from './lunar.ts';
 import { HOLIDAYS, holidaysOn, type Holiday } from './holidays.ts';
 import {
-  parseIso, isoDate, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note,
+  parseIso, isoDate, PRIORITY_LABEL, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note,
 } from './model.ts';
 
 export interface DayInfo {
@@ -242,7 +242,7 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
       for (const tm of noteTimes(n)) push({
         key: `n:${n.id}:${iso}:${tm}`,
         at: atTime(t.day, t.month, t.year, tm),
-        title: `Nhắc việc · ${noteRepeatLabel(n)}`,
+        title: `Nhắc việc${n.priority ? ' (' + PRIORITY_LABEL[n.priority].toLowerCase() + ')' : ''} · ${noteRepeatLabel(n)}`,
         body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
       });
     }
@@ -270,7 +270,7 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
     for (const tm of noteTimes(n)) push({
       key: `n:${n.id}:${n.date}:${tm}`,
       at: atTime(p.day, p.month, p.year, tm),
-      title: 'Nhắc việc',
+      title: `Nhắc việc${n.priority ? ' (' + PRIORITY_LABEL[n.priority].toLowerCase() + ')' : ''}`,
       body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
     });
   }

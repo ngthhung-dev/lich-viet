@@ -11,7 +11,7 @@ import {
 } from './reminders.ts';
 import {
   uid, pad, isoDate, parseIso, DATA_VERSION, cleanTimes, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
-  type NoteRepeat, type NoteRepeatKind,
+  type NoteRepeat, type NoteRepeatKind, type Priority, PRIORITY_LABEL,
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
 import { App } from '@capacitor/app';
@@ -32,7 +32,7 @@ let view: View = 'calendar';
 const now0 = new Date();
 let selected: DayInfo = dayInfo(now0.getDate(), now0.getMonth() + 1, now0.getFullYear());
 let shownMonth = { month: selected.month, year: selected.year };
-let noteFilter: 'open' | 'all' | 'done' = 'open';
+let noteFilter: 'open' | 'important' | 'all' | 'done' = 'open';
 let noteSearch = '';
 let saveTimer: number | undefined;
 let scheduler: Scheduler;
@@ -682,7 +682,12 @@ function toggleNoteDone(n: Note) {
 function noteRow(n: Note, compact = false) {
   const due = n.date ? parseIso(n.date) : null;
   const rep = isRepeating(n);
-  return h('div', { class: 'note-row' + (n.done ? ' done' : '') + (compact ? ' compact' : '') },
+  const prio = n.priority ?? 0;
+  return h('div', {
+    class: 'note-row' + (n.done ? ' done' : '') + (compact ? ' compact' : '') + (prio ? ` prio-${prio}` : ''),
+    'data-id': n.id, 'data-pinned': n.pinned ? '1' : '0',
+  },
+    compact ? null : h('span', { class: 'drag-handle', title: 'Kéo để sắp xếp' }, icon('grip', 16)),
     h('button', {
       class: 'checkbox' + (n.done ? ' on' : ''),
       title: n.done ? 'Đánh dấu chưa xong' : rep ? 'Xong lần này, chuyển sang lần kế tiếp' : 'Đánh dấu đã xong',
@@ -690,8 +695,9 @@ function noteRow(n: Note, compact = false) {
     }, n.done ? icon('check', 14) : null),
     h('div', { class: 'note-main', onclick: () => openNoteDialog(n) },
       h('div', { class: 'note-text' }, n.text),
-      due || n.pinned
+      due || n.pinned || prio
         ? h('div', { class: 'note-meta' },
+          prio ? h('span', { class: `tag prio prio-${prio}` }, icon('flag', 12), PRIORITY_LABEL[prio]) : null,
           n.pinned ? h('span', { class: 'tag' }, icon('pin', 12), 'Ghim') : null,
           due ? h('span', { class: 'tag' + (isOverdue(n) ? ' late' : '') }, icon(n.remind ? 'bell' : 'calendar', 12),
             `${rep && !n.done ? 'Lần tới ' : ''}${due.day}/${due.month}/${due.year}${n.time ? ' ' + n.time : ''}`) : null,
@@ -714,7 +720,8 @@ function renderNotesView() {
   quick.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && quick.value.trim()) {
       const t = Date.now();
-      data.notes.push({ id: uid(), text: quick.value.trim(), remind: false, done: false, createdAt: t, updatedAt: t });
+      ensureNoteOrder();
+      data.notes.push({ id: uid(), text: quick.value.trim(), remind: false, done: false, order: topOrder(), createdAt: t, updatedAt: t });
       changed();
       (root.querySelector('.quick input') as HTMLInputElement | null)?.focus();
     }
@@ -728,6 +735,7 @@ function renderNotesView() {
 
   const counts = {
     open: data.notes.filter((n) => !n.done).length,
+    important: data.notes.filter((n) => !n.done && (n.priority ?? 0) > 0).length,
     done: data.notes.filter((n) => n.done).length,
   };
   return h('div', { class: 'page' },
@@ -738,6 +746,7 @@ function renderNotesView() {
     h('div', { class: 'quick card' }, icon('plus', 18), quick),
     h('div', { class: 'filters' },
       filterBtn('open', `Chưa xong (${counts.open})`),
+      filterBtn('important', `Quan trọng (${counts.important})`),
       filterBtn('done', `Đã xong (${counts.done})`),
       filterBtn('all', 'Tất cả'),
       h('div', { class: 'search' }, icon('search', 16), search),
@@ -750,19 +759,99 @@ function filterBtn(f: typeof noteFilter, label: string) {
   return h('button', { class: 'pill' + (noteFilter === f ? ' active' : ''), onclick: () => { noteFilter = f; render(); } }, label);
 }
 
+/** Ghi chú cũ chưa có thứ tự: xếp theo cách cũ (ngày gần trước, rồi sửa gần nhất) rồi đánh số một lần. */
+function ensureNoteOrder() {
+  if (data.notes.every((n) => typeof n.order === 'number')) return;
+  const legacy = [...data.notes].sort((a, b) => {
+    if (typeof a.order === 'number' && typeof b.order === 'number') return a.order - b.order;
+    if (a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
+    if (!!a.date !== !!b.date) return a.date ? -1 : 1;
+    return b.updatedAt - a.updatedAt;
+  });
+  legacy.forEach((n, i) => { n.order = i; });
+  persist();
+}
+
+/** Số thứ tự để ghi chú mới nằm trên cùng. */
+function topOrder(): number {
+  return data.notes.reduce((m, n) => Math.min(m, n.order ?? 0), 0) - 1;
+}
+
 function notesList() {
+  ensureNoteOrder();
   const q = noteSearch.trim().toLowerCase();
   const list = data.notes
-    .filter((n) => (noteFilter === 'all' ? true : noteFilter === 'done' ? n.done : !n.done))
+    .filter((n) => noteFilter === 'all' ? true
+      : noteFilter === 'done' ? n.done
+        : noteFilter === 'important' ? !n.done && (n.priority ?? 0) > 0
+          : !n.done)
     .filter((n) => !q || n.text.toLowerCase().includes(q))
     .sort((a, b) => {
       if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
-      if (a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
-      if (!!a.date !== !!b.date) return a.date ? -1 : 1;
-      return b.updatedAt - a.updatedAt;
+      return (a.order ?? 0) - (b.order ?? 0);
     });
-  return h('div', { class: 'notes-list card' },
+  const box = h('div', { class: 'notes-list card' },
     list.length ? list.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có ghi chú nào ở đây.'));
+  enableDragSort(box);
+  return box;
+}
+
+/**
+ * Kéo thả sắp xếp bằng tay cầm ⋮⋮ (chuột và cảm ứng). Chỉ đổi chỗ trong cùng nhóm (đã ghim / chưa ghim).
+ * Khi thả: các ghi chú đang hiện nhận lại số thứ tự theo vị trí mới, ghi chú bị lọc ẩn giữ nguyên.
+ */
+function enableDragSort(box: HTMLElement) {
+  box.addEventListener('pointerdown', (e) => {
+    const handle = (e.target as HTMLElement).closest('.drag-handle');
+    if (!handle) return;
+    const row = handle.closest('.note-row') as HTMLElement;
+    e.preventDefault();
+    const group = row.dataset.pinned;
+    const scroller = root.querySelector('.content') as HTMLElement;
+    row.classList.add('dragging');
+    box.classList.add('sorting');
+    // Theo dõi trên cả cửa sổ: dời dòng trong DOM làm mất pointer capture nên không dựa vào capture.
+    const pid = e.pointerId;
+    let lastY = e.clientY;
+    let raf = 0;
+
+    const place = () => {
+      const rows = [...box.querySelectorAll<HTMLElement>('.note-row')].filter((r) => r !== row && r.dataset.pinned === group);
+      const before = rows.find((r) => { const b = r.getBoundingClientRect(); return lastY < b.top + b.height / 2; });
+      if (before) { if (row.nextElementSibling !== before) box.insertBefore(row, before); }
+      else if (rows.length) { const last = rows[rows.length - 1]; if (last.nextElementSibling !== row) last.after(row); }
+      // Tự cuộn khi kéo gần mép trên/dưới
+      const sb = scroller.getBoundingClientRect();
+      if (lastY < sb.top + 50) scroller.scrollTop -= 12;
+      else if (lastY > sb.bottom - 50) scroller.scrollTop += 12;
+    };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return;
+      ev.preventDefault();
+      lastY = ev.clientY;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(place);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      cancelAnimationFrame(raf);
+      if (ev.type === 'pointerup') { lastY = ev.clientY; place(); }
+      row.classList.remove('dragging');
+      box.classList.remove('sorting');
+      const ids = [...box.querySelectorAll<HTMLElement>('.note-row')].map((r) => r.dataset.id!);
+      const shown = ids.map((id) => data.notes.find((n) => n.id === id)!).filter(Boolean);
+      const slots = shown.map((n) => n.order ?? 0).sort((a, b) => a - b);
+      let moved = false;
+      shown.forEach((n, i) => { if (n.order !== slots[i]) { n.order = slots[i]; moved = true; } });
+      if (moved) changed();
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  });
 }
 
 function openNoteDialog(existing?: Note, date?: string) {
@@ -773,6 +862,13 @@ function openNoteDialog(existing?: Note, date?: string) {
   const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
   const remindIn = h('input', { type: 'checkbox', checked: n.remind });
   const pinIn = h('input', { type: 'checkbox', checked: !!n.pinned });
+  let prio: Priority = n.priority ?? 0;
+  const prioBtns = ([0, 1, 2] as Priority[]).map((p) => {
+    const b = h('button', { type: 'button', class: `seg-btn prio-${p}` + (p === prio ? ' on' : '') }, p ? icon('flag', 14) : null, PRIORITY_LABEL[p]);
+    b.addEventListener('click', () => { prio = p; prioBtns.forEach((x, i) => x.classList.toggle('on', i === p)); });
+    return b;
+  });
+  const prioRow = h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Mức độ quan trọng'), h('div', { class: 'seg' }, prioBtns));
   const doneIn = h('input', { type: 'checkbox', checked: n.done });
   const lunarHint = h('small', { class: 'muted' });
 
@@ -867,6 +963,7 @@ function openNoteDialog(existing?: Note, date?: string) {
   const dlg = modal(existing ? 'Sửa ghi chú' : 'Ghi chú mới',
     h('div', { class: 'form' },
       text,
+      prioRow,
       h('label', null, 'Ngày', dateIn),
       lunarHint,
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Giờ (có thể đặt nhiều giờ nhắc trong ngày)'), timeList.el),
@@ -903,9 +1000,11 @@ function openNoteDialog(existing?: Note, date?: string) {
           remind: !!dateIn.value && remindIn.checked,
           pinned: pinIn.checked,
           done: doneIn.checked,
+          priority: prio,
           updatedAt: Date.now(),
         };
         if (!v.text) { toast('Ghi chú đang trống'); return; }
+        if (typeof v.order !== 'number') { ensureNoteOrder(); v.order = topOrder(); }
         if (v.remind) await ensureNotifyPermission().catch(() => false);
         const i = data.notes.findIndex((x) => x.id === v.id);
         if (i >= 0) data.notes[i] = v; else data.notes.push(v);

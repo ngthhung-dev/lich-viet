@@ -38,6 +38,10 @@ export interface NoteRepeat {
   start?: string;
 }
 
+export type Priority = 0 | 1 | 2;
+
+export const PRIORITY_LABEL: Record<Priority, string> = { 0: 'Bình thường', 1: 'Quan trọng', 2: 'Rất quan trọng' };
+
 /** Ghi chú / việc cần làm. */
 export interface Note {
   id: string;
@@ -54,6 +58,10 @@ export interface Note {
   remind: boolean;
   done: boolean;
   pinned?: boolean;
+  /** Mức độ quan trọng: 0 bình thường, 1 quan trọng, 2 rất quan trọng. */
+  priority?: Priority;
+  /** Thứ tự do người dùng kéo thả (nhỏ đứng trước). */
+  order?: number;
   createdAt: number;
   updatedAt: number;
 }

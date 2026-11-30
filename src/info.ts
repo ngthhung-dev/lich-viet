@@ -84,7 +84,9 @@ export function renderHelp(onClose?: () => void) {
         ['Gõ vào ô ', b('Thêm nhanh'), ' rồi nhấn Enter để ghi một việc.'],
         ['Bấm ', b('Ghi chú mới'), ' (hoặc ', b('+ Ghi chú'), ' ở một ngày trên lịch) để ghi đầy đủ: nội dung, ngày, giờ, ', b('Nhắc tôi'), ', ', b('Ghim lên đầu'), '.'],
         ['Bấm ô vuông bên trái để đánh dấu đã xong. Bấm vào nội dung để sửa hoặc xóa.'],
-        ['Lọc ', b('Chưa xong / Đã xong / Tất cả'), ' và tìm theo nội dung. Việc quá hạn hiện màu đỏ.'],
+        ['Chọn ', b('Mức độ quan trọng'), ': Bình thường, Quan trọng (viền vàng) hoặc Rất quan trọng (viền đỏ).'],
+        ['Giữ và kéo biểu tượng ', b('⋮⋮'), ' ở đầu mỗi dòng để sắp xếp lại thứ tự danh sách.'],
+        ['Lọc ', b('Chưa xong / Quan trọng / Đã xong / Tất cả'), ' và tìm theo nội dung. Việc quá hạn hiện màu đỏ.'],
       )),
 
     section('6. Việc lặp lại', false,
