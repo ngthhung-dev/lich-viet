@@ -55,6 +55,90 @@ export function eventDateLabel(e: PersonalEvent): string {
   return e.repeat === 'none' ? `${base}/${e.year}` : base;
 }
 
+// ---------- Ghi chú lặp lại ----------
+
+export function isRepeating(n: Note): boolean {
+  return !!n.date && !!n.repeat && n.repeat.kind !== 'none';
+}
+
+/** Ghi chú có rơi vào ngày d không (tính cả các lần lặp, từ ngày hiện tại của ghi chú trở đi). */
+export function noteOccursOn(n: Note, d: DayInfo): boolean {
+  if (!n.date) return false;
+  const iso = isoDate(d.day, d.month, d.year);
+  if (!isRepeating(n)) return iso === n.date;
+  const r = n.repeat!;
+  if (iso < n.date) return false;
+  if (r.until && iso > r.until) return false;
+  const a = parseIso(r.start && r.start <= n.date ? r.start : n.date);
+  switch (r.kind) {
+    case 'daily':
+      return true;
+    case 'weekly': {
+      const wds = r.weekdays && r.weekdays.length ? r.weekdays : [new Date(a.year, a.month - 1, a.day).getDay()];
+      return wds.includes(new Date(d.year, d.month - 1, d.day).getDay());
+    }
+    case 'everyN': {
+      const step = Math.max(1, Math.floor(r.interval || 1));
+      return (jdFromDate(d.day, d.month, d.year) - jdFromDate(a.day, a.month, a.year)) % step === 0;
+    }
+    case 'monthly': {
+      const last = daysInSolarMonth(d.month, d.year);
+      return d.day === a.day || (a.day > last && d.day === last);
+    }
+    case 'lunarMonthly': {
+      const ld = solarToLunar(a.day, a.month, a.year).day;
+      return d.lunar.day === ld || (ld === 30 && d.lunar.day === 29 && isLastLunarDay(d));
+    }
+    case 'yearly': {
+      if (d.month !== a.month) return false;
+      const last = daysInSolarMonth(d.month, d.year);
+      return d.day === a.day || (a.day > last && d.day === last);
+    }
+  }
+  return false;
+}
+
+/** Lần lặp kế tiếp sau ngày hiện tại của ghi chú ("YYYY-MM-DD"), hoặc null nếu đã hết. */
+export function nextNoteDate(n: Note): string | null {
+  if (!n.date || !isRepeating(n)) return null;
+  const a = parseIso(n.date);
+  const start = jdFromDate(a.day, a.month, a.year);
+  const maxDays = n.repeat!.kind === 'everyN' ? Math.max(1, n.repeat!.interval || 1) + 1 : 400;
+  for (let i = 1; i <= maxDays; i++) {
+    const s = jdToDate(start + i);
+    const iso = isoDate(s.day, s.month, s.year);
+    if (n.repeat!.until && iso > n.repeat!.until) return null;
+    if (noteOccursOn(n, dayInfo(s.day, s.month, s.year))) return iso;
+  }
+  return null;
+}
+
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+export function noteRepeatLabel(n: Note): string {
+  if (!isRepeating(n)) return '';
+  const r = n.repeat!;
+  const a = parseIso(r.start && r.start <= n.date! ? r.start : n.date!);
+  let s = '';
+  switch (r.kind) {
+    case 'daily': s = 'Hằng ngày'; break;
+    case 'weekly': {
+      const wds = r.weekdays && r.weekdays.length ? r.weekdays : [new Date(a.year, a.month - 1, a.day).getDay()];
+      s = 'Hằng tuần: ' + [1, 2, 3, 4, 5, 6, 0].filter((w) => wds.includes(w)).map((w) => WD[w]).join(', ');
+      break;
+    }
+    case 'everyN': s = `Mỗi ${Math.max(1, r.interval || 1)} ngày`; break;
+    case 'monthly': s = `Ngày ${a.day} hằng tháng`; break;
+    case 'lunarMonthly': s = `Ngày ${solarToLunar(a.day, a.month, a.year).day} âm hằng tháng`; break;
+    case 'yearly': s = `Hằng năm ${a.day}/${a.month}`; break;
+  }
+  if (r.until) {
+    const u = parseIso(r.until);
+    s += ` (đến ${u.day}/${u.month}/${u.year})`;
+  }
+  return s;
+}
+
 export interface DayItems {
   holidays: Holiday[];
   events: PersonalEvent[];
@@ -66,7 +150,7 @@ export function itemsOn(data: AppData, d: DayInfo): DayItems {
   return {
     holidays: holidaysOn(d.day, d.month, d.year),
     events: data.events.filter((e) => eventOccursOn(e, d)),
-    notes: data.notes.filter((n) => n.date === iso),
+    notes: data.notes.filter((n) => n.date === iso || (isRepeating(n) && !n.done && noteOccursOn(n, d))),
   };
 }
 
@@ -150,6 +234,16 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
       }
     }
 
+    for (const n of data.notes) {
+      if (!n.remind || n.done || !isRepeating(n) || !noteOccursOn(n, d)) continue;
+      push({
+        key: `n:${n.id}:${iso}:${n.time ?? ''}`,
+        at: atTime(t.day, t.month, t.year, n.time || '08:00'),
+        title: `Nhắc việc · ${noteRepeatLabel(n)}`,
+        body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
+      });
+    }
+
     if (s.remindRam) {
       if (d.lunar.day === 1 || d.lunar.day === 15) {
         const name = d.lunar.day === 1 ? 'Mùng 1' : 'Rằm';
@@ -168,7 +262,7 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
   }
 
   for (const n of data.notes) {
-    if (!n.remind || n.done || !n.date) continue;
+    if (!n.remind || n.done || !n.date || isRepeating(n)) continue;
     const p = parseIso(n.date);
     push({
       key: `n:${n.id}:${n.date}:${n.time ?? ''}`,

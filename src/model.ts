@@ -22,12 +22,29 @@ export interface PersonalEvent {
   color?: string;
 }
 
+export type NoteRepeatKind = 'none' | 'daily' | 'weekly' | 'everyN' | 'monthly' | 'lunarMonthly' | 'yearly';
+
+export interface NoteRepeat {
+  kind: NoteRepeatKind;
+  /** Các thứ trong tuần (0 = Chủ nhật ... 6 = Thứ bảy) khi kind = weekly. */
+  weekdays?: number[];
+  /** Số ngày giữa hai lần khi kind = everyN. */
+  interval?: number;
+  /** Ngày kết thúc "YYYY-MM-DD" (tính cả ngày này); trống = lặp mãi. */
+  until?: string;
+  /** Ngày gốc của chuỗi lặp, giữ nguyên khi chuyển sang lần kế tiếp (ví dụ ngày 31 hằng tháng không bị trôi về 28). */
+  start?: string;
+}
+
 /** Ghi chú / việc cần làm. */
 export interface Note {
   id: string;
   text: string;
-  /** Ngày gắn ghi chú "YYYY-MM-DD" (dương), có thể trống. */
+  /** Ngày gắn ghi chú "YYYY-MM-DD" (dương), có thể trống. Với việc lặp: ngày của lần hiện tại. */
   date?: string;
+  repeat?: NoteRepeat;
+  /** Số lần đã hoàn thành (việc lặp). */
+  doneCount?: number;
   /** Giờ nhắc "HH:mm" (chỉ khi có ngày). */
   time?: string;
   remind: boolean;

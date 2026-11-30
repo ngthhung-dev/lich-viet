@@ -1,7 +1,50 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { remindersBetween, eventOccursOn, dayInfo } from '../src/reminders.ts';
-import { emptyData, type PersonalEvent } from '../src/model.ts';
+import { remindersBetween, eventOccursOn, dayInfo, noteOccursOn, nextNoteDate, noteRepeatLabel } from '../src/reminders.ts';
+import { emptyData, type PersonalEvent, type Note, type NoteRepeat } from '../src/model.ts';
+
+const note = (date: string, repeat?: NoteRepeat): Note => ({
+  id: 'n1', text: 'Việc', date, time: '09:00', repeat, remind: true, done: false, createdAt: 0, updatedAt: 0,
+});
+
+test('Ghi chú lặp: mỗi N ngày', () => {
+  const n = note('2026-12-01', { kind: 'everyN', interval: 3 });
+  assert.ok(noteOccursOn(n, dayInfo(1, 12, 2026)));
+  assert.ok(noteOccursOn(n, dayInfo(4, 12, 2026)));
+  assert.ok(!noteOccursOn(n, dayInfo(5, 12, 2026)));
+  assert.ok(!noteOccursOn(n, dayInfo(28, 11, 2026)), 'không lặp về trước ngày bắt đầu');
+  assert.equal(nextNoteDate(n), '2026-12-04');
+  assert.equal(noteRepeatLabel(n), 'Mỗi 3 ngày');
+});
+
+test('Ghi chú lặp: hằng tuần nhiều thứ, có ngày kết thúc', () => {
+  // 30/11/2026 là thứ Hai
+  const n = note('2026-11-30', { kind: 'weekly', weekdays: [1, 3, 5], until: '2026-12-09' });
+  assert.equal(nextNoteDate(n), '2026-12-02');
+  assert.equal(nextNoteDate({ ...n, date: '2026-12-04' }), '2026-12-07');
+  assert.equal(nextNoteDate({ ...n, date: '2026-12-09' }), null);
+});
+
+test('Ghi chú lặp: hằng tháng dương ngày 31 và âm lịch', () => {
+  const m = note('2026-01-31', { kind: 'monthly' });
+  assert.equal(nextNoteDate(m), '2026-02-28');
+  // Sau khi chuyển sang 28/2, tháng 3 vẫn phải là ngày 31 (nhờ giữ ngày gốc).
+  const m2 = note('2026-02-28', { kind: 'monthly', start: '2026-01-31' });
+  assert.equal(nextNoteDate(m2), '2026-03-31');
+  // 17/2/2026 là mùng 1 Tết -> mùng 1 tháng Hai âm là 19/3/2026
+  const l = note('2026-02-17', { kind: 'lunarMonthly' });
+  assert.equal(nextNoteDate(l), '2026-03-19');
+});
+
+test('Ghi chú lặp: nhắc từng lần', () => {
+  const data = emptyData();
+  data.settings.holidayRemind = false;
+  data.settings.remindRam = false;
+  data.notes.push(note('2026-12-01', { kind: 'daily' }));
+  const r = remindersBetween(data, new Date(2026, 11, 1).getTime(), new Date(2026, 11, 3, 23, 0).getTime());
+  assert.deepEqual(r.map((x) => new Date(x.at).getDate()), [1, 2, 3]);
+  assert.ok(r.every((x) => new Date(x.at).getHours() === 9));
+});
 
 const ev = (p: Partial<PersonalEvent>): PersonalEvent => ({
   id: 'x', title: 'Giỗ', calendar: 'lunar', day: 10, month: 3, year: 2000, repeat: 'yearly',

@@ -7,8 +7,12 @@ import {
 import { HOLIDAYS } from './holidays.ts';
 import {
   dayInfo, itemsOn, upcoming, eventOccursOn, eventDateLabel, eventAge, type DayInfo,
+  isRepeating, noteOccursOn, nextNoteDate, noteRepeatLabel,
 } from './reminders.ts';
-import { uid, pad, isoDate, parseIso, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind } from './model.ts';
+import {
+  uid, pad, isoDate, parseIso, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
+  type NoteRepeat, type NoteRepeatKind,
+} from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
 import { App } from '@capacitor/app';
 
@@ -483,12 +487,34 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
 
 // ================= Ghi chú =================
 
+function toggleNoteDone(n: Note) {
+  n.updatedAt = Date.now();
+  if (!n.done && isRepeating(n)) {
+    // Việc lặp: hoàn thành lần này thì chuyển sang lần kế tiếp.
+    const next = nextNoteDate(n);
+    n.doneCount = (n.doneCount ?? 0) + 1;
+    if (next) {
+      n.date = next;
+      const p = parseIso(next);
+      toast(`Đã xong. Lần tới: ${WEEKDAYS[weekday(p)]}, ${p.day}/${p.month}/${p.year}`);
+    } else {
+      n.done = true;
+      toast('Đã xong lần cuối cùng');
+    }
+  } else {
+    n.done = !n.done;
+  }
+  changed();
+}
+
 function noteRow(n: Note, compact = false) {
   const due = n.date ? parseIso(n.date) : null;
+  const rep = isRepeating(n);
   return h('div', { class: 'note-row' + (n.done ? ' done' : '') + (compact ? ' compact' : '') },
     h('button', {
-      class: 'checkbox' + (n.done ? ' on' : ''), title: n.done ? 'Đánh dấu chưa xong' : 'Đánh dấu đã xong',
-      onclick: () => { n.done = !n.done; n.updatedAt = Date.now(); changed(); },
+      class: 'checkbox' + (n.done ? ' on' : ''),
+      title: n.done ? 'Đánh dấu chưa xong' : rep ? 'Xong lần này, chuyển sang lần kế tiếp' : 'Đánh dấu đã xong',
+      onclick: () => toggleNoteDone(n),
     }, n.done ? icon('check', 14) : null),
     h('div', { class: 'note-main', onclick: () => openNoteDialog(n) },
       h('div', { class: 'note-text' }, n.text),
@@ -496,7 +522,9 @@ function noteRow(n: Note, compact = false) {
         ? h('div', { class: 'note-meta' },
           n.pinned ? h('span', { class: 'tag' }, icon('pin', 12), 'Ghim') : null,
           due ? h('span', { class: 'tag' + (isOverdue(n) ? ' late' : '') }, icon(n.remind ? 'bell' : 'calendar', 12),
-            `${due.day}/${due.month}/${due.year}${n.time ? ' ' + n.time : ''}`) : null)
+            `${rep && !n.done ? 'Lần tới ' : ''}${due.day}/${due.month}/${due.year}${n.time ? ' ' + n.time : ''}`) : null,
+          rep ? h('span', { class: 'tag repeat' }, icon('repeat', 12), noteRepeatLabel(n)) : null,
+          rep && n.doneCount ? h('span', { class: 'tag' }, `Đã xong ${n.doneCount} lần`) : null)
         : null,
     ),
   );
@@ -575,7 +603,58 @@ function openNoteDialog(existing?: Note, date?: string) {
   const pinIn = h('input', { type: 'checkbox', checked: !!n.pinned });
   const doneIn = h('input', { type: 'checkbox', checked: n.done });
   const lunarHint = h('small', { class: 'muted' });
+
+  // --- Lặp lại ---
+  const r: NoteRepeat = n.repeat ? { ...n.repeat, weekdays: [...(n.repeat.weekdays ?? [])] } : { kind: 'none' };
+  const repSel = h('select', null,
+    ([['none', 'Không lặp'], ['daily', 'Hằng ngày'], ['weekly', 'Hằng tuần'], ['everyN', 'Sau mỗi … ngày'],
+      ['monthly', 'Hằng tháng (dương lịch)'], ['lunarMonthly', 'Hằng tháng (âm lịch)'], ['yearly', 'Hằng năm']] as [NoteRepeatKind, string][])
+      .map(([v, label]) => h('option', { value: v, selected: r.kind === v }, label)));
+  const intervalIn = h('input', { type: 'number', min: 1, max: 3650, value: r.interval ?? 2 });
+  const untilIn = h('input', { type: 'date', value: r.until ?? '' });
+  const wdBtns = [1, 2, 3, 4, 5, 6, 0].map((w) => {
+    const b = h('button', { type: 'button', class: 'wd-btn', 'data-wd': w }, WD_SHORT[w]);
+    b.addEventListener('click', () => { b.classList.toggle('on'); sync(); });
+    return b;
+  });
+  const wdRow = h('div', { class: 'wd-row' }, wdBtns);
+  const intervalRow = h('label', { class: 'inline' }, 'Lặp lại sau mỗi', intervalIn, 'ngày');
+  const untilRow = h('label', { class: 'inline' }, 'Đến ngày', untilIn, h('small', { class: 'muted' }, '(trống = lặp mãi)'));
+  const repPreview = h('div', { class: 'preview' });
+  const repBox = h('fieldset', null, h('legend', null, 'Lặp lại'), repSel, wdRow, intervalRow, untilRow, repPreview);
+  const initWeekdays = () => {
+    let wds = r.weekdays && r.weekdays.length ? r.weekdays : [];
+    if (!wds.length && dateIn.value) wds = [weekday(parseIso(dateIn.value))];
+    wdBtns.forEach((b) => b.classList.toggle('on', wds.includes(+b.dataset.wd!)));
+  };
+  initWeekdays();
+
+  const readRepeat = (): NoteRepeat | undefined => {
+    const kind = repSel.value as NoteRepeatKind;
+    if (kind === 'none') return undefined;
+    const out: NoteRepeat = { kind };
+    if (kind === 'weekly') out.weekdays = wdBtns.filter((b) => b.classList.contains('on')).map((b) => +b.dataset.wd!);
+    if (kind === 'everyN') out.interval = Math.min(3650, Math.max(1, Math.floor(+intervalIn.value || 1)));
+    if (untilIn.value) out.until = untilIn.value;
+    return out;
+  };
+
+  /** Với việc lặp, ngày bắt đầu phải là một ngày đúng lịch lặp (ví dụ đúng thứ đã chọn). */
+  const firstOccurrence = (date: string, rep: NoteRepeat | undefined): string | null => {
+    if (!rep) return date;
+    const probe: Note = { ...n, date, repeat: rep };
+    const p = parseIso(date);
+    if (noteOccursOn(probe, dayInfo(p.day, p.month, p.year))) return date;
+    return nextNoteDate(probe);
+  };
+
   const sync = () => {
+    const kind = repSel.value as NoteRepeatKind;
+    if (kind !== 'none' && !dateIn.value) {
+      const t = todayInfo();
+      dateIn.value = isoDate(t.day, t.month, t.year);
+      remindIn.checked = true;
+    }
     const has = !!dateIn.value;
     timeIn.disabled = !has;
     remindIn.disabled = !has;
@@ -585,14 +664,40 @@ function openNoteDialog(existing?: Note, date?: string) {
       const l = solarToLunar(p.day, p.month, p.year);
       lunarHint.textContent = `Âm lịch: ${l.day}/${l.month}${l.leap ? ' nhuận' : ''} năm ${yearCanChi(l.year)}`;
     } else lunarHint.textContent = 'Để trống ngày nếu là ghi chú chung.';
+    wdRow.style.display = kind === 'weekly' ? '' : 'none';
+    intervalRow.style.display = kind === 'everyN' ? '' : 'none';
+    untilRow.style.display = kind === 'none' ? 'none' : '';
+    repPreview.style.display = kind === 'none' ? 'none' : '';
+    if (kind !== 'none' && has) {
+      const rep = readRepeat()!;
+      if (kind === 'weekly' && !rep.weekdays!.length) { repPreview.textContent = 'Chọn ít nhất một thứ trong tuần.'; return; }
+      const first = firstOccurrence(dateIn.value, rep);
+      if (!first) { repPreview.textContent = 'Không có lần nào trước ngày kết thúc.'; return; }
+      const list = [first];
+      let probe: Note = { ...n, date: first, repeat: rep };
+      while (list.length < 4) {
+        const nx = nextNoteDate(probe);
+        if (!nx) break;
+        list.push(nx);
+        probe = { ...probe, date: nx };
+      }
+      repPreview.textContent = 'Các lần tới: ' + list.map((x) => { const p = parseIso(x); return `${WD_SHORT[weekday(p)]} ${p.day}/${p.month}`; }).join(' · ') + (list.length === 4 ? ' …' : '');
+    }
   };
-  dateIn.addEventListener('input', () => { if (dateIn.value && !existing?.date) remindIn.checked = true; sync(); });
+  dateIn.addEventListener('input', () => {
+    if (dateIn.value && !existing?.date) remindIn.checked = true;
+    if (repSel.value === 'weekly' && !wdBtns.some((b) => b.classList.contains('on'))) initWeekdays();
+    sync();
+  });
+  repSel.addEventListener('change', () => { if (repSel.value === 'weekly') initWeekdays(); sync(); });
+  [intervalIn, untilIn].forEach((x) => x.addEventListener('input', sync));
 
   const dlg = modal(existing ? 'Sửa ghi chú' : 'Ghi chú mới',
     h('div', { class: 'form' },
       text,
       h('div', { class: 'row2' }, h('label', null, 'Ngày', dateIn), h('label', null, 'Giờ', timeIn)),
       lunarHint,
+      repBox,
       h('div', { class: 'checks' },
         h('label', { class: 'check' }, remindIn, 'Nhắc tôi'),
         h('label', { class: 'check' }, pinIn, 'Ghim lên đầu'),
@@ -606,10 +711,20 @@ function openNoteDialog(existing?: Note, date?: string) {
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
       h('button', { class: 'btn', onclick: async () => {
+        const rep = dateIn.value ? readRepeat() : undefined;
+        if (rep?.kind === 'weekly' && !rep.weekdays!.length) { toast('Chọn ít nhất một thứ trong tuần'); return; }
+        const date = dateIn.value ? firstOccurrence(dateIn.value, rep) : null;
+        if (dateIn.value && !date) { toast('Ngày kết thúc phải sau ngày bắt đầu'); return; }
+        if (rep && date) {
+          // Giữ ngày gốc nếu chỉ sửa nội dung; đổi ngày hoặc kiểu lặp thì bắt đầu chuỗi mới.
+          const same = existing?.repeat && existing.repeat.kind === rep.kind && existing.date === date;
+          rep.start = same ? existing!.repeat!.start ?? date : date;
+        }
         const v: Note = {
           ...n,
           text: text.value.trim(),
-          date: dateIn.value || undefined,
+          date: date || undefined,
+          repeat: rep,
           time: dateIn.value ? timeIn.value || '08:00' : undefined,
           remind: !!dateIn.value && remindIn.checked,
           pinned: pinIn.checked,

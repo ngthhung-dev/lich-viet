@@ -223,6 +223,16 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .note-meta { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
 .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); font-weight: 600; }
 .tag.late { background: var(--accent-soft); color: var(--accent); }
+.tag.repeat { background: var(--accent-2-soft); color: var(--accent-2); }
+.wd-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.wd-btn {
+  width: 40px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+  font-weight: 700; font-size: 13px; color: var(--muted);
+}
+.wd-btn.on { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+[data-theme='dark'] .wd-btn.on { color: #10241f; }
+.inline input[type='number'] { width: 90px; }
+.inline small { font-weight: normal; }
 
 /* ---------- Cài đặt ---------- */
 .settings .card { padding: 16px 18px; display: grid; gap: 10px; }
