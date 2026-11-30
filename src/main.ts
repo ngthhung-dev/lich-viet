@@ -917,6 +917,16 @@ function openNoteDialog(existing?: Note, date?: string) {
   text.focus();
 }
 
+/** Tên ngày lễ kèm nhãn; chữ cuối và nhãn dính liền nhau để nhãn không bị rớt xuống dòng riêng. */
+function holidayName(name: string, tag: 'off' | 'big' | null) {
+  if (!tag) return h('span', { class: 'hol-name' }, name);
+  const cut = name.lastIndexOf(' ');
+  const head = cut > 0 ? name.slice(0, cut + 1) : '';
+  const last = cut > 0 ? name.slice(cut + 1) : name;
+  return h('span', { class: 'hol-name' }, head,
+    h('span', { class: 'nowrap' }, last, h('span', { class: `hol-tag ${tag}` }, tag === 'off' ? 'Nghỉ' : 'Lớn')));
+}
+
 // ================= Ô nhập nhiều giờ nhắc =================
 
 const MAX_TIMES = 8;
@@ -1026,9 +1036,7 @@ function renderSettingsView() {
               set('holidayMuted', on ? s.holidayMuted.filter((id) => id !== x.id) : [...s.holidayMuted, x.id]);
             },
           }),
-          h('span', { class: 'hol-name' }, x.name,
-            x.dayOff ? h('span', { class: 'hol-tag off' }, 'Nghỉ') : null,
-            x.major && !x.dayOff ? h('span', { class: 'hol-tag big' }, 'Lớn') : null),
+          holidayName(x.name, x.dayOff ? 'off' : x.major ? 'big' : null),
           h('small', null, x.calendar === 'special' ? '30 Tết' : `${x.day}/${x.month}${x.calendar === 'lunar' ? ' âm' : ''}`),
         ))),
     ),
