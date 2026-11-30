@@ -56,8 +56,23 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
     for fx in (0.30, 0.70):
         cx = x0 + (x1 - x0) * fx
         d.rounded_rectangle((cx - ring_w / 2, y0 - hh * 0.42, cx + ring_w / 2, y0 + hh * 0.52), ring_w / 2, fill=RING)
-    cy = y0 + hh + (y1 - y0 - hh) * 0.5
-    draw_sun(d, (x0 + x1) / 2, cy, (y1 - y0 - hh) * 0.40, SUN, WHITE)
+    draw_grid(d, (x0, y0 + hh, x1, y1), (219, 228, 243, 255), SUN)
+
+
+def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, cols: int = 4, rows: int = 3) -> None:
+    """Lưới ô ngày bo góc, một ô nổi bật (ngày hôm nay)."""
+    x0, y0, x1, y1 = area
+    w, h = x1 - x0, y1 - y0
+    mx, my = w * 0.13, h * 0.15
+    gx, gy = w * 0.05, h * 0.07
+    cw = (w - 2 * mx - (cols - 1) * gx) / cols
+    ch = (h - 2 * my - (rows - 1) * gy) / rows
+    for rr in range(rows):
+        for cc in range(cols):
+            cx0 = x0 + mx + cc * (cw + gx)
+            cy0 = y0 + my + rr * (ch + gy)
+            d.rounded_rectangle((cx0, cy0, cx0 + cw, cy0 + ch), min(cw, ch) * 0.28,
+                                fill=hi if (rr, cc) == (1, 2) else base)
 
 
 def gradient(s: int) -> Image.Image:
@@ -83,10 +98,18 @@ def draw_icon(size: int, pad_ratio: float = 0.06, background: bool = True, round
     return img.resize((size, size), Image.LANCZOS)
 
 def white_silhouette(size: int) -> Image.Image:
-    """Icon nhỏ trên thanh thông báo Android: mặt trời trắng trên nền trong suốt."""
+    """Icon nhỏ trên thanh thông báo Android: tờ lịch trắng (viền + lưới) trên nền trong suốt."""
     s = 1024
     img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
-    draw_sun(ImageDraw.Draw(img), s / 2, s / 2, s * 0.46, (255, 255, 255, 255), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = s * 0.10, s * 0.16, s * 0.90, s * 0.92
+    w = (255, 255, 255, 255)
+    d.rounded_rectangle((x0, y0, x1, y1), s * 0.10, outline=w, width=int(s * 0.07))
+    d.rectangle((x0, y0 + s * 0.04, x1, y0 + s * 0.20), fill=w)
+    for fx in (0.32, 0.68):
+        cx = s * fx
+        d.rounded_rectangle((cx - s * 0.04, s * 0.06, cx + s * 0.04, s * 0.24), s * 0.04, fill=w)
+    draw_grid(d, (x0, y0 + s * 0.20, x1, y1 - s * 0.02), w, w, cols=3, rows=2)
     return img.resize((size, size), Image.LANCZOS)
 
 
