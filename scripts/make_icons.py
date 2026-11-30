@@ -58,10 +58,11 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
     hd.rectangle((x0, y0 + hh, x1, y0 + hh + r + 3), fill=0)
     img.paste(gradient(img.size[0]), (0, 0), hm)
     d = ImageDraw.Draw(img)
-    ring_w = (x1 - x0) * 0.065
+    # Hai lỗ tròn trên dải đầu (chỗ treo lịch)
+    hole_r = hh * 0.17
     for fx in (0.30, 0.70):
-        cx = x0 + (x1 - x0) * fx
-        d.rounded_rectangle((cx - ring_w / 2, y0 - hh * 0.42, cx + ring_w / 2, y0 + hh * 0.52), ring_w / 2, fill=RING)
+        cx, cy = x0 + (x1 - x0) * fx, y0 + hh * 0.5
+        d.ellipse((cx - hole_r, cy - hole_r, cx + hole_r, cy + hole_r), fill=WHITE)
     draw_grid(d, (x0, y0 + hh, x1, y1), (219, 228, 243, 255), SUN, CELL_COLORS)
 
 
@@ -115,7 +116,7 @@ def draw_icon(size: int, pad_ratio: float = 0.06, background: bool = True, round
     else:
         # Không nền: tờ lịch chiếm gần hết khung, nền trong suốt.
         m = s * pad_ratio
-        draw_page(img, (m + s * 0.04, m + s * 0.10, s - m - s * 0.04, s - m - s * 0.02), shadow=False)
+        draw_page(img, (m + s * 0.04, m + s * 0.06, s - m - s * 0.04, s - m - s * 0.06), shadow=False)
     return img.resize((size, size), Image.LANCZOS)
 
 def white_silhouette(size: int) -> Image.Image:
@@ -123,14 +124,14 @@ def white_silhouette(size: int) -> Image.Image:
     s = 1024
     img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    x0, y0, x1, y1 = s * 0.10, s * 0.16, s * 0.90, s * 0.92
+    x0, y0, x1, y1 = s * 0.10, s * 0.10, s * 0.90, s * 0.90
     w = (255, 255, 255, 255)
     d.rounded_rectangle((x0, y0, x1, y1), s * 0.10, outline=w, width=int(s * 0.07))
-    d.rectangle((x0, y0 + s * 0.04, x1, y0 + s * 0.20), fill=w)
-    for fx in (0.32, 0.68):
-        cx = s * fx
-        d.rounded_rectangle((cx - s * 0.04, s * 0.06, cx + s * 0.04, s * 0.24), s * 0.04, fill=w)
-    draw_grid(d, (x0, y0 + s * 0.20, x1, y1 - s * 0.02), w, w, cols=3, rows=2)
+    d.rectangle((x0, y0 + s * 0.04, x1, y0 + s * 0.22), fill=w)
+    for fx in (0.32, 0.68):  # hai lỗ tròn (khoét trong suốt)
+        cx, cy, hr = s * fx, y0 + s * 0.12, s * 0.035
+        d.ellipse((cx - hr, cy - hr, cx + hr, cy + hr), fill=(0, 0, 0, 0))
+    draw_grid(d, (x0, y0 + s * 0.22, x1, y1 - s * 0.02), w, w, cols=3, rows=2)
     return img.resize((size, size), Image.LANCZOS)
 
 
