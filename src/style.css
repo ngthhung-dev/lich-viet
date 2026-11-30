@@ -137,8 +137,30 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 
 .month { padding: 10px 12px 12px; }
 .month-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.month-title { flex: 1; text-align: center; }
-.mt-main { font-size: 17px; font-weight: 700; }
+.month-title { flex: 1; text-align: center; border: 0; background: none; padding: 4px 8px; border-radius: 10px; }
+.month-title:hover { background: var(--accent-soft); }
+.mt-main { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.mt-main svg { color: var(--muted); }
+
+/* Cập nhật */
+.release-notes { max-height: 200px; overflow-y: auto; white-space: pre-wrap; font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.progress { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.about-update { margin-top: 8px; }
+.link-row small { font-weight: normal; }
+
+/* Chọn nhanh tháng, năm */
+.month-picker { display: grid; gap: 14px; }
+.mp-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mp-year-mid { text-align: center; }
+.mp-year-input[type='number'] { width: 120px; text-align: center; font-size: 22px; font-weight: 750; padding: 4px 8px; }
+.mp-canchi { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.mp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mp-month { padding: 12px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
+.mp-month:hover { border-color: var(--accent); color: var(--accent); }
+.mp-month.now { border-color: var(--accent); }
+.mp-month.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+@media (max-width: 640px) { .mp-grid { grid-template-columns: repeat(3, 1fr); } }
 .mt-sub { font-size: 12px; color: var(--muted); }
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; touch-action: pan-y; }
 .wd { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 0 4px; }

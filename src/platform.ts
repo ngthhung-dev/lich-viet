@@ -15,6 +15,18 @@ interface DesktopBridge {
   saveFile(name: string, content: string): Promise<boolean>;
   openFile(): Promise<string | null>;
   version(): Promise<string>;
+  latestRelease(): Promise<ReleaseInfo>;
+  installUpdate(url: string): Promise<void>;
+  onUpdateProgress(cb: (p: number) => void): () => void;
+}
+
+export interface ReleaseInfo {
+  version: string;
+  name: string;
+  notes: string;
+  page: string;
+  publishedAt: string;
+  installer: { name: string; url: string; size: number } | null;
 }
 
 declare global {

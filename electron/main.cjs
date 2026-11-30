@@ -60,6 +60,10 @@ function createWindow(show) {
   // Kiểm tra tự động (CI / dev): chụp màn hình cửa sổ rồi thoát.
   if (process.env.LICH_SELFTEST) {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
+      if (process.env.LICH_SELFTEST_JS) {
+        await win.webContents.executeJavaScript(process.env.LICH_SELFTEST_JS).catch((e) => console.error(e));
+        await new Promise((r) => setTimeout(r, 1200));
+      }
       const img = await win.webContents.capturePage();
       fs.writeFileSync(process.env.LICH_SELFTEST, img.toPNG());
       quitting = true;
@@ -155,6 +159,19 @@ ipcMain.handle('file:open', async () => {
 });
 
 ipcMain.handle('app:version', () => app.getVersion());
+
+// ---------- Cập nhật ----------
+const updater = require('./updater.cjs');
+ipcMain.handle('update:latest', () => updater.latestRelease());
+ipcMain.handle('update:install', async (e, url) => {
+  quitting = true;
+  try {
+    await updater.downloadAndInstall(url, (p) => { if (!e.sender.isDestroyed()) e.sender.send('update:progress', p); });
+  } catch (err) {
+    quitting = false;
+    throw err;
+  }
+});
 
 // ---------- Khởi động ----------
 

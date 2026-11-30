@@ -16,6 +16,7 @@ import {
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
 import { App } from '@capacitor/app';
 import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
+import { fetchLatest, compareVersions, shouldAutoCheck, markChecked, RELEASES_PAGE, type UpdateInfo } from './update.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
 
@@ -88,7 +89,7 @@ function render() {
           : view === 'events' ? renderEventsView()
             : view === 'notes' ? renderNotesView()
               : view === 'help' ? renderHelp(data.settings.guideSeen ? undefined : finishGuide)
-                : view === 'about' ? renderAbout(appVersion)
+                : view === 'about' ? renderAbout(appVersion, () => checkUpdate(true))
                   : renderSettingsView(),
       ),
     ),
@@ -230,8 +231,8 @@ function renderMonth() {
   return h('section', { class: 'card month' },
     h('div', { class: 'month-head' },
       h('button', { class: 'icon-btn', title: 'Tháng trước', onclick: () => goMonth(-1) }, icon('left')),
-      h('div', { class: 'month-title' },
-        h('div', { class: 'mt-main' }, `Tháng ${month} / ${year}`),
+      h('button', { class: 'month-title', title: 'Chọn nhanh tháng, năm', onclick: openMonthPicker },
+        h('div', { class: 'mt-main' }, `Tháng ${month} / ${year}`, icon('down', 16)),
         h('div', { class: 'mt-sub' }, `Năm ${yearCanChi(midLunar.year)}`),
       ),
       h('button', { class: 'icon-btn', title: 'Tháng sau', onclick: () => goMonth(1) }, icon('right')),
@@ -307,6 +308,55 @@ function renderUpcoming() {
         )))
       : h('p', { class: 'muted' }, 'Không có sự kiện nào trong 45 ngày tới.'),
   );
+}
+
+/** Chọn nhanh tháng và năm: đổi năm bằng nút ‹ › hoặc gõ số năm, bấm tháng để chuyển tới. */
+function openMonthPicker() {
+  let year = shownMonth.year;
+  const today = todayInfo();
+  const yearIn = h('input', { type: 'number', class: 'mp-year-input', min: 1900, max: 2199, value: year });
+  const yearSub = h('div', { class: 'mp-canchi' });
+  const grid = h('div', { class: 'mp-grid' });
+  const draw = () => {
+    yearIn.value = String(year);
+    yearSub.textContent = `Năm ${yearCanChi(year)}`;
+    grid.replaceChildren(...Array.from({ length: 12 }, (_, i) => {
+      const m = i + 1;
+      const cls = ['mp-month'];
+      if (m === shownMonth.month && year === shownMonth.year) cls.push('on');
+      if (m === today.month && year === today.year) cls.push('now');
+      return h('button', { class: cls.join(' '), onclick: () => pick(m) }, `Tháng ${m}`);
+    }));
+  };
+  const pick = (m: number) => {
+    // Giữ ngày đang chọn nếu tháng mới có ngày đó; tháng hiện tại thì về hôm nay.
+    const last = new Date(year, m, 0).getDate();
+    const d = m === today.month && year === today.year ? today.day : Math.min(selected.day, last);
+    dlg.close();
+    selectDay(dayInfo(d, m, year));
+  };
+  const setYear = (y: number) => {
+    if (!Number.isFinite(y)) return;
+    year = Math.min(2199, Math.max(1900, Math.round(y)));
+    draw();
+  };
+  yearIn.addEventListener('change', () => setYear(+yearIn.value));
+  yearIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') setYear(+yearIn.value); });
+  const dlg = modal('Chọn tháng, năm',
+    h('div', { class: 'month-picker' },
+      h('div', { class: 'mp-year' },
+        h('button', { class: 'icon-btn', title: 'Năm trước', onclick: () => setYear(year - 1) }, icon('left')),
+        h('div', { class: 'mp-year-mid' }, yearIn, yearSub),
+        h('button', { class: 'icon-btn', title: 'Năm sau', onclick: () => setYear(year + 1) }, icon('right')),
+      ),
+      grid,
+    ),
+    [
+      h('button', { class: 'btn ghost', onclick: () => { dlg.close(); selectDay(todayInfo()); } }, 'Về hôm nay'),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Đóng'),
+    ]);
+  draw();
 }
 
 function openGotoDialog() {
@@ -853,6 +903,10 @@ function renderSettingsView() {
       h('h3', null, 'Trợ giúp'),
       h('button', { class: 'link-row', onclick: () => go('help') }, icon('help', 18), h('span', null, 'Hướng dẫn sử dụng'), icon('right', 16)),
       h('button', { class: 'link-row', onclick: () => go('about') }, icon('info', 18), h('span', null, 'Giới thiệu & bản quyền'), icon('right', 16)),
+      h('button', { class: 'link-row', onclick: () => checkUpdate(true) }, icon('download', 18), h('span', null, 'Kiểm tra cập nhật'), h('small', { class: 'muted' }, `Đang dùng ${appVersion}`)),
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: data.settings.autoUpdateCheck, onchange: (ev: Event) => { data.settings.autoUpdateCheck = (ev.target as HTMLInputElement).checked; changed(); } }),
+        'Tự kiểm tra bản mới khi mở app'),
     ),
     h('p', { class: 'muted center' }, `${APP_NAME} ${appVersion} by ${APP_AUTHOR}`, h('br'), APP_COPYRIGHT),
   );
@@ -930,6 +984,87 @@ function modal(title: string, body: HTMLElement, actions?: (HTMLElement | null)[
   return { close };
 }
 
+// ================= Cập nhật =================
+
+function openExternal(url: string) {
+  // Điện thoại: điều hướng tới link ngoài -> Capacitor mở bằng trình duyệt của máy.
+  if (isNative) window.location.href = url;
+  else window.open(url, '_blank', 'noopener');
+}
+
+let checkingUpdate = false;
+
+async function checkUpdate(manual: boolean) {
+  if (checkingUpdate) return;
+  checkingUpdate = true;
+  if (manual) toast('Đang kiểm tra cập nhật…');
+  try {
+    const info = await fetchLatest();
+    markChecked();
+    if (info.version && compareVersions(info.version, appVersion) > 0) openUpdateDialog(info);
+    else if (manual) toast(`Bạn đang dùng bản mới nhất (${appVersion})`);
+  } catch (err) {
+    if (manual) toast('Không kiểm tra được cập nhật. Kiểm tra kết nối mạng rồi thử lại.');
+    console.warn('update check', err);
+  } finally {
+    checkingUpdate = false;
+  }
+}
+
+function openUpdateDialog(info: UpdateInfo) {
+  const date = info.publishedAt ? new Date(info.publishedAt) : null;
+  const sizeMb = info.asset ? ` (${(info.asset.size / 1048576).toFixed(1)} MB)` : '';
+  const bar = h('div', { class: 'progress' }, h('div', { class: 'progress-fill' }));
+  const status = h('p', { class: 'muted', style: { display: 'none' } });
+  const actions: (HTMLElement | null)[] = [];
+  const later = h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Để sau');
+  let main: HTMLButtonElement;
+  if (desktop && info.asset) {
+    main = h('button', { class: 'btn', onclick: async () => {
+      main.disabled = true; later.disabled = true;
+      bar.style.display = 'block'; status.style.display = 'block';
+      status.textContent = 'Đang tải bộ cài…';
+      const off = desktop!.onUpdateProgress((p) => {
+        (bar.firstChild as HTMLElement).style.width = `${Math.round(p * 100)}%`;
+        status.textContent = `Đang tải bộ cài… ${Math.round(p * 100)}%`;
+      });
+      try {
+        await persistNow();
+        await desktop!.installUpdate(info.asset!.url);
+        status.textContent = 'Đang cài bản mới, app sẽ tự mở lại sau ít giây…';
+      } catch (err) {
+        status.textContent = 'Lỗi: ' + (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
+        main.disabled = false; later.disabled = false;
+      } finally {
+        off();
+      }
+    } }, `Tải và cài đặt${sizeMb}`);
+  } else if (platformName === 'android' && info.asset) {
+    main = h('button', { class: 'btn', onclick: () => { openExternal(info.asset!.url); dlg.close(); } }, `Tải bản mới (APK)${sizeMb}`);
+  } else {
+    main = h('button', { class: 'btn', onclick: () => { openExternal(info.page || RELEASES_PAGE); dlg.close(); } }, 'Mở trang tải');
+  }
+  actions.push(h('button', { class: 'btn ghost', onclick: () => openExternal(info.page || RELEASES_PAGE) }, 'Xem trên GitHub'), h('span', { class: 'spacer' }), later, main);
+  bar.style.display = 'none';
+  const dlg = modal(`Có bản mới ${info.version}`,
+    h('div', { class: 'form' },
+      h('p', null, `Bạn đang dùng bản ${appVersion}. Bản mới nhất là `, h('b', null, info.version),
+        date ? `, phát hành ngày ${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}.` : '.'),
+      info.notes ? h('div', { class: 'release-notes' }, info.notes.slice(0, 1500)) : null,
+      platformName === 'android' ? h('p', { class: 'muted' }, 'Sau khi tải xong, mở file APK để cài đè lên bản cũ. Dữ liệu được giữ nguyên.') : null,
+      platformName === 'ios' ? h('p', { class: 'muted' }, 'Tải file .ipa trên trang GitHub rồi cài lại bằng Sideloadly. Dữ liệu được giữ nguyên.') : null,
+      desktop ? h('p', { class: 'muted' }, 'App sẽ tự đóng, cài bản mới và mở lại. Dữ liệu được giữ nguyên.') : null,
+      bar, status,
+    ),
+    actions);
+}
+
+/** Ghi dữ liệu ngay (không chờ hẹn giờ) trước khi app đóng để cập nhật. */
+async function persistNow() {
+  window.clearTimeout(saveTimer);
+  await saveData(data);
+}
+
 function confirmDialog(msg: string, onYes: () => void) {
   const dlg = modal('Xác nhận', h('p', null, msg), [
     h('span', { class: 'spacer' }),
@@ -952,6 +1087,8 @@ async function boot() {
   }
   render();
   scheduler.start();
+  // Tự kiểm tra bản mới (mỗi ngày tối đa 1 lần), không làm phiền nếu lỗi mạng.
+  if (data.settings.autoUpdateCheck && shouldAutoCheck()) setTimeout(() => checkUpdate(false), 5000);
   if (isNative) {
     // Nút Back của Android: đóng hộp thoại -> về tab Lịch -> thoát app.
     App.addListener('backButton', () => {

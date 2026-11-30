@@ -120,7 +120,14 @@ export function renderHelp(onClose?: () => void) {
       ),
       p('Khôi phục sẽ thay thế toàn bộ ngày quan trọng và ghi chú hiện có trên máy mới.')),
 
-    section('9. Giao diện', false,
+    section('9. Cập nhật phiên bản mới', false,
+      ul(
+        ['App tự kiểm tra bản mới trên GitHub khi mở (mỗi ngày một lần) và báo khi có bản mới. Tắt ở ', b('Cài đặt → Trợ giúp'), '.'],
+        ['Kiểm tra bằng tay: ', b('Cài đặt → Kiểm tra cập nhật'), ' hoặc nút trong trang Giới thiệu.'],
+        isWin ? ['Windows: bấm ', b('Tải và cài đặt'), ', app tự tải bộ cài, cài đè và mở lại. Dữ liệu được giữ nguyên.'] : ['Điện thoại: bấm tải bản mới rồi mở file để cài đè lên bản cũ. Dữ liệu được giữ nguyên.'],
+      )),
+
+    section('10. Giao diện', false,
       ul(
         ['Cài đặt → Hiển thị: chọn giao diện ', b('Sáng / Tối / Theo hệ thống'), ', tuần bắt đầu từ thứ Hai hoặc Chủ nhật.'],
       )),
@@ -129,7 +136,7 @@ export function renderHelp(onClose?: () => void) {
   );
 }
 
-export function renderAbout(version: string) {
+export function renderAbout(version: string, onCheckUpdate?: () => void) {
   const row = (label: string, value: HTMLElement | string) =>
     [h('dt', null, label), h('dd', null, value)];
   return h('div', { class: 'page about' },
@@ -139,6 +146,7 @@ export function renderAbout(version: string) {
         h('div', { class: 'about-name' }, APP_NAME),
         h('div', { class: 'muted' }, `Phiên bản ${version}`),
         h('div', { class: 'muted' }, `by ${APP_AUTHOR}`),
+        onCheckUpdate ? h('button', { class: 'btn small outline about-update', onclick: onCheckUpdate }, 'Kiểm tra cập nhật') : null,
       ),
     ),
     h('section', { class: 'card' },

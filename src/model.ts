@@ -72,6 +72,8 @@ export interface Settings {
   autoStart: boolean;
   /** Đã xem hướng dẫn lần đầu chưa. */
   guideSeen: boolean;
+  /** Tự kiểm tra bản mới trên GitHub khi mở app (mỗi ngày tối đa 1 lần). */
+  autoUpdateCheck: boolean;
 }
 
 export interface AppData {
@@ -96,6 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   autoStart: true,
   guideSeen: false,
+  autoUpdateCheck: true,
 };
 
 export function emptyData(): AppData {
