@@ -18,6 +18,7 @@ import { App } from '@capacitor/app';
 import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
 import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
 import { quoteOfDay } from './content/quotes.ts';
+import { timeInput, closePop } from './timepicker.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
@@ -1048,8 +1049,7 @@ function timeListEditor(initial: string[], onChange?: (times: string[]) => void)
     el.classList.toggle('disabled', disabled);
     el.replaceChildren(
       ...times.map((t, i) => {
-        const input = h('input', { type: 'time', value: t, disabled, 'aria-label': `Giờ nhắc ${i + 1}` });
-        input.addEventListener('change', () => { times[i] = input.value || t; emit(); });
+        const input = timeInput(t, (v) => { times[i] = v; emit(); }, { disabled, label: `Giờ nhắc ${i + 1}` });
         return h('span', { class: 'time-chip' }, input,
           times.length > 1
             ? h('button', { type: 'button', class: 'time-del', title: 'Bỏ giờ này', disabled, onclick: () => { times.splice(i, 1); draw(); emit(); } }, icon('x', 14))
@@ -1213,7 +1213,7 @@ async function importData() {
 // ================= Hộp thoại =================
 
 function modal(title: string, body: HTMLElement, actions?: (HTMLElement | null)[]) {
-  const close = () => { overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 180); document.removeEventListener('keydown', onKey); };
+  const close = () => { closePop(); overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 180); document.removeEventListener('keydown', onKey); };
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const overlay = h('div', { class: 'overlay', onmousedown: (e: MouseEvent) => { if (e.target === overlay) close(); } },
     h('div', { class: 'dialog', role: 'dialog', 'aria-label': title },

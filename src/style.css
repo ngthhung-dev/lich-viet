@@ -171,8 +171,21 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .time-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .time-list.disabled { opacity: .5; }
 .time-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-.time-chip input[type='time'] { border: 0; background: none; width: auto; padding: 7px 8px; }
-.time-chip input[type='time']:focus { outline: none; }
+/* Bộ chọn giờ riêng (24 giờ) */
+.tp { display: inline-flex; align-items: center; }
+.tp-input[type='text'] { width: 64px; border: 0; background: none; padding: 7px 4px 7px 10px; font-variant-numeric: tabular-nums; font-weight: 600; cursor: pointer; border-radius: 10px; }
+.tp-input:focus { outline: none; cursor: text; }
+.tp-input:disabled { cursor: default; }
+.tp-pop {
+  position: fixed; z-index: 100; width: 168px; padding: 8px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(15, 23, 42, .28);
+}
+.tp-head { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 0 6px; }
+.tp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tp-col { max-height: 216px; overflow-y: auto; display: grid; gap: 2px; align-content: start; scroll-snap-type: y proximity; }
+.tp-item { padding: 7px 0; border: 0; border-radius: 9px; background: none; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); scroll-snap-align: center; }
+.tp-item:hover { background: var(--accent-soft); color: var(--accent); }
+.tp-item.on { background: var(--accent); color: var(--on-accent); }
 .time-chip:focus-within { border-color: var(--accent); }
 .time-del { display: grid; place-items: center; width: 26px; height: 26px; margin-right: 4px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
 .time-del:hover { background: var(--red-soft); color: var(--red); }
