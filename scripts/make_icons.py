@@ -62,11 +62,21 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
     for fx in (0.30, 0.70):
         cx = x0 + (x1 - x0) * fx
         d.rounded_rectangle((cx - ring_w / 2, y0 - hh * 0.42, cx + ring_w / 2, y0 + hh * 0.52), ring_w / 2, fill=RING)
-    draw_grid(d, (x0, y0 + hh, x1, y1), (219, 228, 243, 255), SUN)
+    draw_grid(d, (x0, y0 + hh, x1, y1), (219, 228, 243, 255), SUN, CELL_COLORS)
 
 
-def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, cols: int = 4, rows: int = 3) -> None:
-    """Lưới ô ngày bo góc, một ô nổi bật (ngày hôm nay)."""
+# Vài ô ngày tô màu (vị trí hàng, cột) như đánh dấu sự kiện trên lịch.
+CELL_COLORS = {
+    (0, 1): (20, 184, 166, 255),   # xanh ngọc
+    (0, 3): (139, 92, 246, 255),   # tím
+    (2, 0): (59, 130, 246, 255),   # xanh dương
+    (2, 2): (244, 63, 94, 255),    # hồng đỏ
+}
+
+
+def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, extra=None, cols: int = 4, rows: int = 3) -> None:
+    """Lưới ô ngày bo góc, ô (1, 2) màu `hi`, các ô trong `extra` tô màu riêng."""
+    extra = extra or {}
     x0, y0, x1, y1 = area
     w, h = x1 - x0, y1 - y0
     mx, my = w * 0.13, h * 0.15
@@ -78,7 +88,7 @@ def draw_grid(d: ImageDraw.ImageDraw, area, base, hi, cols: int = 4, rows: int =
             cx0 = x0 + mx + cc * (cw + gx)
             cy0 = y0 + my + rr * (ch + gy)
             d.rounded_rectangle((cx0, cy0, cx0 + cw, cy0 + ch), min(cw, ch) * 0.28,
-                                fill=hi if (rr, cc) == (1, 2) else base)
+                                fill=hi if (rr, cc) == (1, 2) else extra.get((rr, cc), base))
 
 
 def gradient(s: int) -> Image.Image:
