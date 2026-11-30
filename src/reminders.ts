@@ -1,6 +1,8 @@
 import { solarToLunar, jdFromDate, jdToDate, type LunarDate } from './lunar.ts';
 import { HOLIDAYS, holidaysOn, type Holiday } from './holidays.ts';
-import { parseIso, isoDate, type AppData, type PersonalEvent, type Note } from './model.ts';
+import {
+  parseIso, isoDate, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note,
+} from './model.ts';
 
 export interface DayInfo {
   day: number;
@@ -209,12 +211,13 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
       for (const k of e.remindDays) {
         const f = fireDate(k);
         const extra = age > 0 ? ` (${age} năm)` : '';
-        push({
-          key: `e:${e.id}:${iso}:${k}`,
-          at: atTime(f.day, f.month, f.year, e.remindTime),
+        // Giờ đầu giữ khóa cũ để không nhắc lại những lần đã nhắc; các giờ sau thêm "@giờ".
+        eventTimes(e).forEach((tm, ti) => push({
+          key: `e:${e.id}:${iso}:${k}${ti ? '@' + tm : ''}`,
+          at: atTime(f.day, f.month, f.year, tm),
           title: `${whenText(k)}: ${e.title}${extra}`,
           body: `${t.day}/${t.month}/${t.year} (${lunarText(d.lunar)})${e.note ? ' · ' + e.note : ''}`,
-        });
+        }));
       }
     }
 
@@ -224,21 +227,21 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
         if (s.holidayMajorOnly && !h.major) continue;
         for (const k of s.holidayRemindDays) {
           const f = fireDate(k);
-          push({
-            key: `h:${h.id}:${iso}:${k}`,
-            at: atTime(f.day, f.month, f.year, s.holidayRemindTime),
+          holidayTimes(s).forEach((tm, ti) => push({
+            key: `h:${h.id}:${iso}:${k}${ti ? '@' + tm : ''}`,
+            at: atTime(f.day, f.month, f.year, tm),
             title: `${whenText(k)}: ${h.name}`,
             body: `${t.day}/${t.month}/${t.year} (${lunarText(d.lunar)})${h.dayOff ? ' · Ngày nghỉ lễ' : ''}`,
-          });
+          }));
         }
       }
     }
 
     for (const n of data.notes) {
       if (!n.remind || n.done || !isRepeating(n) || !noteOccursOn(n, d)) continue;
-      push({
-        key: `n:${n.id}:${iso}:${n.time ?? ''}`,
-        at: atTime(t.day, t.month, t.year, n.time || '08:00'),
+      for (const tm of noteTimes(n)) push({
+        key: `n:${n.id}:${iso}:${tm}`,
+        at: atTime(t.day, t.month, t.year, tm),
         title: `Nhắc việc · ${noteRepeatLabel(n)}`,
         body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
       });
@@ -250,12 +253,12 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
         const ks = s.ramRemindDayBefore ? [0, 1] : [0];
         for (const k of ks) {
           const f = fireDate(k);
-          push({
-            key: `r:${iso}:${k}`,
-            at: atTime(f.day, f.month, f.year, s.ramRemindTime),
+          ramTimes(s).forEach((tm, ti) => push({
+            key: `r:${iso}:${k}${ti ? '@' + tm : ''}`,
+            at: atTime(f.day, f.month, f.year, tm),
             title: `${whenText(k)}: ${name} tháng ${d.lunar.month}${d.lunar.leap ? ' nhuận' : ''} âm lịch`,
             body: `${t.day}/${t.month}/${t.year}`,
-          });
+          }));
         }
       }
     }
@@ -264,9 +267,9 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
   for (const n of data.notes) {
     if (!n.remind || n.done || !n.date || isRepeating(n)) continue;
     const p = parseIso(n.date);
-    push({
-      key: `n:${n.id}:${n.date}:${n.time ?? ''}`,
-      at: atTime(p.day, p.month, p.year, n.time || '08:00'),
+    for (const tm of noteTimes(n)) push({
+      key: `n:${n.id}:${n.date}:${tm}`,
+      at: atTime(p.day, p.month, p.year, tm),
       title: 'Nhắc việc',
       body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
     });

@@ -147,6 +147,20 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .mt-main { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .mt-main svg { color: var(--muted); }
 
+/* Nhiều giờ nhắc */
+.time-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.time-list.disabled { opacity: .5; }
+.time-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.time-chip input[type='time'] { border: 0; background: none; width: auto; padding: 7px 8px; }
+.time-chip input[type='time']:focus { outline: none; }
+.time-chip:focus-within { border-color: var(--accent); }
+.time-del { display: grid; place-items: center; width: 26px; height: 26px; margin-right: 4px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.time-del:hover { background: var(--red-soft); color: var(--red); }
+.time-add { padding: 7px 10px; }
+.time-label { flex: none; }
+.field { display: grid; gap: 6px; }
+.field-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+
 /* Ngày lễ có hướng dẫn, mùng 1 / rằm, giỗ */
 .item.link { cursor: pointer; }
 .item.link:hover { filter: brightness(0.97); }

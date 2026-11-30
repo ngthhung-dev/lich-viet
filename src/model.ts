@@ -16,8 +16,10 @@ export interface PersonalEvent {
   repeat: Repeat;
   /** Nhắc trước bao nhiêu ngày, ví dụ [0, 1, 7]. */
   remindDays: number[];
-  /** Giờ nhắc "HH:mm". */
+  /** Giờ nhắc "HH:mm" (giờ đầu tiên, giữ để tương thích dữ liệu cũ). */
   remindTime: string;
+  /** Các giờ nhắc trong ngày, ví dụ ["07:00", "18:00"]. */
+  remindTimes?: string[];
   note?: string;
   color?: string;
 }
@@ -45,8 +47,10 @@ export interface Note {
   repeat?: NoteRepeat;
   /** Số lần đã hoàn thành (việc lặp). */
   doneCount?: number;
-  /** Giờ nhắc "HH:mm" (chỉ khi có ngày). */
+  /** Giờ nhắc "HH:mm" (chỉ khi có ngày; giờ đầu tiên). */
   time?: string;
+  /** Các giờ nhắc trong ngày (nếu nhắc nhiều lần). */
+  times?: string[];
   remind: boolean;
   done: boolean;
   pinned?: boolean;
@@ -60,11 +64,13 @@ export interface Settings {
   holidayMajorOnly: boolean;
   holidayRemindDays: number[];
   holidayRemindTime: string;
+  holidayRemindTimes?: string[];
   /** Id các ngày lễ đã tắt nhắc. */
   holidayMuted: string[];
   /** Nhắc mùng 1 và rằm hằng tháng. */
   remindRam: boolean;
   ramRemindTime: string;
+  ramRemindTimes?: string[];
   /** Nhắc trước 1 ngày cho mùng 1 / rằm (để chuẩn bị). */
   ramRemindDayBefore: boolean;
   weekStartsMonday: boolean;
@@ -116,6 +122,32 @@ export function normalize(raw: unknown): AppData {
   // Dữ liệu từ bản cũ (trước 1.0.5) lưu sẵn giao diện "Sáng" mặc định -> chuyển sang "Theo hệ thống" một lần.
   if ((typeof r.version === 'number' ? r.version : 1) < 2) d.settings.theme = 'auto';
   return d;
+}
+
+// ---------- Nhiều giờ nhắc trong ngày ----------
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Chuẩn hóa danh sách giờ: bỏ giờ sai/trùng, sắp xếp tăng dần; trống thì dùng `fallback`. */
+export function cleanTimes(list: (string | undefined)[] | undefined, fallback = '08:00'): string[] {
+  const out = [...new Set((list ?? []).filter((t): t is string => !!t && TIME_RE.test(t)))].sort();
+  return out.length ? out : [fallback];
+}
+
+export function eventTimes(e: PersonalEvent): string[] {
+  return cleanTimes(e.remindTimes?.length ? e.remindTimes : [e.remindTime]);
+}
+
+export function noteTimes(n: Note): string[] {
+  return cleanTimes(n.times?.length ? n.times : [n.time]);
+}
+
+export function holidayTimes(s: Settings): string[] {
+  return cleanTimes(s.holidayRemindTimes?.length ? s.holidayRemindTimes : [s.holidayRemindTime]);
+}
+
+export function ramTimes(s: Settings): string[] {
+  return cleanTimes(s.ramRemindTimes?.length ? s.ramRemindTimes : [s.ramRemindTime], '07:00');
 }
 
 export function uid(): string {

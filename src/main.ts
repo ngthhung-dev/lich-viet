@@ -10,7 +10,7 @@ import {
   isRepeating, noteOccursOn, nextNoteDate, noteRepeatLabel,
 } from './reminders.ts';
 import {
-  uid, pad, isoDate, parseIso, DATA_VERSION, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
+  uid, pad, isoDate, parseIso, DATA_VERSION, cleanTimes, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
   type NoteRepeat, type NoteRepeatKind,
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
@@ -567,7 +567,7 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
   const leapIn = h('input', { type: 'checkbox', checked: !!e.leap });
   const leapWrap = h('label', { class: 'check' }, leapIn, 'Tháng nhuận');
   const yearHint = h('small', { class: 'muted' });
-  const timeIn = h('input', { type: 'time', value: e.remindTime });
+  const timeList = timeListEditor(eventTimes(e));
   const noteIn = h('textarea', { rows: 2, placeholder: 'Ghi chú thêm (không bắt buộc)', value: e.note ?? '' });
   const remindOpts = [0, 1, 3, 7];
   const remindChecks = remindOpts.map((k) => h('input', { type: 'checkbox', checked: e.remindDays.includes(k) }));
@@ -595,7 +595,8 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
     month: +monthIn.value || 1,
     year: +yearIn.value || new Date().getFullYear(),
     leap: calSel.value === 'lunar' && repSel.value === 'none' && leapIn.checked,
-    remindTime: timeIn.value || '08:00',
+    remindTime: timeList.read()[0],
+    remindTimes: timeList.read(),
     remindDays: remindOpts.filter((_, i) => remindChecks[i].checked),
     note: noteIn.value.trim(),
   });
@@ -630,7 +631,7 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
         h('legend', null, 'Nhắc'),
         h('div', { class: 'checks' }, remindOpts.map((k, i) =>
           h('label', { class: 'check' }, remindChecks[i], k === 0 ? 'Đúng ngày' : `Trước ${k} ngày`))),
-        h('label', { class: 'inline' }, 'Lúc', timeIn),
+        h('div', { class: 'inline' }, h('span', { class: 'time-label' }, 'Lúc'), timeList.el),
       ),
       h('label', null, 'Ghi chú', noteIn),
     ),
@@ -769,7 +770,7 @@ function openNoteDialog(existing?: Note, date?: string) {
   const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
   const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text });
   const dateIn = h('input', { type: 'date', value: n.date ?? '' });
-  const timeIn = h('input', { type: 'time', value: n.time ?? '08:00' });
+  const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
   const remindIn = h('input', { type: 'checkbox', checked: n.remind });
   const pinIn = h('input', { type: 'checkbox', checked: !!n.pinned });
   const doneIn = h('input', { type: 'checkbox', checked: n.done });
@@ -827,7 +828,7 @@ function openNoteDialog(existing?: Note, date?: string) {
       remindIn.checked = true;
     }
     const has = !!dateIn.value;
-    timeIn.disabled = !has;
+    timeList.setDisabled(!has);
     remindIn.disabled = !has;
     if (!has) remindIn.checked = false;
     if (has) {
@@ -866,8 +867,9 @@ function openNoteDialog(existing?: Note, date?: string) {
   const dlg = modal(existing ? 'Sửa ghi chú' : 'Ghi chú mới',
     h('div', { class: 'form' },
       text,
-      h('div', { class: 'row2' }, h('label', null, 'Ngày', dateIn), h('label', null, 'Giờ', timeIn)),
+      h('label', null, 'Ngày', dateIn),
       lunarHint,
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Giờ (có thể đặt nhiều giờ nhắc trong ngày)'), timeList.el),
       repBox,
       h('div', { class: 'checks' },
         h('label', { class: 'check' }, remindIn, 'Nhắc tôi'),
@@ -896,7 +898,8 @@ function openNoteDialog(existing?: Note, date?: string) {
           text: text.value.trim(),
           date: date || undefined,
           repeat: rep,
-          time: dateIn.value ? timeIn.value || '08:00' : undefined,
+          time: dateIn.value ? timeList.read()[0] : undefined,
+          times: dateIn.value ? timeList.read() : undefined,
           remind: !!dateIn.value && remindIn.checked,
           pinned: pinIn.checked,
           done: doneIn.checked,
@@ -914,6 +917,48 @@ function openNoteDialog(existing?: Note, date?: string) {
   text.focus();
 }
 
+// ================= Ô nhập nhiều giờ nhắc =================
+
+const MAX_TIMES = 8;
+
+/** Danh sách giờ nhắc: mỗi giờ một ô, nút ✕ để bỏ, nút "+ Thêm giờ" để thêm (tối đa 8 giờ/ngày). */
+function timeListEditor(initial: string[], onChange?: (times: string[]) => void) {
+  let times = [...initial];
+  let disabled = false;
+  const el = h('div', { class: 'time-list' });
+  const emit = () => onChange?.(cleanTimes(times));
+  const nextTime = () => {
+    // Giờ gợi ý: sau giờ cuối 4 tiếng, không quá 21:00
+    const last = cleanTimes(times).slice(-1)[0];
+    const [hh, mm] = last.split(':').map(Number);
+    const n = Math.min(21, hh + 4);
+    const cand = `${pad(n)}:${pad(n === hh ? Math.min(59, mm + 30) : mm)}`;
+    return times.includes(cand) ? '12:00' : cand;
+  };
+  const draw = () => {
+    el.classList.toggle('disabled', disabled);
+    el.replaceChildren(
+      ...times.map((t, i) => {
+        const input = h('input', { type: 'time', value: t, disabled, 'aria-label': `Giờ nhắc ${i + 1}` });
+        input.addEventListener('change', () => { times[i] = input.value || t; emit(); });
+        return h('span', { class: 'time-chip' }, input,
+          times.length > 1
+            ? h('button', { type: 'button', class: 'time-del', title: 'Bỏ giờ này', disabled, onclick: () => { times.splice(i, 1); draw(); emit(); } }, icon('x', 14))
+            : null);
+      }),
+      ...(times.length < MAX_TIMES
+        ? [h('button', { type: 'button', class: 'btn small ghost time-add', disabled, onclick: () => { times.push(nextTime()); draw(); emit(); } }, icon('plus', 14), 'Thêm giờ')]
+        : []),
+    );
+  };
+  draw();
+  return {
+    el,
+    read: () => cleanTimes(times),
+    setDisabled: (v: boolean) => { if (v !== disabled) { disabled = v; draw(); } },
+  };
+}
+
 // ================= Cài đặt =================
 
 function renderSettingsView() {
@@ -921,8 +966,11 @@ function renderSettingsView() {
   const set = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => { s[k] = v; changed(); };
   const checkbox = (k: 'holidayRemind' | 'holidayMajorOnly' | 'remindRam' | 'ramRemindDayBefore' | 'weekStartsMonday', label: string) =>
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s[k], onchange: (ev: Event) => set(k, (ev.target as HTMLInputElement).checked) }), label);
-  const time = (k: 'holidayRemindTime' | 'ramRemindTime') =>
-    h('input', { type: 'time', value: s[k], onchange: (ev: Event) => set(k, (ev.target as HTMLInputElement).value || '08:00') });
+  const times = (kind: 'holiday' | 'ram') => timeListEditor(kind === 'holiday' ? holidayTimes(s) : ramTimes(s), (list) => {
+    if (kind === 'holiday') { s.holidayRemindTimes = list; s.holidayRemindTime = list[0]; } else { s.ramRemindTimes = list; s.ramRemindTime = list[0]; }
+    persist();
+    scheduler.refresh();
+  }).el;
 
   const autoStart = h('input', { type: 'checkbox', checked: s.autoStart });
   autoStart.addEventListener('change', async () => {
@@ -946,13 +994,13 @@ function renderSettingsView() {
             set('holidayRemindDays', on ? [...s.holidayRemindDays, k].sort((a, b) => a - b) : s.holidayRemindDays.filter((x) => x !== k));
           },
         }), k === 0 ? 'Đúng ngày' : `Trước ${k} ngày`))),
-      h('label', { class: 'inline' }, 'Giờ nhắc', time('holidayRemindTime')),
+      h('div', { class: 'inline' }, h('span', { class: 'time-label' }, 'Giờ nhắc'), times('holiday')),
     ),
     h('section', { class: 'card' },
       h('h3', null, 'Mùng 1 và ngày rằm'),
       checkbox('remindRam', 'Nhắc mùng 1 và rằm (15 âm) hằng tháng'),
       checkbox('ramRemindDayBefore', 'Nhắc cả hôm trước để chuẩn bị'),
-      h('label', { class: 'inline' }, 'Giờ nhắc', time('ramRemindTime')),
+      h('div', { class: 'inline' }, h('span', { class: 'time-label' }, 'Giờ nhắc'), times('ram')),
     ),
     h('section', { class: 'card' },
       h('h3', null, 'Hiển thị'),
