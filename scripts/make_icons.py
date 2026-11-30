@@ -67,11 +67,12 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
 
 # Vài ô ngày tô màu (vị trí hàng, cột) như đánh dấu sự kiện trên lịch.
 CELL_COLORS = {
+    # Màu đi theo vòng màu (ấm -> lạnh) dọc một đường chữ V: đỏ -> cam -> xanh ngọc -> xanh dương -> tím.
     (0, 0): (244, 63, 94, 255),    # hồng đỏ
-    (0, 3): (59, 130, 246, 255),   # xanh dương
-    (1, 2): (249, 115, 22, 255),   # cam
-    (2, 0): (20, 184, 166, 255),   # xanh ngọc
-    (2, 3): (139, 92, 246, 255),   # tím
+    (1, 1): (249, 115, 22, 255),   # cam
+    (2, 2): (20, 184, 166, 255),   # xanh ngọc
+    (1, 3): (59, 130, 246, 255),   # xanh dương
+    (0, 3): (139, 92, 246, 255),   # tím
 }
 
 
