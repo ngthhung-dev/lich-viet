@@ -31,18 +31,51 @@ function showWindow() {
   win.focus();
 }
 
+// ---------- Kích thước, vị trí cửa sổ ----------
+const stateFile = () => path.join(app.getPath('userData'), 'window.json');
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** Kích thước mặc định theo màn hình: ~75% rộng, ~85% cao, trong khoảng 900–1280 x 620–900, nằm giữa. */
+function defaultBounds() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(wa.width, clamp(Math.round(wa.width * 0.75), 900, 1280));
+  const height = Math.min(wa.height, clamp(Math.round(wa.height * 0.85), 620, 900));
+  return { width, height, x: wa.x + Math.round((wa.width - width) / 2), y: wa.y + Math.round((wa.height - height) / 2) };
+}
+
+/** Dùng lại kích thước/vị trí lần trước nếu vẫn nằm trong một màn hình đang cắm. */
+function loadBounds() {
+  try {
+    const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+    const ok = screen.getAllDisplays().some(({ workArea: w }) =>
+      s.x >= w.x - 20 && s.y >= w.y - 20 && s.x + s.width <= w.x + w.width + 20 && s.y + s.height <= w.y + w.height + 20);
+    if (ok && s.width >= 380 && s.height >= 500) return s;
+  } catch { /* chưa có hoặc hỏng: dùng mặc định */ }
+  return { ...defaultBounds(), maximized: false };
+}
+
+let saveBoundsTimer;
+function saveBounds() {
+  clearTimeout(saveBoundsTimer);
+  saveBoundsTimer = setTimeout(() => {
+    if (!win || win.isDestroyed() || win.isMinimized()) return;
+    const b = win.getNormalBounds();
+    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized: win.isMaximized() })); } catch { /* bỏ qua */ }
+  }, 400);
+}
+
 function createWindow(show) {
-  // Cửa sổ vừa màn hình (tối đa 1180x820) và nằm giữa màn hình.
-  const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+  const b = loadBounds();
   win = new BrowserWindow({
-    width: Math.min(1180, Math.round(sw * 0.9)),
-    height: Math.min(820, Math.round(sh * 0.9)),
-    center: true,
+    x: b.x,
+    y: b.y,
+    width: b.width,
+    height: b.height,
     minWidth: 380,
     minHeight: 560,
     show: false,
     title: 'Lịch Việt by ngthhung',
-    icon: iconPath('icon.png'),
+    icon: iconPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#f4f7fc',
     webPreferences: {
@@ -54,6 +87,20 @@ function createWindow(show) {
     },
   });
   win.setMenuBarVisibility(false);
+  if (b.maximized) win.maximize();
+  // Gắn icon và mã app cho nút trên taskbar (tránh Windows dùng icon Electron đã lưu đệm).
+  if (process.platform === 'win32' && app.isPackaged) {
+    win.setAppDetails({
+      appId: APP_ID,
+      appIconPath: process.execPath,
+      appIconIndex: 0,
+      relaunchCommand: `"${process.execPath}"`,
+      relaunchDisplayName: 'Lịch Việt',
+    });
+  }
+  ['resize', 'move', 'maximize', 'unmaximize'].forEach((ev) => win.on(ev, saveBounds));
+  // Mỗi lần cửa sổ hiện lại (từ khay, mở lại app): về trang chủ, ngày hôm nay.
+  win.on('show', () => win.webContents.send('app:shown'));
   if (process.env.VITE_DEV_URL) win.loadURL(process.env.VITE_DEV_URL);
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   win.once('ready-to-show', () => { if (show) win.show(); });

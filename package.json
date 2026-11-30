@@ -43,6 +43,7 @@
       "dist/**",
       "electron/**",
       "build/*.png",
+      "build/icon.ico",
       "package.json"
     ],
     "win": {

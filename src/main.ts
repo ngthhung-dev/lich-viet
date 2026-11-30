@@ -124,8 +124,10 @@ function renderHeader() {
     h('div', { class: 'topbar-inner' },
       h('button', { class: 'brand', title: 'Giới thiệu', onclick: () => go('about') },
         h('img', { src: './icon.png', alt: '', class: 'brand-logo' }),
-        h('span', { class: 'brand-name' }, APP_NAME),
-        h('span', { class: 'brand-by' }, `by ${APP_AUTHOR}`),
+        h('span', { class: 'brand-text' },
+          h('span', { class: 'brand-name' }, APP_NAME),
+          h('span', { class: 'brand-by' }, `by ${APP_AUTHOR}`),
+        ),
       ),
       h('nav', { class: 'tabs' },
         tabBtn('calendar', 'Lịch', 'calendar'),
@@ -153,11 +155,33 @@ function clockCanChi(): string {
 
 // ================= Lịch =================
 
+/** Về trang chủ: tab Lịch, chọn ngày hôm nay, đóng hộp thoại đang mở. */
+function goHome() {
+  document.querySelectorAll<HTMLButtonElement>('.overlay .dlg-head .icon-btn').forEach((b) => b.click());
+  const t = todayInfo();
+  selected = t;
+  shownMonth = { month: t.month, year: t.year };
+  view = 'calendar';
+  render();
+  root.querySelector('.content')?.scrollTo(0, 0);
+}
+
+function renderWelcome() {
+  if (data.settings.guideSeen) return null;
+  const hide = () => { data.settings.guideSeen = true; persist(); render(); };
+  return h('div', { class: 'welcome card' },
+    h('span', { class: 'welcome-icon' }, icon('help', 20)),
+    h('div', { class: 'welcome-text' }, h('b', null, `Chào mừng bạn đến với ${APP_NAME}!`), ' Xem nhanh cách dùng lịch, ngày lễ, ngày quan trọng và ghi chú.'),
+    h('button', { class: 'btn small', onclick: () => go('help') }, 'Xem hướng dẫn'),
+    h('button', { class: 'icon-btn', title: 'Ẩn', onclick: hide }, icon('x', 18)),
+  );
+}
+
 function renderCalendarView() {
-  return h('div', { class: 'cal-layout' },
+  return h('div', { class: 'cal-wrap' }, renderWelcome(), h('div', { class: 'cal-layout' },
     h('div', { class: 'cal-main' }, renderMonth(), renderUpcoming()),
     h('div', { class: 'cal-side' }, renderDayDetail()),
-  );
+  ));
 }
 
 function goMonth(delta: number) {
@@ -1075,14 +1099,19 @@ async function boot() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   scheduler = new Scheduler(() => data, persist);
-  // Lần đầu mở app (chưa có dữ liệu): hiện hướng dẫn.
-  if (!data.settings.guideSeen) {
-    if (data.events.length || data.notes.length) data.settings.guideSeen = true;
-    else view = 'help';
-  }
+  // Mở app luôn vào trang chủ (Lịch, hôm nay). Lần đầu dùng: hiện lời mời xem hướng dẫn ngay trên trang chủ.
+  if (!data.settings.guideSeen && (data.events.length || data.notes.length)) data.settings.guideSeen = true;
   render();
   scheduler.start();
+  // Windows: mỗi lần cửa sổ hiện lại từ khay hệ thống -> về trang chủ.
+  desktop?.onShown(() => goHome());
   if (isNative) {
+    // Điện thoại: quay lại app sau hơn 10 phút -> về trang chủ.
+    let hiddenAt = 0;
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) goHome();
+    });
     // Nút Back của Android: đóng hộp thoại -> về tab Lịch -> thoát app.
     App.addListener('backButton', () => {
       const close = document.querySelector('.overlay .dlg-head .icon-btn') as HTMLButtonElement | null;

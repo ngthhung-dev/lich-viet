@@ -68,7 +68,8 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 }
 /* Logo + tên, menu, đồng hồ trên một hàng; cùng bề rộng và căn giữa như phần nội dung */
 .topbar-inner { display: flex; align-items: center; gap: 16px; max-width: 1120px; margin: 0 auto; }
-.brand { flex: none; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-weight: 700; font-size: 17px; letter-spacing: .2px; border: 0; background: none; color: inherit; padding: 0; }
+.brand-text { display: flex; align-items: baseline; gap: 7px; line-height: 1; padding-top: 1px; }
+.brand { flex: none; display: flex; align-items: center; gap: 9px; white-space: nowrap; font-weight: 700; font-size: 17px; letter-spacing: .2px; border: 0; background: none; color: inherit; padding: 0; }
 .brand-logo { width: 30px; height: 30px; align-self: center; }
 .brand-by { font-size: 12px; font-weight: 500; opacity: .8; }
 .top-right { flex: none; display: flex; align-items: center; gap: 10px; }
@@ -141,6 +142,12 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .month-title:hover { background: var(--accent-soft); }
 .mt-main { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .mt-main svg { color: var(--muted); }
+
+/* Lời chào lần đầu */
+.cal-wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 12px; }
+.welcome { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; background: var(--accent-soft); border-color: transparent; }
+.welcome-icon { color: var(--accent); display: grid; }
+.welcome-text { flex: 1; font-size: 14px; }
 
 /* Cập nhật */
 .release-notes { max-height: 200px; overflow-y: auto; white-space: pre-wrap; font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }

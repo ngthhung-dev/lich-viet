@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('lichApp', {
   saveFile: (name, content) => ipcRenderer.invoke('file:save', { name, content }),
   openFile: () => ipcRenderer.invoke('file:open'),
   version: () => ipcRenderer.invoke('app:version'),
+  onShown: (cb) => ipcRenderer.on('app:shown', () => cb()),
   latestRelease: () => ipcRenderer.invoke('update:latest'),
   installUpdate: (url) => ipcRenderer.invoke('update:install', url),
   onUpdateProgress: (cb) => {

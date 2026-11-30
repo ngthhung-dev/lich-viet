@@ -34,6 +34,8 @@ export const HOLIDAYS: Holiday[] = [
   { id: 's2010', name: 'Ngày Phụ nữ Việt Nam', calendar: 'solar', day: 20, month: 10, major: true },
   { id: 's3110', name: 'Halloween', calendar: 'solar', day: 31, month: 10 },
   { id: 's2011', name: 'Ngày Nhà giáo Việt Nam', calendar: 'solar', day: 20, month: 11, major: true },
+  // Nghị quyết 28/2026/QH16: người lao động được nghỉ, hưởng nguyên lương.
+  { id: 's2411', name: 'Ngày Văn hóa Việt Nam', calendar: 'solar', day: 24, month: 11, dayOff: true, major: true },
   { id: 's2212', name: 'Ngày thành lập Quân đội Nhân dân Việt Nam', calendar: 'solar', day: 22, month: 12 },
   { id: 's2412', name: 'Đêm Giáng sinh', calendar: 'solar', day: 24, month: 12, major: true },
   { id: 's2512', name: 'Lễ Giáng sinh', calendar: 'solar', day: 25, month: 12 },

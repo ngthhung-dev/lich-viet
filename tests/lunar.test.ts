@@ -29,6 +29,7 @@ test('Ngày lễ âm lịch', () => {
   assert.deepEqual(lunarToSolar(10, 3, 2026), { day: 26, month: 4, year: 2026 });
   assert.ok(holidaysOn(16, 2, 2026).some((h) => h.id === 'giaothua'));
   assert.ok(holidaysOn(17, 2, 2026).some((h) => h.id === 'l0101'));
+  assert.ok(holidaysOn(24, 11, 2026).some((h) => h.id === 's2411' && h.dayOff));
 });
 
 test('Can chi', () => {
