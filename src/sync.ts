@@ -36,6 +36,7 @@ const VI_ERRORS: Record<string, string> = {
   'auth/too-many-requests': 'Thử quá nhiều lần, vui lòng đợi một lát rồi thử lại.',
   'auth/user-disabled': 'Tài khoản này đã bị khóa.',
   'auth/operation-not-allowed': 'Dự án Firebase chưa bật đăng nhập bằng Email/Password.',
+  'auth/configuration-not-found': 'Dự án Firebase chưa bật Authentication (Email/Password).',
   'permission-denied': 'Máy chủ từ chối truy cập (kiểm tra luật bảo mật Firestore).',
   'unavailable': 'Không kết nối được máy chủ.',
 };

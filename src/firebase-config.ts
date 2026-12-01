@@ -10,4 +10,11 @@ export interface FirebaseWebConfig {
   appId: string;
 }
 
-export const FIREBASE_CONFIG: FirebaseWebConfig | null = null;
+export const FIREBASE_CONFIG: FirebaseWebConfig | null = {
+  apiKey: 'AIzaSyCZ7GZgdSMTBobmwpXm6H8lNyDzuHAX8OU',
+  authDomain: 'lich-viet-by-ngthhung.firebaseapp.com',
+  projectId: 'lich-viet-by-ngthhung',
+  storageBucket: 'lich-viet-by-ngthhung.firebasestorage.app',
+  messagingSenderId: '972637764203',
+  appId: '1:972637764203:web:606c70fc66e221231e0f2e',
+};
