@@ -171,6 +171,22 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .time-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .time-list.disabled { opacity: .5; }
 .time-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+/* Bảng chọn ngày/giờ trên điện thoại: căn giữa màn hình, nền mờ */
+.pop-backdrop { position: fixed; inset: 0; z-index: 99; background: rgba(15, 23, 42, .45); opacity: 0; transition: opacity .15s; }
+.pop-backdrop.show { opacity: 1; }
+.tp-pop.centered, .dp-pop.centered {
+  left: 50% !important; top: 50% !important; transform: translate(-50%, -48%) scale(.98); opacity: 0;
+  transition: opacity .15s, transform .15s; max-height: calc(100dvh - 32px); overflow-y: auto;
+}
+.tp-pop.centered.show, .dp-pop.centered.show { transform: translate(-50%, -50%); opacity: 1; }
+.dp-pop.centered { width: min(360px, calc(100vw - 24px)); padding: 14px; }
+.dp-pop.centered .dp-day { padding: 7px 0 5px; }
+.dp-pop.centered .dp-s { font-size: 16px; }
+.tp-pop.centered { width: min(260px, calc(100vw - 24px)); padding: 12px; }
+.tp-pop.centered .tp-col { max-height: min(320px, 55dvh); }
+.tp-pop.centered .tp-item { padding: 10px 0; font-size: 16px; }
+.pop-foot { display: flex; justify-content: flex-end; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+
 /* Bộ chọn ngày riêng (tiếng Việt, có ngày âm) */
 .dp { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; }
 .dp:focus-within { border-color: var(--accent); }

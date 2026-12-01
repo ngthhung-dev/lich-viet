@@ -4,6 +4,7 @@
 // nên dùng được như ô input cũ.
 import { h, icon } from './dom.ts';
 import { solarToLunar } from './lunar.ts';
+import { placePopover, isNarrow, isBackdrop } from './popover.ts';
 
 const pad = (n: number) => (n < 10 ? '0' + n : String(n));
 const iso = (d: number, m: number, y: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -149,28 +150,27 @@ export function dateInput(value: string, opts: { allowClear?: boolean; placehold
         h('button', { type: 'button', class: 'dp-link', onclick: () => { set(todayIso); closeDatePop(); } }, 'Hôm nay'),
       ),
     );
-    document.body.appendChild(pop);
-    const r = wrap.getBoundingClientRect();
-    const pw = pop.offsetWidth;
-    const ph = pop.offsetHeight;
-    pop.style.left = `${Math.min(Math.max(8, r.left), window.innerWidth - pw - 8)}px`;
-    const below = r.bottom + 6 + ph <= window.innerHeight - 8;
-    pop.style.top = `${below ? r.bottom + 6 : Math.max(8, r.top - 6 - ph)}px`;
+    const narrow = isNarrow();
+    if (narrow) input.blur(); // điện thoại: chọn bằng bảng, ẩn bàn phím ảo
+    // Máy tính: ngay dưới ô; điện thoại: giữa màn hình, có nền mờ.
+    const unplace = placePopover(pop, wrap, () => closeDatePop());
 
-    const onDoc = (e: Event) => { if (!pop.contains(e.target as Node) && !wrap.contains(e.target as Node)) closeDatePop(); };
+    const onDoc = (e: Event) => { if (!pop.contains(e.target as Node) && !wrap.contains(e.target as Node) && !isBackdrop(e.target)) closeDatePop(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); closeDatePop(); } };
-    const onScroll = (e: Event) => { if (!pop.contains(e.target as Node)) closeDatePop(); };
+    const onScroll = (e: Event) => { if (!narrow && !pop.contains(e.target as Node)) closeDatePop(); };
+    const onResize = () => { if (!narrow) closeDatePop(); };
     setTimeout(() => document.addEventListener('pointerdown', onDoc, true), 0);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', closeDatePop);
+    window.addEventListener('resize', onResize);
     openPop = {
       el: pop,
       close: () => {
         document.removeEventListener('pointerdown', onDoc, true);
         document.removeEventListener('keydown', onKey, true);
         window.removeEventListener('scroll', onScroll, true);
-        window.removeEventListener('resize', closeDatePop);
+        window.removeEventListener('resize', onResize);
+        unplace();
         pop.remove();
       },
     };

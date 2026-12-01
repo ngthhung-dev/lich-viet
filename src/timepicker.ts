@@ -1,6 +1,7 @@
 // Ô chọn giờ riêng của app: định dạng 24 giờ (HH:mm), gõ tay được, bấm để mở bảng chọn giờ / phút.
 // Thay cho <input type="time"> của trình duyệt (hiện AM/PM theo máy và bảng chọn không chỉnh giao diện được).
 import { h } from './dom.ts';
+import { placePopover, isNarrow, isBackdrop } from './popover.ts';
 
 const pad = (n: number) => (n < 10 ? '0' + n : String(n));
 
@@ -90,33 +91,35 @@ export function timeInput(value: string, onChange: (v: string) => void, opts: { 
       h('div', { class: 'tp-head' }, h('span', null, 'Giờ'), h('span', null, 'Phút')),
       h('div', { class: 'tp-cols' }, hourCol, minCol),
     );
-    document.body.appendChild(pop);
-    // Đặt bảng ngay dưới ô (hoặc trên nếu không đủ chỗ), không tràn khỏi màn hình.
-    const r = input.getBoundingClientRect();
-    const pw = pop.offsetWidth;
-    const ph = pop.offsetHeight;
-    const left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
-    const below = r.bottom + 6 + ph <= window.innerHeight - 8;
-    pop.style.left = `${left}px`;
-    pop.style.top = `${below ? r.bottom + 6 : Math.max(8, r.top - 6 - ph)}px`;
+    const narrow = isNarrow();
+    if (narrow) {
+      // Điện thoại: thêm nút Xong, ẩn bàn phím ảo (chọn bằng bảng)
+      pop.appendChild(h('div', { class: 'pop-foot' }, h('button', { type: 'button', class: 'dp-link', onclick: () => closePop() }, 'Xong')));
+      input.blur();
+    }
+    // Máy tính: ngay dưới ô; điện thoại: giữa màn hình, có nền mờ.
+    const unplace = placePopover(pop, input, () => closePop());
     // Cuộn tới giờ, phút đang chọn
     (hourCol.querySelector('.on') as HTMLElement | null)?.scrollIntoView({ block: 'center' });
     (minCol.querySelector('.on') as HTMLElement | null)?.scrollIntoView({ block: 'center' });
 
-    const onDoc = (e: Event) => { if (!pop.contains(e.target as Node) && e.target !== input) closePop(); };
+    const onDoc = (e: Event) => { if (!pop.contains(e.target as Node) && e.target !== input && !isBackdrop(e.target)) closePop(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); closePop(); } };
-    const onScroll = (e: Event) => { if (!pop.contains(e.target as Node)) closePop(); };
+    const onScroll = (e: Event) => { if (!narrow && !pop.contains(e.target as Node)) closePop(); };
+    // Điện thoại: bàn phím ảo bật/tắt cũng làm đổi kích thước, không đóng bảng vì việc đó.
+    const onResize = () => { if (!narrow) closePop(); };
     setTimeout(() => document.addEventListener('pointerdown', onDoc, true), 0);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', closePop);
+    window.addEventListener('resize', onResize);
     openPop = {
       el: pop,
       close: () => {
         document.removeEventListener('pointerdown', onDoc, true);
         document.removeEventListener('keydown', onKey, true);
         window.removeEventListener('scroll', onScroll, true);
-        window.removeEventListener('resize', closePop);
+        window.removeEventListener('resize', onResize);
+        unplace();
         pop.remove();
       },
     };
