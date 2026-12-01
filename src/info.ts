@@ -124,7 +124,7 @@ export function renderHelp(onClose?: () => void) {
         : null),
 
     section('8. Đồng bộ, sao lưu và chuyển sang máy khác', false,
-      p('Cách dễ nhất: vào ', b('Cài đặt → Tài khoản & đồng bộ'), ', tạo tài khoản bằng email rồi đăng nhập cùng tài khoản trên máy tính và điện thoại. Ngày quan trọng, ghi chú và cài đặt nhắc tự đồng bộ; mất mạng vẫn dùng bình thường, có mạng lại sẽ tự đồng bộ. Lần đầu đăng nhập, dữ liệu sẵn có trên máy được gộp vào tài khoản.'),
+      p('Cách dễ nhất: vào ', b('Cài đặt → Tài khoản & đồng bộ'), ', tạo tài khoản bằng email, bấm liên kết xác thực được gửi về email, rồi đăng nhập cùng tài khoản trên máy tính và điện thoại. Ngày quan trọng, ghi chú và cài đặt nhắc tự đồng bộ; mất mạng vẫn dùng bình thường, có mạng lại sẽ tự đồng bộ. Lần đầu đăng nhập, dữ liệu sẵn có trên máy được gộp vào tài khoản.'),
       p('Không muốn dùng tài khoản thì chuyển bằng sao lưu:'),
       ul(
         ['Máy cũ: ', b('Cài đặt → Sao lưu'), isWin ? ' → lưu file .json.' : ' → Sao chép, rồi dán vào nơi an toàn (Zalo, email gửi cho chính mình…).'],

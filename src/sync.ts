@@ -8,7 +8,7 @@ import {
   type RemoteItem, type RemoteSettings, type PushPlan,
 } from './sync-engine.ts';
 
-export type SyncPhase = 'off' | 'signed-out' | 'connecting' | 'syncing' | 'ok' | 'offline' | 'error';
+export type SyncPhase = 'off' | 'signed-out' | 'unverified' | 'connecting' | 'syncing' | 'ok' | 'offline' | 'error';
 
 export interface SyncStatus {
   phase: SyncPhase;
@@ -35,6 +35,7 @@ const VI_ERRORS: Record<string, string> = {
   'auth/network-request-failed': 'Không có kết nối mạng.',
   'auth/too-many-requests': 'Thử quá nhiều lần, vui lòng đợi một lát rồi thử lại.',
   'auth/user-disabled': 'Tài khoản này đã bị khóa.',
+  'auth/too-many-requests-verify': 'Vừa gửi email rồi, vui lòng đợi vài phút rồi gửi lại.',
   'auth/operation-not-allowed': 'Dự án Firebase chưa bật đăng nhập bằng Email/Password.',
   'auth/configuration-not-found': 'Dự án Firebase chưa bật Authentication (Email/Password).',
   'permission-denied': 'Máy chủ từ chối truy cập (kiểm tra luật bảo mật Firestore).',
@@ -57,6 +58,7 @@ export class CloudSync {
   private uid?: string;
   private unsubs: (() => void)[] = [];
   private pushTimer?: number;
+  private verifyTimer?: number;
   private pushing = false;
   private again = false;
   private getData: () => AppData;
@@ -86,11 +88,15 @@ export class CloudSync {
     const fbApp = app.initializeApp(FIREBASE_CONFIG);
     this.auth = auth.initializeAuth(fbApp, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
     this.db = fs.initializeFirestore(fbApp, { localCache: fs.memoryLocalCache() });
+    this.auth.languageCode = 'vi';
     auth.onAuthStateChanged(this.auth, (user) => {
-      if (user) this.start(user.uid, user.email ?? undefined);
-      else this.stop(false);
+      if (!user) this.stop(false);
+      else if (!user.emailVerified) this.waitVerify(user.email ?? undefined);
+      else this.start(user.uid, user.email ?? undefined);
     });
     window.addEventListener('online', () => this.schedulePush(500));
+    // Người dùng bấm liên kết xác thực trong email rồi quay lại app: tự kiểm tra lại.
+    window.addEventListener('focus', () => { if (this.status.phase === 'unverified') this.checkVerified().catch(() => {}); });
   }
 
   async signIn(email: string, password: string) {
@@ -100,12 +106,45 @@ export class CloudSync {
 
   async signUp(email: string, password: string) {
     if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
-    await this.fb.auth.createUserWithEmailAndPassword(this.auth, email.trim(), password);
+    const cred = await this.fb.auth.createUserWithEmailAndPassword(this.auth, email.trim(), password);
+    await this.fb.auth.sendEmailVerification(cred.user);
+  }
+
+  /** Gửi lại email xác thực cho tài khoản đang đăng nhập (chưa xác thực). */
+  async resendVerification() {
+    const user = this.auth?.currentUser;
+    if (!this.fb || !user) throw new Error('Chưa đăng nhập');
+    try {
+      await this.fb.auth.sendEmailVerification(user);
+    } catch (err) {
+      if ((err as { code?: string })?.code === 'auth/too-many-requests') throw Object.assign(new Error(), { code: 'auth/too-many-requests-verify' });
+      throw err;
+    }
+  }
+
+  /** Hỏi lại máy chủ xem email đã được xác thực chưa; đã xác thực thì bắt đầu đồng bộ. */
+  async checkVerified(): Promise<boolean> {
+    const user = this.auth?.currentUser;
+    if (!this.fb || !user) return false;
+    await this.fb.auth.reload(user);
+    if (!user.emailVerified) return false;
+    await user.getIdToken(true); // lấy lại token có email_verified để luật Firestore cho phép
+    this.start(user.uid, user.email ?? undefined);
+    return true;
+  }
+
+  private waitVerify(email?: string) {
+    this.stop(true);
+    window.clearInterval(this.verifyTimer);
+    this.verifyTimer = window.setInterval(() => {
+      if (this.status.phase !== 'unverified') { window.clearInterval(this.verifyTimer); return; }
+      this.checkVerified().catch(() => {});
+    }, 8000);
+    this.set({ phase: 'unverified', email, message: undefined, lastSync: undefined });
   }
 
   async resetPassword(email: string) {
     if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
-    this.auth.languageCode = 'vi';
     await this.fb.auth.sendPasswordResetEmail(this.auth, email.trim());
   }
 
@@ -128,6 +167,7 @@ export class CloudSync {
   }
 
   private start(uid: string, email?: string) {
+    window.clearInterval(this.verifyTimer);
     if (this.uid === uid) return;
     this.stop(true);
     this.uid = uid;
@@ -161,12 +201,11 @@ export class CloudSync {
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
     window.clearTimeout(this.pushTimer);
-    const wasSignedIn = !!this.uid;
+    if (!switching) window.clearInterval(this.verifyTimer);
     this.uid = undefined;
     if (!switching) {
       const d = this.getData();
-      if (wasSignedIn && d.sync) { d.sync = undefined; this.persist(); }
-      if (!wasSignedIn && d.sync) { d.sync = undefined; this.persist(); }
+      if (d.sync) { d.sync = undefined; this.persist(); }
       this.set({ phase: 'signed-out', email: undefined, message: undefined, lastSync: undefined });
     }
   }

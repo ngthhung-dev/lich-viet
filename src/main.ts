@@ -1200,9 +1200,9 @@ function renderSyncCard(): HTMLElement {
       btn.textContent = 'Đang xử lý…';
       try {
         if (kind === 'in') await cloud!.signIn(email.value, pass.value);
-        else if (kind === 'up') await cloud!.signUp(email.value, pass.value);
+        else if (kind === 'up') { await cloud!.signUp(email.value, pass.value); toast('Đã tạo tài khoản, hãy mở email để xác thực'); return; }
         else { await cloud!.resetPassword(email.value); syncForm.info = `Đã gửi email đặt lại mật khẩu tới ${email.value.trim()}.`; refreshSyncCard(); return; }
-        toast('Đã đăng nhập, đang đồng bộ…');
+        toast(cloud!.status.phase === 'unverified' ? 'Email chưa được xác thực' : 'Đã đăng nhập, đang đồng bộ…');
       } catch (err) {
         syncForm.error = viError(err);
         refreshSyncCard();
@@ -1223,6 +1223,38 @@ function renderSyncCard(): HTMLElement {
     );
     return card;
   }
+  const signOutBtn = () => h('button', { class: 'btn ghost', onclick: () => confirmDialog('Đăng xuất? Dữ liệu vẫn giữ trên máy này, chỉ ngừng đồng bộ.', async () => {
+    try { await cloud!.signOut(); toast('Đã đăng xuất'); } catch (err) { toast(viError(err)); }
+  }) }, 'Đăng xuất');
+  if (s.phase === 'unverified') {
+    const msg = h('p', { class: 'sync-msg' + (syncForm.error ? ' err' : '') }, syncForm.error || syncForm.info || '');
+    const act = async (btn: HTMLButtonElement, fn: () => Promise<void>) => {
+      syncForm.error = ''; syncForm.info = '';
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Đang xử lý…';
+      try { await fn(); } catch (err) { syncForm.error = viError(err); }
+      btn.disabled = false; btn.textContent = label;
+      refreshSyncCard();
+    };
+    const checkBtn = h('button', { class: 'btn', onclick: () => act(checkBtn, async () => {
+      if (await cloud!.checkVerified()) toast('Đã xác thực email, đang đồng bộ…');
+      else syncForm.error = 'Email chưa được xác thực. Hãy bấm vào liên kết trong email rồi thử lại.';
+    }) }, 'Tôi đã xác thực');
+    const resendBtn = h('button', { class: 'btn outline', onclick: () => act(resendBtn, async () => {
+      await cloud!.resendVerification();
+      syncForm.info = `Đã gửi lại email xác thực tới ${s.email ?? 'email của bạn'}.`;
+    }) }, 'Gửi lại email');
+    card.append(
+      h('div', { class: 'sync-user' },
+        h('span', { class: 'sync-dot unverified' }),
+        h('div', null, h('b', null, s.email ?? ''), h('div', { class: 'muted small-note' }, 'Chưa xác thực email')),
+      ),
+      h('p', { class: 'muted' }, `Mở hộp thư ${s.email ?? ''} (xem cả thư mục Spam/Quảng cáo), bấm vào liên kết xác thực, rồi quay lại app. Đồng bộ chỉ bắt đầu sau khi email được xác thực.`),
+      msg,
+      h('div', { class: 'day-actions sync-actions' }, checkBtn, resendBtn, signOutBtn()),
+    );
+    return card;
+  }
   const busy = s.phase === 'connecting' || s.phase === 'syncing';
   card.append(
     h('div', { class: 'sync-user' },
@@ -1231,9 +1263,7 @@ function renderSyncCard(): HTMLElement {
     ),
     h('div', { class: 'day-actions sync-actions' },
       h('button', { class: 'btn outline', disabled: busy, onclick: () => cloud!.syncNow() }, icon('repeat', 16), 'Đồng bộ ngay'),
-      h('button', { class: 'btn ghost', onclick: () => confirmDialog('Đăng xuất? Dữ liệu vẫn giữ trên máy này, chỉ ngừng đồng bộ.', async () => {
-        try { await cloud!.signOut(); toast('Đã đăng xuất'); } catch (err) { toast(viError(err)); }
-      }) }, 'Đăng xuất'),
+      signOutBtn(),
     ),
   );
   return card;
