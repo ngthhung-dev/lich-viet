@@ -1,0 +1,232 @@
+// Đồng bộ qua tài khoản (Firebase Auth email/mật khẩu + Firestore).
+// Dữ liệu chính vẫn lưu trên máy; khi đăng nhập, app đẩy thay đổi lên và nghe thay đổi từ máy khác.
+// Firestore: users/{uid}/items/{e_<id>|n_<id>} và users/{uid}/meta/settings.
+import type { AppData } from './model.ts';
+import { FIREBASE_CONFIG } from './firebase-config.ts';
+import {
+  collectPush, markPushed, applyRemote, applyRemoteSettings, stampDirty,
+  type RemoteItem, type RemoteSettings, type PushPlan,
+} from './sync-engine.ts';
+
+export type SyncPhase = 'off' | 'signed-out' | 'connecting' | 'syncing' | 'ok' | 'offline' | 'error';
+
+export interface SyncStatus {
+  phase: SyncPhase;
+  email?: string;
+  message?: string;
+  lastSync?: number;
+}
+
+type FB = {
+  app: typeof import('firebase/app');
+  auth: typeof import('firebase/auth');
+  fs: typeof import('firebase/firestore');
+};
+
+const VI_ERRORS: Record<string, string> = {
+  'auth/invalid-email': 'Email không hợp lệ.',
+  'auth/missing-email': 'Hãy nhập email.',
+  'auth/missing-password': 'Hãy nhập mật khẩu.',
+  'auth/invalid-credential': 'Sai email hoặc mật khẩu.',
+  'auth/wrong-password': 'Sai email hoặc mật khẩu.',
+  'auth/user-not-found': 'Chưa có tài khoản với email này.',
+  'auth/email-already-in-use': 'Email này đã có tài khoản, hãy đăng nhập.',
+  'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự.',
+  'auth/network-request-failed': 'Không có kết nối mạng.',
+  'auth/too-many-requests': 'Thử quá nhiều lần, vui lòng đợi một lát rồi thử lại.',
+  'auth/user-disabled': 'Tài khoản này đã bị khóa.',
+  'auth/operation-not-allowed': 'Dự án Firebase chưa bật đăng nhập bằng Email/Password.',
+  'permission-denied': 'Máy chủ từ chối truy cập (kiểm tra luật bảo mật Firestore).',
+  'unavailable': 'Không kết nối được máy chủ.',
+};
+
+export function viError(err: unknown): string {
+  const code = (err as { code?: string })?.code ?? '';
+  if (code.startsWith('auth/api-key-not-valid') || code === 'auth/invalid-api-key') return 'Cấu hình Firebase của app không đúng (API key).';
+  if (code === 'auth/unauthorized-domain') return 'Dự án Firebase chưa cho phép tên miền này.';
+  return VI_ERRORS[code] ?? (err instanceof Error ? err.message : String(err));
+}
+
+export class CloudSync {
+  readonly available = !!FIREBASE_CONFIG;
+  status: SyncStatus = { phase: FIREBASE_CONFIG ? 'signed-out' : 'off' };
+  private fb?: FB;
+  private auth?: import('firebase/auth').Auth;
+  private db?: import('firebase/firestore').Firestore;
+  private uid?: string;
+  private unsubs: (() => void)[] = [];
+  private pushTimer?: number;
+  private pushing = false;
+  private again = false;
+  private getData: () => AppData;
+  private onRemoteChange: () => void;
+  private persist: () => void;
+  private onStatus: (s: SyncStatus) => void;
+
+  constructor(opts: { getData: () => AppData; onRemoteChange: () => void; persist: () => void; onStatus: (s: SyncStatus) => void }) {
+    this.getData = opts.getData;
+    this.onRemoteChange = opts.onRemoteChange;
+    this.persist = opts.persist;
+    this.onStatus = opts.onStatus;
+  }
+
+  private set(s: Partial<SyncStatus>) {
+    this.status = { ...this.status, ...s };
+    this.onStatus(this.status);
+  }
+
+  /** Nạp Firebase (chỉ khi đã cấu hình) và theo dõi trạng thái đăng nhập. */
+  async init() {
+    if (!FIREBASE_CONFIG) return;
+    const d = this.getData();
+    if (d.sync) this.set({ phase: 'connecting', email: d.sync.email });
+    const [app, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
+    this.fb = { app, auth, fs };
+    const fbApp = app.initializeApp(FIREBASE_CONFIG);
+    this.auth = auth.initializeAuth(fbApp, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
+    this.db = fs.initializeFirestore(fbApp, { localCache: fs.memoryLocalCache() });
+    auth.onAuthStateChanged(this.auth, (user) => {
+      if (user) this.start(user.uid, user.email ?? undefined);
+      else this.stop(false);
+    });
+    window.addEventListener('online', () => this.schedulePush(500));
+  }
+
+  async signIn(email: string, password: string) {
+    if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
+    await this.fb.auth.signInWithEmailAndPassword(this.auth, email.trim(), password);
+  }
+
+  async signUp(email: string, password: string) {
+    if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
+    await this.fb.auth.createUserWithEmailAndPassword(this.auth, email.trim(), password);
+  }
+
+  async resetPassword(email: string) {
+    if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
+    this.auth.languageCode = 'vi';
+    await this.fb.auth.sendPasswordResetEmail(this.auth, email.trim());
+  }
+
+  async signOut() {
+    if (!this.fb || !this.auth) return;
+    await this.flush();
+    await this.fb.auth.signOut(this.auth);
+  }
+
+  /** Báo có thay đổi trên máy: đóng dấu thời gian rồi hẹn đẩy lên. */
+  localChanged() {
+    if (!this.uid) return;
+    const d = this.getData();
+    if (d.sync) stampDirty(d, d.sync);
+    this.schedulePush(1500);
+  }
+
+  syncNow() {
+    this.schedulePush(0);
+  }
+
+  private start(uid: string, email?: string) {
+    if (this.uid === uid) return;
+    this.stop(true);
+    this.uid = uid;
+    const data = this.getData();
+    // Tài khoản khác lần trước (hoặc lần đầu): bắt đầu lại, dữ liệu sẵn có trên máy sẽ được gộp lên tài khoản.
+    if (!data.sync || data.sync.uid !== uid) data.sync = { uid, email, hashes: {} };
+    data.sync.email = email;
+    this.persist();
+    this.set({ phase: 'syncing', email, message: undefined, lastSync: data.sync.lastSync });
+    const { fs } = this.fb!;
+    const items = fs.collection(this.db!, 'users', uid, 'items');
+    this.unsubs.push(fs.onSnapshot(items, (snap) => {
+      const d = this.getData();
+      if (!d.sync || d.sync.uid !== uid) return;
+      const remote = snap.docChanges().filter((c) => c.type !== 'removed').map((c) => ({ id: c.doc.id, ...c.doc.data() }) as RemoteItem);
+      stampDirty(d, d.sync);
+      const changed = applyRemote(d, d.sync, remote);
+      this.persist();
+      if (changed) this.onRemoteChange();
+      this.schedulePush(300);
+    }, (err) => this.set({ phase: 'error', message: viError(err) })));
+    this.unsubs.push(fs.onSnapshot(fs.doc(this.db!, 'users', uid, 'meta', 'settings'), (snap) => {
+      const d = this.getData();
+      if (!d.sync || d.sync.uid !== uid || !snap.exists()) return;
+      stampDirty(d, d.sync);
+      if (applyRemoteSettings(d, d.sync, snap.data() as RemoteSettings)) { this.persist(); this.onRemoteChange(); }
+    }, (err) => this.set({ phase: 'error', message: viError(err) })));
+  }
+
+  private stop(switching: boolean) {
+    this.unsubs.forEach((u) => u());
+    this.unsubs = [];
+    window.clearTimeout(this.pushTimer);
+    const wasSignedIn = !!this.uid;
+    this.uid = undefined;
+    if (!switching) {
+      const d = this.getData();
+      if (wasSignedIn && d.sync) { d.sync = undefined; this.persist(); }
+      if (!wasSignedIn && d.sync) { d.sync = undefined; this.persist(); }
+      this.set({ phase: 'signed-out', email: undefined, message: undefined, lastSync: undefined });
+    }
+  }
+
+  private schedulePush(delay: number) {
+    if (!this.uid) return;
+    window.clearTimeout(this.pushTimer);
+    this.pushTimer = window.setTimeout(() => this.push(), delay);
+  }
+
+  private async flush() {
+    window.clearTimeout(this.pushTimer);
+    if (this.uid) await this.push();
+  }
+
+  private async push() {
+    if (!this.uid || !this.db || !this.fb) return;
+    if (this.pushing) { this.again = true; return; }
+    const d = this.getData();
+    if (!d.sync) return;
+    const plan = collectPush(d, d.sync);
+    if (!plan.upserts.length && !plan.deletes.length && !plan.settings) {
+      this.set({ phase: 'ok', message: undefined, lastSync: d.sync.lastSync ?? Date.now() });
+      return;
+    }
+    this.pushing = true;
+    this.set({ phase: 'syncing', message: undefined });
+    try {
+      await this.write(this.uid, plan);
+      markPushed(d.sync, plan);
+      this.persist();
+      this.set({ phase: 'ok', message: undefined, lastSync: d.sync.lastSync });
+    } catch (err) {
+      const offline = (err as Error)?.message === 'timeout' || !navigator.onLine;
+      this.set(offline ? { phase: 'offline', message: 'Đang chờ có mạng để đồng bộ.' } : { phase: 'error', message: viError(err) });
+      if (offline) this.schedulePush(30000);
+    } finally {
+      this.pushing = false;
+      if (this.again) { this.again = false; this.schedulePush(200); }
+    }
+  }
+
+  private async write(uid: string, plan: PushPlan) {
+    const { fs } = this.fb!;
+    const db = this.db!;
+    const ops: ((b: import('firebase/firestore').WriteBatch) => void)[] = [];
+    for (const u of plan.upserts) {
+      ops.push((b) => b.set(fs.doc(db, 'users', uid, 'items', u.id), { kind: u.kind, updatedAt: u.updatedAt, deleted: false, data: u.data }));
+    }
+    for (const x of plan.deletes) {
+      ops.push((b) => b.set(fs.doc(db, 'users', uid, 'items', x.id), { kind: x.kind, updatedAt: x.updatedAt, deleted: true }));
+    }
+    if (plan.settings) {
+      const st = plan.settings;
+      ops.push((b) => b.set(fs.doc(db, 'users', uid, 'meta', 'settings'), st));
+    }
+    for (let i = 0; i < ops.length; i += 400) {
+      const batch = fs.writeBatch(db);
+      ops.slice(i, i + 400).forEach((op) => op(batch));
+      // Khi mất mạng, Firestore giữ lệnh ghi chờ; không chờ mãi mà báo "đang chờ mạng" và thử lại sau.
+      await Promise.race([batch.commit(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]);
+    }
+  }
+}

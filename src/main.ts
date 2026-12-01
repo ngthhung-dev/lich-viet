@@ -20,6 +20,7 @@ import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './
 import { quoteOfDay } from './content/quotes.ts';
 import { timeInput, closePop } from './timepicker.ts';
 import { dateInput, closeDatePop } from './datepicker.ts';
+import { CloudSync, viError, type SyncStatus } from './sync.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
@@ -38,6 +39,7 @@ let noteFilter: 'open' | 'important' | 'all' | 'done' = 'open';
 let noteSearch = '';
 let saveTimer: number | undefined;
 let scheduler: Scheduler;
+let cloud: CloudSync | undefined;
 
 const root = document.getElementById('app')!;
 
@@ -63,6 +65,7 @@ function changed() {
   persist();
   scheduler.refresh();
   render();
+  cloud?.localChanged();
 }
 
 function toast(msg: string) {
@@ -1092,6 +1095,7 @@ function renderSettingsView() {
   const holidayDays = [0, 1, 3, 7];
   return h('div', { class: 'page settings' },
     h('h2', null, 'Cài đặt'),
+    renderSyncCard(),
     h('section', { class: 'card' },
       h('h3', null, 'Nhắc ngày lễ'),
       checkbox('holidayRemind', 'Nhắc các ngày lễ Việt Nam'),
@@ -1157,7 +1161,89 @@ function renderSettingsView() {
 }
 
 function backupJson(): string {
-  return JSON.stringify({ ...data, fired: [] }, null, 1);
+  return JSON.stringify({ ...data, fired: [], sync: undefined }, null, 1);
+}
+
+// ================= Tài khoản & đồng bộ =================
+
+function syncStatusText(s: SyncStatus): string {
+  const t = s.lastSync ? new Date(s.lastSync) : null;
+  const at = t ? `${pad(t.getHours())}:${pad(t.getMinutes())} ${t.getDate()}/${t.getMonth() + 1}` : '';
+  switch (s.phase) {
+    case 'connecting': return 'Đang kết nối…';
+    case 'syncing': return 'Đang đồng bộ…';
+    case 'ok': return at ? `Đã đồng bộ lúc ${at}` : 'Đã đồng bộ';
+    case 'offline': return s.message ?? 'Đang chờ có mạng.';
+    case 'error': return `Lỗi: ${s.message ?? 'không rõ'}`;
+    default: return '';
+  }
+}
+
+function renderSyncCard(): HTMLElement {
+  const card = h('section', { class: 'card sync-card', id: 'sync-card' }, h('h3', null, 'Tài khoản & đồng bộ'));
+  if (!cloud || !cloud.available) {
+    card.append(h('p', { class: 'muted' }, 'Chức năng đồng bộ chưa được bật trong bản này.'));
+    return card;
+  }
+  const s = cloud.status;
+  if (s.phase === 'signed-out' || (s.phase === 'error' && !s.email)) {
+    const email = h('input', { type: 'email', placeholder: 'Email', autocomplete: 'username', value: syncForm.email });
+    const pass = h('input', { type: 'password', placeholder: 'Mật khẩu (ít nhất 6 ký tự)', autocomplete: 'current-password' });
+    const msg = h('p', { class: 'sync-msg' + (syncForm.error ? ' err' : '') }, syncForm.error || syncForm.info || '');
+    email.addEventListener('input', () => { syncForm.email = email.value; });
+    const run = async (kind: 'in' | 'up' | 'reset', btn: HTMLButtonElement) => {
+      syncForm.error = ''; syncForm.info = '';
+      if (!email.value.trim()) { msg.textContent = 'Hãy nhập email.'; msg.className = 'sync-msg err'; email.focus(); return; }
+      if (kind !== 'reset' && !pass.value) { msg.textContent = 'Hãy nhập mật khẩu.'; msg.className = 'sync-msg err'; pass.focus(); return; }
+      const label = btn.textContent;
+      card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      btn.textContent = 'Đang xử lý…';
+      try {
+        if (kind === 'in') await cloud!.signIn(email.value, pass.value);
+        else if (kind === 'up') await cloud!.signUp(email.value, pass.value);
+        else { await cloud!.resetPassword(email.value); syncForm.info = `Đã gửi email đặt lại mật khẩu tới ${email.value.trim()}.`; refreshSyncCard(); return; }
+        toast('Đã đăng nhập, đang đồng bộ…');
+      } catch (err) {
+        syncForm.error = viError(err);
+        refreshSyncCard();
+        return;
+      } finally {
+        btn.textContent = label;
+      }
+    };
+    pass.addEventListener('keydown', (e) => { if (e.key === 'Enter') run('in', loginBtn); });
+    const loginBtn = h('button', { class: 'btn', onclick: () => run('in', loginBtn) }, 'Đăng nhập');
+    const signupBtn = h('button', { class: 'btn outline', onclick: () => run('up', signupBtn) }, 'Tạo tài khoản');
+    const resetBtn = h('button', { class: 'btn ghost small', onclick: () => run('reset', resetBtn) }, 'Quên mật khẩu?');
+    card.append(
+      h('p', { class: 'muted' }, 'Đăng nhập để đồng bộ ngày quan trọng, ghi chú và cài đặt nhắc giữa máy tính và điện thoại. Không đăng nhập thì dữ liệu chỉ lưu trên máy này.'),
+      h('div', { class: 'sync-form' }, email, pass),
+      msg,
+      h('div', { class: 'day-actions sync-actions' }, loginBtn, signupBtn, resetBtn),
+    );
+    return card;
+  }
+  const busy = s.phase === 'connecting' || s.phase === 'syncing';
+  card.append(
+    h('div', { class: 'sync-user' },
+      h('span', { class: 'sync-dot ' + s.phase }),
+      h('div', null, h('b', null, s.email ?? 'Đã đăng nhập'), h('div', { class: 'muted small-note' }, syncStatusText(s))),
+    ),
+    h('div', { class: 'day-actions sync-actions' },
+      h('button', { class: 'btn outline', disabled: busy, onclick: () => cloud!.syncNow() }, icon('repeat', 16), 'Đồng bộ ngay'),
+      h('button', { class: 'btn ghost', onclick: () => confirmDialog('Đăng xuất? Dữ liệu vẫn giữ trên máy này, chỉ ngừng đồng bộ.', async () => {
+        try { await cloud!.signOut(); toast('Đã đăng xuất'); } catch (err) { toast(viError(err)); }
+      }) }, 'Đăng xuất'),
+    ),
+  );
+  return card;
+}
+
+const syncForm = { email: '', error: '', info: '' };
+
+function refreshSyncCard() {
+  const el = document.getElementById('sync-card');
+  if (el) el.replaceWith(renderSyncCard());
 }
 
 async function exportData() {
@@ -1330,6 +1416,13 @@ async function boot() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   scheduler = new Scheduler(() => data, persist);
+  cloud = new CloudSync({
+    getData: () => data,
+    persist,
+    onRemoteChange: () => { scheduler.refresh(); render(); },
+    onStatus: () => refreshSyncCard(),
+  });
+  cloud.init().catch((err) => console.warn('sync init', err));
   // Mở app luôn vào trang chủ (Lịch, hôm nay). Lần đầu dùng: hiện lời mời xem hướng dẫn ngay trên trang chủ.
   if (!data.settings.guideSeen && (data.events.length || data.notes.length)) data.settings.guideSeen = true;
   render();

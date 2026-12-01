@@ -27,6 +27,7 @@
     "@capacitor/preferences": "^8.0.1",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
+    "firebase": "^13.4.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   },
@@ -60,7 +61,9 @@
       "uninstallDisplayName": "Lịch Việt by ngthhung",
       "deleteAppDataOnUninstall": false,
       "language": "1066",
-      "installerLanguages": ["vi_VN"],
+      "installerLanguages": [
+        "vi_VN"
+      ],
       "multiLanguageInstaller": true,
       "unicode": true,
       "displayLanguageSelector": false

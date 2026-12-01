@@ -22,6 +22,8 @@ export interface PersonalEvent {
   remindTimes?: string[];
   note?: string;
   color?: string;
+  /** Lần sửa cuối (ms), dùng khi đồng bộ giữa các máy. */
+  updatedAt?: number;
 }
 
 export type NoteRepeatKind = 'none' | 'daily' | 'weekly' | 'everyN' | 'monthly' | 'lunarMonthly' | 'yearly';
@@ -96,6 +98,23 @@ export interface AppData {
   settings: Settings;
   /** Id các lần nhắc đã hiện (chỉ dùng cho desktop/web). */
   fired: string[];
+  /** Lần sửa cuối của phần cài đặt nhắc (đồng bộ giữa các máy). */
+  settingsUpdatedAt?: number;
+  /** Trạng thái đồng bộ của máy này (không đưa vào bản sao lưu). */
+  sync?: SyncState;
+}
+
+export interface SyncState {
+  /** Tài khoản đang đồng bộ. */
+  uid: string;
+  email?: string;
+  /** Dấu vân tay nội dung từng mục lần đồng bộ gần nhất (theo id tài liệu trên máy chủ). */
+  hashes: Record<string, string>;
+  settingsHash?: string;
+  /** Dấu vân tay lúc đóng dấu thời gian sửa (để biết mục có bị sửa tiếp hay không). */
+  pending?: Record<string, string>;
+  settingsPending?: string;
+  lastSync?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -127,6 +146,10 @@ export function normalize(raw: unknown): AppData {
   if (Array.isArray(r.notes)) d.notes = r.notes.filter((n) => n && typeof n.text === 'string');
   if (r.settings && typeof r.settings === 'object') d.settings = { ...DEFAULT_SETTINGS, ...r.settings };
   if (Array.isArray(r.fired)) d.fired = r.fired.slice(-500);
+  if (typeof r.settingsUpdatedAt === 'number') d.settingsUpdatedAt = r.settingsUpdatedAt;
+  if (r.sync && typeof r.sync === 'object' && typeof r.sync.uid === 'string') {
+    d.sync = { ...r.sync, hashes: r.sync.hashes && typeof r.sync.hashes === 'object' ? r.sync.hashes : {} };
+  }
   // Dữ liệu từ bản cũ (trước 1.0.5) lưu sẵn giao diện "Sáng" mặc định -> chuyển sang "Theo hệ thống" một lần.
   if ((typeof r.version === 'number' ? r.version : 1) < 2) d.settings.theme = 'auto';
   return d;

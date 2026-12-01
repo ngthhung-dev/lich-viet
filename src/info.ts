@@ -123,8 +123,9 @@ export function renderHelp(onClose?: () => void) {
         ? p('Trên điện thoại, app đăng ký trước các lần nhắc trong ', b('45 ngày tới'), ' nên vẫn báo khi đã tắt app. Hãy mở app ít nhất mỗi tháng một lần để lịch nhắc được gia hạn.')
         : null),
 
-    section('8. Sao lưu và chuyển sang máy khác', false,
-      p('Dữ liệu lưu riêng trên từng thiết bị, không gửi đi đâu. Để chuyển dữ liệu:'),
+    section('8. Đồng bộ, sao lưu và chuyển sang máy khác', false,
+      p('Cách dễ nhất: vào ', b('Cài đặt → Tài khoản & đồng bộ'), ', tạo tài khoản bằng email rồi đăng nhập cùng tài khoản trên máy tính và điện thoại. Ngày quan trọng, ghi chú và cài đặt nhắc tự đồng bộ; mất mạng vẫn dùng bình thường, có mạng lại sẽ tự đồng bộ. Lần đầu đăng nhập, dữ liệu sẵn có trên máy được gộp vào tài khoản.'),
+      p('Không muốn dùng tài khoản thì chuyển bằng sao lưu:'),
       ul(
         ['Máy cũ: ', b('Cài đặt → Sao lưu'), isWin ? ' → lưu file .json.' : ' → Sao chép, rồi dán vào nơi an toàn (Zalo, email gửi cho chính mình…).'],
         ['Máy mới: ', b('Cài đặt → Khôi phục'), isWin ? ' → chọn file .json.' : ' → dán nội dung đã sao lưu.'],
@@ -172,7 +173,7 @@ export function renderAbout(version: string, onCheckUpdate?: () => void) {
       h('h3', null, 'Giới thiệu'),
       h('p', null, `${APP_NAME} là ứng dụng lịch âm dương cho Windows, Android và iPhone: xem lịch âm, can chi, tiết khí, giờ hoàng đạo; nhắc ngày lễ Việt Nam, mùng 1 và rằm; nhắc ngày giỗ, sinh nhật, kỷ niệm theo âm hoặc dương lịch; ghi chú và việc cần làm có nhắc lặp lại.`),
       h('h3', null, 'Dữ liệu và quyền riêng tư'),
-      h('p', null, 'Ứng dụng không cần tài khoản, không cần mạng và không gửi dữ liệu đi đâu. Ngày quan trọng, ghi chú và cài đặt chỉ lưu trên thiết bị này.'),
+      h('p', null, 'Ứng dụng dùng được không cần tài khoản, không cần mạng; khi đó dữ liệu chỉ lưu trên thiết bị này. Nếu bạn đăng nhập để đồng bộ, ngày quan trọng, ghi chú và cài đặt nhắc được lưu thêm trên máy chủ Firebase (Google) trong tài khoản của bạn; chỉ tài khoản đó đọc được.'),
       h('h3', null, 'Thành phần sử dụng'),
       h('p', null, 'Thuật toán đổi âm lịch theo công bố của Hồ Ngọc Đức. Giao diện viết bằng TypeScript, đóng gói bằng Electron (Windows) và Capacitor (Android, iOS).'),
     ),

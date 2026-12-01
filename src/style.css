@@ -147,6 +147,22 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .mt-main { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .mt-main svg { color: var(--muted); }
 
+/* Tài khoản & đồng bộ */
+.sync-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sync-form input[type='email'], .sync-form input[type='password'] { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; }
+.sync-msg { margin: 0; font-size: 13px; color: var(--accent-2); min-height: 0; }
+.sync-msg:empty { display: none; }
+.sync-msg.err { color: var(--red); }
+.sync-actions { padding: 0; }
+.sync-actions .btn { flex: 0 1 auto; min-width: 0; }
+.sync-user { display: flex; align-items: center; gap: 10px; }
+.sync-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.sync-dot.ok { background: var(--accent-2); }
+.sync-dot.syncing, .sync-dot.connecting { background: var(--gold); }
+.sync-dot.offline { background: var(--muted); }
+.sync-dot.error { background: var(--red); }
+@media (max-width: 640px) { .sync-form { grid-template-columns: 1fr; } }
+
 /* Mức độ quan trọng */
 .note-row.prio-1 { box-shadow: inset 3px 0 0 var(--gold); }
 .note-row.prio-2 { box-shadow: inset 3px 0 0 var(--red); }
