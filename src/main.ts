@@ -19,6 +19,7 @@ import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './
 import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
 import { quoteOfDay } from './content/quotes.ts';
 import { timeInput, closePop } from './timepicker.ts';
+import { dateInput, closeDatePop } from './datepicker.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
@@ -451,7 +452,7 @@ function openMonthPicker() {
 
 function openGotoDialog() {
   const l = selected.lunar;
-  const solarIn = h('input', { type: 'date', value: isoDate(selected.day, selected.month, selected.year) });
+  const solarIn = dateInput(isoDate(selected.day, selected.month, selected.year), { mondayFirst: data.settings.weekStartsMonday, label: 'Ngày dương' });
   const lDay = h('input', { type: 'number', min: 1, max: 30, value: l.day });
   const lMonth = h('input', { type: 'number', min: 1, max: 12, value: l.month });
   const lYear = h('input', { type: 'number', min: 1900, max: 2199, value: l.year });
@@ -859,7 +860,7 @@ function openNoteDialog(existing?: Note, date?: string) {
   const t = Date.now();
   const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
   const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text });
-  const dateIn = h('input', { type: 'date', value: n.date ?? '' });
+  const dateIn = dateInput(n.date ?? '', { allowClear: true, placeholder: 'Không gắn ngày', mondayFirst: data.settings.weekStartsMonday });
   const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
   const remindIn = h('input', { type: 'checkbox', checked: n.remind });
   const pinIn = h('input', { type: 'checkbox', checked: !!n.pinned });
@@ -880,7 +881,7 @@ function openNoteDialog(existing?: Note, date?: string) {
       ['monthly', 'Hằng tháng (dương lịch)'], ['lunarMonthly', 'Hằng tháng (âm lịch)'], ['yearly', 'Hằng năm']] as [NoteRepeatKind, string][])
       .map(([v, label]) => h('option', { value: v, selected: r.kind === v }, label)));
   const intervalIn = h('input', { type: 'number', min: 1, max: 3650, value: r.interval ?? 2 });
-  const untilIn = h('input', { type: 'date', value: r.until ?? '' });
+  const untilIn = dateInput(r.until ?? '', { allowClear: true, placeholder: 'Lặp mãi', mondayFirst: data.settings.weekStartsMonday, label: 'Đến ngày' });
   const wdBtns = [1, 2, 3, 4, 5, 6, 0].map((w) => {
     const b = h('button', { type: 'button', class: 'wd-btn', 'data-wd': w }, WD_SHORT[w]);
     b.addEventListener('click', () => { b.classList.toggle('on'); sync(); });
@@ -1213,7 +1214,7 @@ async function importData() {
 // ================= Hộp thoại =================
 
 function modal(title: string, body: HTMLElement, actions?: (HTMLElement | null)[]) {
-  const close = () => { closePop(); overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 180); document.removeEventListener('keydown', onKey); };
+  const close = () => { closePop(); closeDatePop(); overlay.classList.remove('show'); setTimeout(() => overlay.remove(), 180); document.removeEventListener('keydown', onKey); };
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const overlay = h('div', { class: 'overlay', onmousedown: (e: MouseEvent) => { if (e.target === overlay) close(); } },
     h('div', { class: 'dialog', role: 'dialog', 'aria-label': title },
