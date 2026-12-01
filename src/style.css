@@ -218,7 +218,7 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 }
 .tp-head { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 0 6px; }
 .tp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tp-col { max-height: 216px; overflow-y: auto; display: grid; gap: 2px; align-content: start; scroll-snap-type: y proximity; }
+.tp-col { max-height: 252px; overflow-y: auto; display: grid; gap: 2px; align-content: start; scroll-snap-type: y proximity; }
 .tp-item { padding: 7px 0; border: 0; border-radius: 9px; background: none; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); scroll-snap-align: center; }
 .tp-item:hover { background: var(--accent-soft); color: var(--accent); }
 .tp-item.on { background: var(--accent); color: var(--on-accent); }

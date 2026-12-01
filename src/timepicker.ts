@@ -68,7 +68,8 @@ export function timeInput(value: string, onChange: (v: string) => void, opts: { 
     if (openPop) { const same = openPop.el.dataset.owner === input.dataset.tpId; closePop(); if (same) return; }
     input.dataset.tpId = input.dataset.tpId || Math.random().toString(36).slice(2);
     const [ch, cm] = (parseTime(input.value) ?? current).split(':').map(Number);
-    const minutes = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), cm])].sort((a, b) => a - b);
+    // Liệt kê đủ từng phút 00–59
+    const minutes = Array.from({ length: 60 }, (_, i) => i);
     let selH = ch;
     let selM = cm;
     const hourCol = h('div', { class: 'tp-col', role: 'listbox', 'aria-label': 'Giờ' });
