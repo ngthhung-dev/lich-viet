@@ -573,7 +573,7 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
   const leapWrap = h('label', { class: 'check' }, leapIn, 'Tháng nhuận');
   const yearHint = h('small', { class: 'muted' });
   const timeList = timeListEditor(eventTimes(e));
-  const noteIn = h('textarea', { rows: 2, placeholder: 'Ghi chú thêm (không bắt buộc)', value: e.note ?? '' });
+  const noteIn = h('textarea', { rows: 2, placeholder: 'Ghi chú thêm (không bắt buộc)', value: e.note ?? '', maxlength: 2000 });
   const remindOpts = [0, 1, 3, 7];
   const remindChecks = remindOpts.map((k) => h('input', { type: 'checkbox', checked: e.remindDays.includes(k) }));
   const preview = h('div', { class: 'preview' });
@@ -862,7 +862,7 @@ function enableDragSort(box: HTMLElement) {
 function openNoteDialog(existing?: Note, date?: string) {
   const t = Date.now();
   const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
-  const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text });
+  const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text, maxlength: 10000 });
   const dateIn = dateInput(n.date ?? '', { allowClear: true, placeholder: 'Không gắn ngày', mondayFirst: data.settings.weekStartsMonday });
   const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
   const remindIn = h('input', { type: 'checkbox', checked: n.remind });

@@ -1,13 +1,54 @@
 rules_version = '2';
 
-// Luật bảo mật cho Lịch Việt: mỗi tài khoản (đã xác thực email) chỉ đọc/ghi được dữ liệu của chính mình.
+// Luật bảo mật cho Lịch Việt:
+// - Mỗi tài khoản (đã xác thực email) chỉ đọc/ghi được dữ liệu của chính mình.
+// - Chỉ nhận đúng dạng dữ liệu app ghi, giới hạn độ dài để chống ghi rác chiếm dung lượng.
 // Dán nội dung này vào Firebase Console → Firestore Database → Rules → Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid
-                         && request.auth.token.email_verified == true;
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email_verified == true;
     }
+
+    function shortStr(m, key, max) {
+      return !(key in m) || (m[key] is string && m[key].size() <= max);
+    }
+
+    function validData(kind, d) {
+      return d is map && d.keys().size() <= 30
+          && d.id is string && d.id.size() <= 64
+          && (kind == 'event'
+                ? shortStr(d, 'title', 300) && shortStr(d, 'note', 5000)
+                : shortStr(d, 'text', 20000));
+    }
+
+    function validItem(d) {
+      return d.keys().hasOnly(['kind', 'updatedAt', 'deleted', 'data'])
+          && d.kind in ['event', 'note']
+          && d.updatedAt is number
+          && d.deleted is bool
+          && (d.deleted ? !('data' in d) : validData(d.kind, d.data));
+    }
+
+    function validSettings(d) {
+      return d.keys().hasOnly(['updatedAt', 'settings'])
+          && d.updatedAt is number
+          && d.settings is map && d.settings.keys().size() <= 30;
+    }
+
+    match /users/{uid}/items/{itemId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && itemId.size() <= 80
+                            && validItem(request.resource.data);
+    }
+
+    match /users/{uid}/meta/settings {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validSettings(request.resource.data);
+    }
+
     // Mọi đường dẫn khác: cấm
     match /{document=**} {
       allow read, write: if false;
