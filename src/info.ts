@@ -121,7 +121,7 @@ export function renderHelp(onClose?: () => void) {
         ? ul(['iPhone: bấm ', b('Cho phép'), ' thông báo khi app hỏi. Có thể bật lại trong Cài đặt → Thông báo → Lịch Việt.'])
         : null,
       isWin || platformName === 'web'
-        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới. Chế độ "Gắn vào màn hình nền" nằm dưới các icon, không bị ẩn khi bấm Win+D; bấm "Đổi vị trí" để dời chỗ. Kéo thanh Kích thước và Số dòng sắp tới để đổi cỡ widget.')
+        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới. Chế độ "Gắn vào màn hình nền" nằm dưới các icon, không bị ẩn khi bấm Win+D; bấm "Đổi vị trí" để dời chỗ, kéo cạnh hoặc góc widget để đổi rộng / cao (bấm "Tự vừa nội dung" trong Cài đặt để trả về như cũ). Thanh Cỡ chữ phóng to nội dung, Số dòng sắp tới chọn số việc hiện ra.')
         : null,
       isAndroid || platformName === 'web'
         ? p(b('Widget Android'), ': giữ ngón tay trên chỗ trống màn hình chính → Tiện ích (Widget) → Lịch Việt → kéo ra. Có cỡ nhỏ (ngày dương/âm) và cỡ lớn (kèm ngày nhớ, ghi chú sắp tới). Giữ ngón tay trên widget rồi kéo viền để đổi khung; cỡ chữ và số dòng chỉnh trong Cài đặt → Widget màn hình chính.')

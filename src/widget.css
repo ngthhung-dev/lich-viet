@@ -114,3 +114,27 @@ body.compact .w-sec { padding: 6px 12px 0; }
 body.compact .w-list { padding: 0 6px 6px; }
 body.compact .w-item { padding: 2px 6px; }
 .w-blank { padding: 4px 0; }
+
+/* Khung cố định (người dùng kéo): thẻ lấp đầy, danh sách chiếm phần còn lại */
+body.fixed-h .w-card { display: flex; flex-direction: column; }
+body.fixed-h .w-card > * { flex: none; }
+body.fixed-h .w-card > .w-part-list { flex: 1; min-height: 0; overflow: hidden; }
+body.fixed-w .w-card { min-width: 0; }
+/* Tay nắm kéo cạnh / góc (chỉ khi là cửa sổ thường); chừa lề 3px để không chồng lên vùng kéo dời chỗ */
+.w-handles { display: none; }
+body.floating { padding: 3px; }
+body.floating .w-handles { display: block; }
+/* Nền gần như vô hình: điểm ảnh trong suốt hoàn toàn thì Windows cho chuột xuyên qua. */
+.w-rs { position: fixed; z-index: 10; -webkit-app-region: no-drag; background: rgba(127, 127, 127, .02); }
+.w-rs-n, .w-rs-s { left: 9px; right: 9px; height: 7px; cursor: ns-resize; }
+.w-rs-n { top: 0; } .w-rs-s { bottom: 0; }
+.w-rs-e, .w-rs-w { top: 9px; bottom: 9px; width: 7px; cursor: ew-resize; }
+.w-rs-e { right: 0; } .w-rs-w { left: 0; }
+.w-rs-ne, .w-rs-nw, .w-rs-se, .w-rs-sw { width: 9px; height: 9px; }
+.w-rs-ne { top: 0; right: 0; cursor: nesw-resize; } .w-rs-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.w-rs-nw { top: 0; left: 0; cursor: nwse-resize; } .w-rs-se { bottom: 0; right: 0; cursor: nwse-resize; }
+/* Khi đổi vị trí: viền nét đứt quanh thẻ và chấm vàng ở 4 góc */
+body.moving .w-card { outline: 2px dashed #f59e0b; outline-offset: 1px; }
+body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w-rs-sw {
+  background: #f59e0b; border: 2px solid #1f1300; border-radius: 3px; box-sizing: border-box;
+}

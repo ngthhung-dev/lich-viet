@@ -22,8 +22,9 @@ interface DesktopBridge {
   onUpdateProgress(cb: (p: number) => void): () => void;
   // Widget màn hình nền (có từ 1.0.12; bản cũ không có nên để tùy chọn).
   widgetGet?(): Promise<WidgetPrefs>;
-  widgetSet?(p: Partial<Omit<WidgetPrefs, 'embedSupported'>>): Promise<WidgetPrefs>;
+  widgetSet?(p: Partial<Omit<WidgetPrefs, 'embedSupported'>> & { x?: number; y?: number }): Promise<WidgetPrefs>;
   widgetResize?(height: number, width?: number): void;
+  widgetBounds?(b: { x: number; y: number; width: number; height: number }): void;
   widgetOpenApp?(): void;
   onDataChanged?(cb: () => void): void;
   onWidgetPrefs?(cb: () => void): void;
@@ -37,6 +38,9 @@ export interface WidgetPrefs {
   /** Đang ở chế độ đổi vị trí. */
   moving: boolean;
   embedSupported: boolean;
+  /** Khung widget người dùng kéo (DIP, gồm cả viền thẻ); null = tự vừa nội dung. */
+  w?: number | null;
+  h?: number | null;
 }
 
 export interface ReleaseInfo {

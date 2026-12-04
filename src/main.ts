@@ -1267,7 +1267,14 @@ function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
     mode('desktop', 'Gắn vào màn hình nền', 'Nằm dưới các icon, không bị ẩn khi bấm Show desktop (Win+D). Muốn dời chỗ thì bấm "Đổi vị trí".'),
     mode('float', 'Cửa sổ nổi', 'Kéo phần đầu để dời chỗ, bấm vào để mở app; bị ẩn khi bấm Show desktop.'),
     h('label', { class: 'check sub' }, top, 'Luôn nằm trên các cửa sổ khác'),
-    widgetSizeEditor('desktop'),
+    h('div', { class: 'w-box-row' },
+      h('span', null, 'Khung widget'),
+      h('b', null, p.w || p.h ? `${p.w ? `rộng ${p.w}` : 'rộng tự động'}, ${p.h ? `cao ${p.h}` : 'cao tự động'}` : 'Tự vừa nội dung'),
+      p.w || p.h ? h('button', { class: 'btn outline small', disabled: !p.enabled, onclick: () => set({ w: null, h: null }) }, 'Tự vừa nội dung') : null),
+    h('p', { class: 'muted small-note' }, p.mode === 'float'
+      ? 'Kéo cạnh hoặc góc widget để đổi rộng / cao.'
+      : 'Bấm "Đổi vị trí", rồi kéo cạnh hoặc góc widget để đổi rộng / cao.'),
+    widgetSizeEditor('desktop', !!p.h),
     h('p', { class: 'muted small-note' }, 'Màu nền, độ trong suốt và màu chữ của widget chỉnh ở thẻ Màu sắc → Widget.'),
     h('div', { class: 'day-actions' },
       h('button', { class: 'btn outline' + (p.moving ? ' on' : ''), disabled: !p.enabled, onclick: () => set({ moving: !p.moving }) },
@@ -1284,13 +1291,13 @@ function widgetKind(): 'desktop' | 'mobile' | null {
 }
 
 /** Thanh kéo kích thước (phóng to) và số dòng việc sắp tới của widget. */
-function widgetSizeEditor(kind: 'desktop' | 'mobile') {
+function widgetSizeEditor(kind: 'desktop' | 'mobile', fixedHeight = false) {
   const k = kind === 'desktop' ? 'widgetDesktop' : 'widgetMobile';
   const lim = SIZE_LIMITS[kind];
   const cur = widgetSize(data.settings[k], kind);
-  const slider = (label: string, min: number, max: number, step: number, value: number, fmt: (v: number) => string, set: (v: number) => void) => {
+  const slider = (label: string, min: number, max: number, step: number, value: number, fmt: (v: number) => string, set: (v: number) => void, disabled = false) => {
     const out = h('b', null, fmt(value));
-    const input = h('input', { type: 'range', min, max, step, value });
+    const input = h('input', { type: 'range', min, max, step, value, disabled });
     input.addEventListener('input', () => { out.textContent = fmt(+input.value); set(+input.value); });
     return h('label', { class: 'w-size' }, h('span', null, label), input, out);
   };
@@ -1299,8 +1306,9 @@ function widgetSizeEditor(kind: 'desktop' | 'mobile') {
     lookChanged();
   };
   return h('div', null,
-    slider(kind === 'desktop' ? 'Kích thước' : 'Cỡ chữ', lim.scale[0] * 100, lim.scale[1] * 100, 5, Math.round(cur.scale * 100), (v) => `${v}%`, (v) => save({ scale: v / 100 })),
-    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => (v ? String(v) : 'Ẩn'), (v) => save({ rows: v })),
+    slider('Cỡ chữ', lim.scale[0] * 100, lim.scale[1] * 100, 5, Math.round(cur.scale * 100), (v) => `${v}%`, (v) => save({ scale: v / 100 })),
+    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => (v ? String(v) : 'Ẩn'), (v) => save({ rows: v }), fixedHeight),
+    fixedHeight ? h('p', { class: 'muted small-note' }, 'Đang dùng chiều cao đã kéo: widget hiện vừa đủ số dòng lọt khung.') : null,
   );
 }
 

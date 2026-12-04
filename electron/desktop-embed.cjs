@@ -49,13 +49,21 @@ const SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
 function findDesktopHost(a) {
   const progman = a.FindWindowW('Progman', null);
   if (!progman) return null;
-  // Yêu cầu Explorer tạo lớp WorkerW nằm sau icon.
+  // Windows 11 24H2+: SHELLDLL_DefView (lớp icon) là con trực tiếp của Progman. Không gửi 0x052C ở đây:
+  // lệnh đó có thể đưa lớp WorkerW (hình nền) lên trên cùng, che mất icon và widget.
+  const defView = a.FindWindowExW(progman, 0, 'SHELLDLL_DefView', null);
+  if (defView) {
+    // Phòng khi lớp hình nền đã bị đẩy lên trên: trả nó về dưới cùng.
+    let w = 0;
+    while ((w = a.FindWindowExW(progman, w, 'WorkerW', null))) {
+      a.SetWindowPos(w, 1 /* HWND_BOTTOM */, 0, 0, 0, 0, 0x0001 | 0x0002 | SWP_NOACTIVATE);
+    }
+    return { parent: progman, after: defView };
+  }
+  // Yêu cầu Explorer tạo lớp WorkerW nằm sau icon (cấu trúc cũ).
   const out = [0];
   a.SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, 0, 1000, out);
   a.SendMessageTimeoutW(progman, 0x052C, 0, 0, 0, 1000, out);
-  // Windows 11 24H2+: SHELLDLL_DefView (lớp icon) là con trực tiếp của Progman.
-  const defView = a.FindWindowExW(progman, 0, 'SHELLDLL_DefView', null);
-  if (defView) return { parent: progman, after: defView };
   // Cấu trúc cũ: WorkerW chứa SHELLDLL_DefView; lớp WorkerW kế tiếp là nền nằm dưới icon.
   let workerw = 0;
   const cb = a.koffi.register((hwnd) => {
@@ -81,7 +89,8 @@ function embed(win, x, y, w, h) {
   const [cw, ch] = win.getSize();
   if (cw !== w || ch !== h) {
     if (hasParent(a, hwnd)) a.SetParent(hwnd, 0);
-    win.setSize(w, h);
+    win.setResizable(true);
+    try { win.setSize(w, h); } finally { win.setResizable(false); }
   }
   a.SetParent(hwnd, host.parent);
   const r = {};

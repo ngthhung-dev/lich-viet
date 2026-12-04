@@ -151,17 +151,24 @@ let widgetClosingOnPurpose = false;
 function widgetPrefs() {
   let p = {};
   try { p = JSON.parse(fs.readFileSync(widgetFile(), 'utf8')) || {}; } catch { /* mặc định */ }
-  return { enabled: !!p.enabled, mode: p.mode === 'float' ? 'float' : 'desktop', onTop: !!p.onTop, x: p.x, y: p.y };
+  return { enabled: !!p.enabled, mode: p.mode === 'float' ? 'float' : 'desktop', onTop: !!p.onTop, x: p.x, y: p.y, w: cardSize(p.w, 'w'), h: cardSize(p.h, 'h') };
+}
+
+/** Kích thước khung widget người dùng kéo (DIP); null = tự vừa nội dung. */
+const CARD_LIMIT = { w: [180, 1000], h: [90, 1200] };
+function cardSize(v, k) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  return Math.round(Math.min(CARD_LIMIT[k][1], Math.max(CARD_LIMIT[k][0], v)));
 }
 
 /** Phần gửi cho giao diện (Cài đặt, widget). */
 function publicPrefs(p = widgetPrefs()) {
-  return { enabled: p.enabled, mode: p.mode, onTop: p.onTop, moving: widgetMoving, embedSupported: embedder.available() };
+  return { enabled: p.enabled, mode: p.mode, onTop: p.onTop, moving: widgetMoving, embedSupported: embedder.available(), w: p.w, h: p.h };
 }
 
 function saveWidgetPrefs(p) {
-  const { enabled, mode, onTop, x, y } = p;
-  try { fs.writeFileSync(widgetFile(), JSON.stringify({ enabled, mode, onTop, x, y })); } catch { /* bỏ qua */ }
+  const { enabled, mode, onTop, x, y, w, h } = p;
+  try { fs.writeFileSync(widgetFile(), JSON.stringify({ enabled, mode, onTop, x, y, w, h })); } catch { /* bỏ qua */ }
 }
 
 /** Vị trí lần trước nếu vẫn nằm trong một màn hình; mặc định góc trên bên phải màn hình chính. */
@@ -189,7 +196,7 @@ function placeWidget() {
     }
   } else {
     embedder.unembed(widget, pos.x, pos.y);
-    widget.setSize(widgetWidth, widgetHeight);
+    sizeWidget(() => widget.setSize(widgetWidth, widgetHeight));
     widget.setFocusable(true);
     widget.setAlwaysOnTop(widgetMoving || p.onTop);
     if (widgetMoving) widget.focus();
@@ -203,7 +210,7 @@ function createWidget() {
   const pos = widgetPosition(p);
   widget = new BrowserWindow({
     x: pos.x, y: pos.y, width: widgetWidth, height: widgetHeight, minWidth: 120, minHeight: 60,
-    frame: false, transparent: true, resizable: true, maximizable: false, minimizable: false, fullscreenable: false,
+    frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
     skipTaskbar: true, show: false, hasShadow: false, focusable: p.mode === 'float',
     title: 'Lịch Việt - Widget',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
@@ -257,16 +264,37 @@ ipcMain.handle('widget:set', (_e, c) => setWidget({
   ...(c?.mode === 'desktop' || c?.mode === 'float' ? { mode: c.mode } : {}),
   ...(typeof c?.onTop === 'boolean' ? { onTop: c.onTop } : {}),
   ...(typeof c?.moving === 'boolean' ? { moving: c.moving } : {}),
+  ...(c && 'w' in c ? { w: cardSize(c.w, 'w') } : {}),
+  ...(c && 'h' in c ? { h: cardSize(c.h, 'h') } : {}),
+  ...(c && typeof c.x === 'number' && typeof c.y === 'number' && Number.isFinite(c.x + c.y) ? { x: Math.round(c.x), y: Math.round(c.y) } : {}),
 }));
+/**
+ * Đổi khung widget bằng code. Cửa sổ để resizable:false (để viền kéo giãn của Windows không giành chuột
+ * với tay nắm tự vẽ), nhưng Electron khóa cỡ cửa sổ không resizable -> mở khóa trong lúc đổi.
+ */
+function sizeWidget(fn) {
+  widget.setResizable(true);
+  try { fn(); } finally { widget.setResizable(false); }
+}
+// Đang kéo cạnh / góc: widget gửi khung cửa sổ mới (chỉ khi là cửa sổ thường, không gắn nền).
+ipcMain.on('widget:bounds', (e, b) => {
+  if (!widget || widget.isDestroyed() || e.sender !== widget.webContents || embedder.isEmbedded(widget)) return;
+  const n = (v) => Math.round(Number(v));
+  const r = { x: n(b?.x), y: n(b?.y), width: n(b?.width), height: n(b?.height) };
+  if (![r.x, r.y, r.width, r.height].every(Number.isFinite) || r.width < 120 || r.height < 60 || r.width > 1400 || r.height > 1600) return;
+  widgetWidth = r.width;
+  widgetHeight = r.height;
+  sizeWidget(() => widget.setBounds(r));
+});
 ipcMain.on('widget:resize', (e, height, width) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return;
-  const hgt = Math.max(80, Math.min(1400, Math.round(Number(height) || 0)));
-  const wid = Math.max(200, Math.min(700, Math.round(Number(width) || WIDGET_W)));
+  const hgt = Math.max(60, Math.min(1600, Math.round(Number(height) || 0)));
+  const wid = Math.max(120, Math.min(1400, Math.round(Number(width) || WIDGET_W)));
   if (hgt === widgetHeight && wid === widgetWidth) return;
   widgetHeight = hgt;
   widgetWidth = wid;
   if (embedder.isEmbedded(widget)) placeWidget(); // gắn lại với kích thước mới
-  else widget.setSize(wid, hgt);
+  else sizeWidget(() => widget.setSize(wid, hgt));
 });
 ipcMain.on('widget:open-app', () => showWindow());
 
