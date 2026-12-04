@@ -57,18 +57,26 @@ function render() {
   document.body.classList.toggle('compact', lay.compact);
   const open = (ev?: Event) => { ev?.stopPropagation(); if (!preview) desktop?.widgetOpenApp?.(); };
 
-  const dateLines = [
-    show('weekday') ? h('b', null, t.weekday) : null,
-    show('month') ? h('span', null, `Tháng ${t.month}, ${t.year}`) : null,
-    show('lunar') ? h('span', { class: 'w-lunar' }, `Âm lịch: ${t.lunarText}`) : null,
-    show('canchi') ? h('span', { class: 'w-muted' }, t.canChi) : null,
-  ].filter((x) => !!x) as HTMLElement[];
+  // Phần đầu giống thẻ "Hôm nay" trong app: bên trái dương lịch (thứ, số ngày lớn, tháng năm),
+  // bên phải âm lịch (số ngày âm lớn, tháng, năm), ngăn bằng vạch đứt.
+  const keep = (xs: (HTMLElement | null)[]) => xs.filter((x) => !!x) as HTMLElement[];
+  const solar = keep([
+    show('weekday') ? h('div', { class: 'w-wd' }, `${t.weekday} · Hôm nay`) : null,
+    show('day') ? h('div', { class: 'w-day' }, String(t.day)) : null,
+    show('month') ? h('div', { class: 'w-my' }, `Tháng ${t.month} năm ${t.year}`) : null,
+    show('canchi') ? h('div', { class: 'w-muted' }, t.canChi) : null,
+  ]);
+  const lunar = show('lunar') ? [
+    h('div', { class: 'w-lnum' }, String(t.lunarDay)),
+    h('div', { class: 'w-lmonth' }, t.lunarMonthText),
+    h('div', { class: 'w-lyear' }, t.lunarYearText),
+  ] : [];
   const parts: Record<WidgetPart, HTMLElement | null> = {
-    head: !show('head') ? null : h('div', { class: `w-head day-${lay.dayPos}` }, ...[
-      show('day') ? h('div', { class: 'w-day' }, String(t.day)) : null,
-      dateLines.length ? h('div', { class: 'w-date' }, ...dateLines) : null,
+    head: !show('head') ? null : h('div', { class: `w-head day-${lay.dayPos}` + (solar.length && lunar.length ? ' two' : '') }, ...keep([
+      solar.length ? h('div', { class: 'w-date' }, ...solar) : null,
+      lunar.length ? h('div', { class: 'w-lunarbox' }, ...lunar) : null,
       show('open') && kind === 'desktop' ? h('button', { class: 'w-open', title: 'Mở Lịch Việt', onclick: open }, icon('open', 14)) : null,
-    ].filter((x) => !!x) as HTMLElement[]),
+    ])),
     hol: show('hol') && t.holidays.length ? h('div', { class: 'w-hol' }, t.holidays.join(' · ')) : null,
     list: !show('list') || !rows ? null : h('div', { class: 'w-part-list' }, ...[
       show('title') ? h('div', { class: 'w-sec' }, 'Sắp tới') : null,

@@ -33,6 +33,10 @@ export interface WidgetToday {
   lunarDay: number;
   lunarMonth: number;
   lunarText: string;
+  /** "Tháng Mười", "Tháng Chạp"… */
+  lunarMonthText: string;
+  /** "Năm Bính Ngọ" */
+  lunarYearText: string;
   canChi: string;
   holidays: string[];
 }
@@ -47,6 +51,8 @@ export function widgetToday(now = new Date()): WidgetToday {
     weekday: WEEKDAYS[now.getDay()],
     lunarDay: l.day, lunarMonth: l.month,
     lunarText: `${l.day} tháng ${lunarMonthName(l.month, l.leap)} năm ${yearCanChi(l.year)}`,
+    lunarMonthText: `Tháng ${lunarMonthName(l.month, l.leap)}`,
+    lunarYearText: `Năm ${yearCanChi(l.year)}`,
     canChi: `Ngày ${dayCanChi(d, m, y)}`,
     holidays: holidaysOn(d, m, y).map((h) => h.name),
   };
