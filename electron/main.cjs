@@ -147,6 +147,8 @@ let widgetWidth = WIDGET_W;
 let widgetMoving = false;
 let widgetHeight = 300;
 let widgetClosingOnPurpose = false;
+/** Khoảng từ mép cửa sổ widget tới thẻ (lề trong suốt), do widget báo. */
+let widgetInset = { l: 0, t: 0, r: 0, b: 0 };
 
 function widgetPrefs() {
   let p = {};
@@ -227,7 +229,7 @@ function createWidget() {
   }
   widget.on('moved', () => {
     if (embedder.isEmbedded(widget)) return;
-    const [x, y] = widget.getPosition();
+    const { x, y } = snapWidget(widget.getBounds());
     saveWidgetPrefs({ ...widgetPrefs(), x, y });
   });
   widget.on('closed', () => {
@@ -286,8 +288,25 @@ ipcMain.on('widget:bounds', (e, b) => {
   widgetHeight = r.height;
   sizeWidget(() => widget.setBounds(r));
 });
-ipcMain.on('widget:resize', (e, height, width) => {
+/** Thả widget gần mép vùng làm việc của màn hình (≤ 16px) thì hít mép thẻ sát vào mép đó. */
+function snapWidget(b) {
+  const wa = screen.getDisplayMatching(b).workArea;
+  const i = widgetInset, S = 16;
+  let { x, y } = b;
+  if (Math.abs(x + i.l - wa.x) <= S) x = wa.x - i.l;
+  else if (Math.abs(x + b.width - i.r - (wa.x + wa.width)) <= S) x = wa.x + wa.width - b.width + i.r;
+  if (Math.abs(y + i.t - wa.y) <= S) y = wa.y - i.t;
+  else if (Math.abs(y + b.height - i.b - (wa.y + wa.height)) <= S) y = wa.y + wa.height - b.height + i.b;
+  if (x !== b.x || y !== b.y) widget.setPosition(x, y);
+  return { x, y };
+}
+
+ipcMain.on('widget:resize', (e, height, width, inset) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return;
+  if (inset && typeof inset === 'object') {
+    const v = (n) => Math.max(0, Math.min(60, Math.round(Number(n) || 0)));
+    widgetInset = { l: v(inset.l), t: v(inset.t), r: v(inset.r), b: v(inset.b) };
+  }
   const hgt = Math.max(60, Math.min(1600, Math.round(Number(height) || 0)));
   const wid = Math.max(120, Math.min(1400, Math.round(Number(width) || WIDGET_W)));
   if (hgt === widgetHeight && wid === widgetWidth) return;

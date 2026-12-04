@@ -32,7 +32,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-#widget { padding: 6px; width: 320px; zoom: var(--w-scale, 1); }
+#widget { position: relative; padding: 6px; width: 320px; zoom: var(--w-scale, 1); }
 .w-card {
   background: var(--w-bg);
   border: 1px solid var(--w-line);
@@ -87,13 +87,17 @@ body {
 body.embedded .w-head { cursor: default; -webkit-app-region: no-drag; }
 body.embedded .w-open { display: none; }
 body.embedded .w-list { cursor: default; }
-/* Thanh đổi vị trí */
+/* Thanh đổi vị trí: đè lên đáy thẻ */
 .w-move {
+  position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 5;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin-bottom: 6px; padding: 6px 8px 6px 12px; border-radius: 12px;
+  padding: 5px 6px 5px 12px; border-radius: 12px;
   background: #f59e0b; color: #1f1300; font-weight: 600; font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
   -webkit-app-region: drag; cursor: move;
 }
+/* Đang đổi vị trí: kéo chỗ nào trên thẻ cũng dời được */
+body.moving .w-card, body.moving .w-head { -webkit-app-region: drag; cursor: move; }
 .w-move button {
   -webkit-app-region: no-drag; border: 0; border-radius: 8px; padding: 4px 12px;
   background: #1f1300; color: #fff; font: inherit; cursor: pointer;
@@ -122,7 +126,8 @@ body.fixed-h .w-card > .w-part-list { flex: 1; min-height: 0; overflow: hidden; 
 body.fixed-w .w-card { min-width: 0; }
 /* Tay nắm kéo cạnh / góc (chỉ khi là cửa sổ thường); chừa lề 3px để không chồng lên vùng kéo dời chỗ */
 .w-handles { display: none; }
-body.floating { padding: 3px; }
+/* Lề 3px ở mọi chế độ để vị trí thẻ không lệch khi chuyển giữa gắn nền và dời chỗ */
+body { padding: 3px; }
 body.floating .w-handles { display: block; }
 /* Nền gần như vô hình: điểm ảnh trong suốt hoàn toàn thì Windows cho chuột xuyên qua. */
 .w-rs { position: fixed; z-index: 10; -webkit-app-region: no-drag; background: rgba(127, 127, 127, .02); }

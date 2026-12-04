@@ -76,11 +76,12 @@ function render() {
   };
   const body = lay.order.map((p) => parts[p]).filter((x) => !!x) as HTMLElement[];
   root.replaceChildren(...[
+    h('div', { class: 'w-card' + (body.length ? '' : ' w-blank') }, ...(body.length ? body : [h('p', { class: 'w-empty' }, 'Đã ẩn hết các phần của widget.')])),
+    // Thanh đổi vị trí nằm đè lên đáy thẻ (không chiếm chỗ) để khung lúc dời chỗ trùng khít với lúc gắn nền.
     prefs?.moving && !preview
-      ? h('div', { class: 'w-move' }, h('span', null, 'Kéo phần đầu để dời chỗ, kéo góc / cạnh để đổi cỡ'),
+      ? h('div', { class: 'w-move' }, h('span', null, 'Kéo để dời chỗ · kéo góc, cạnh để đổi cỡ'),
         h('button', { onclick: () => desktop?.widgetSet?.({ moving: false }) }, 'Xong'))
       : null,
-    h('div', { class: 'w-card' + (body.length ? '' : ' w-blank') }, ...(body.length ? body : [h('p', { class: 'w-empty' }, 'Đã ẩn hết các phần của widget.')])),
   ].filter((x) => !!x) as HTMLElement[]);
   const card = root.querySelector<HTMLElement>('.w-card')!;
   // Kích thước CSS bên trong vùng phóng to = DIP màn hình / tỉ lệ.
@@ -96,8 +97,10 @@ function render() {
     // Cộng lề của body (cửa sổ thường chừa 3px cho tay nắm) ở cả hai phía.
     const r = root.getBoundingClientRect();
     const width = Math.ceil(r.right + r.left), height = Math.ceil(r.bottom + r.top);
-    if (preview) parent.postMessage({ type: 'lich-preview-size', width, height }, '*');
-    else desktop?.widgetResize?.(height, width);
+    if (preview) { parent.postMessage({ type: 'lich-preview-size', width, height }, '*'); return; }
+    // Khoảng từ mép cửa sổ tới thẻ: để hít sát mép màn hình theo mép thẻ (không theo lề trong suốt).
+    const c = card.getBoundingClientRect();
+    desktop?.widgetResize?.(height, width, { l: c.left, t: c.top, r: width - c.right, b: height - c.bottom });
   }, 0);
 }
 
