@@ -258,7 +258,7 @@ function hookWidgetRightClick(w) {
     if (!r || w.isDestroyed()) return;
     const p = dip(x, y), o = dip(r.left, r.top);
     w.webContents.send('widget:context', { x: p.x - o.x, y: p.y - o.y, shift });
-  });
+  }, (delta) => { if (!w.isDestroyed()) w.webContents.send('widget:wheel', { delta }); });
   if (!app.isPackaged) console.log('widget right-click hook:', ok);
 }
 

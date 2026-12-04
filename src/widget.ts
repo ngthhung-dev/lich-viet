@@ -45,7 +45,7 @@ function render() {
   // Khung người dùng kéo (DIP màn hình); khi đang kéo thì dùng kích thước tạm.
   const boxW = preview ? null : drag?.w ?? prefs?.w ?? null;
   const boxH = preview ? null : drag?.h ?? prefs?.h ?? null;
-  const rows = boxH ? 30 : size.rows; // khung cố định: hiện vừa đủ số dòng lọt khung (cắt bớt bên dưới)
+  const rows = boxH ? 30 : size.rows; // khung cố định: đủ việc 30 ngày, danh sách cuộn trong khung
   const items = rows && show('list') ? widgetItems(data, now, 30, rows) : [];
   const floating = preview || !prefs || prefs.mode === 'float' || prefs.moving;
   document.body.classList.toggle('floating', floating && !preview);
@@ -73,11 +73,17 @@ function render() {
     list: !show('list') || !rows ? null : h('div', { class: 'w-part-list' }, ...[
       show('title') ? h('div', { class: 'w-sec' }, 'Sắp tới') : null,
       items.length
-        ? h('ul', { class: 'w-list', onclick: () => open() }, items.map((it) => itemRow(it, show)))
+        ? h('div', { class: 'w-scroll' },
+          h('ul', { class: 'w-list', onclick: () => open(), onscroll: () => scrollHints() }, items.map((it) => itemRow(it, show))),
+          // Không hiện thanh cuộn: chỉ có mũi tên báo còn nội dung phía trên / dưới (bấm để cuộn một trang).
+          h('button', { class: 'w-more up', title: 'Cuộn lên', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(-1); } }, icon('up', 14)),
+          h('button', { class: 'w-more down', title: 'Cuộn xuống', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(1); } }, icon('down', 14)))
         : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay ghi chú nào trong 30 ngày tới.'),
     ].filter((x) => !!x) as HTMLElement[]),
   };
   const body = lay.order.map((p) => parts[p]).filter((x) => !!x) as HTMLElement[];
+  // Vẽ lại (mỗi phút, đổi dữ liệu) giữ nguyên chỗ đang cuộn.
+  const keepScroll = root.querySelector('.w-list')?.scrollTop ?? 0;
   root.replaceChildren(...[
     h('div', { class: 'w-card' + (body.length ? '' : ' w-blank') }, ...(body.length ? body : [h('p', { class: 'w-empty' }, 'Đã ẩn hết các phần của widget.')])),
     // Thanh đổi vị trí nằm đè lên đáy thẻ (không chiếm chỗ) để khung lúc dời chỗ trùng khít với lúc gắn nền.
@@ -92,7 +98,9 @@ function render() {
   // Bề rộng vùng widget theo khung (gồm lề 6px mỗi bên) để thanh "Đổi vị trí" không làm cửa sổ rộng ra.
   root.style.width = boxW ? `${boxW / size.scale + 12}px` : '';
   card.style.height = boxH ? `${boxH / size.scale}px` : '';
-  if (boxH) fitRows(card);
+  const list = card.querySelector<HTMLElement>('.w-list');
+  if (list) list.scrollTop = keepScroll;
+  scrollHints();
   // Báo kích thước để cửa sổ widget ôm vừa nội dung.
   // setTimeout thay cho requestAnimationFrame: widget nằm dưới cửa sổ khác thì khung hình không được vẽ.
   setTimeout(() => {
@@ -107,16 +115,31 @@ function render() {
   }, 0);
 }
 
-/** Khung cố định: bỏ các dòng không lọt hết chiều cao danh sách. */
-function fitRows(card: HTMLElement) {
-  const list = card.querySelector<HTMLElement>('.w-list');
-  if (!list) return;
-  const bottom = card.getBoundingClientRect().bottom - 4;
-  const lis = [...list.children] as HTMLElement[];
-  for (let i = lis.length - 1; i >= 0; i--) {
-    if (lis[i].getBoundingClientRect().bottom <= bottom) break;
-    lis[i].remove();
-  }
+// ---------- Cuộn danh sách (khung cố định có nhiều việc hơn chỗ hiện) ----------
+
+/** Bật mũi tên / làm mờ mép theo việc còn nội dung phía trên, phía dưới. */
+function scrollHints() {
+  const list = root.querySelector<HTMLElement>('.w-list');
+  const box = list?.parentElement;
+  if (!list || !box) return;
+  const up = list.scrollTop > 2;
+  const down = list.scrollTop + list.clientHeight < list.scrollHeight - 2;
+  box.classList.toggle('can-up', up);
+  box.classList.toggle('can-down', down);
+}
+
+/** Cuộn một trang (dir: -1 lên, 1 xuống). */
+function scrollPage(dir: number) {
+  const list = root.querySelector<HTMLElement>('.w-list');
+  if (list) list.scrollBy({ top: dir * Math.max(40, list.clientHeight - 30), behavior: 'smooth' });
+}
+
+/** Cuộn bằng con lăn khi widget gắn nền (tiến trình chính bắt con lăn và báo về). */
+function wheel(delta: number) {
+  const list = root.querySelector<HTMLElement>('.w-list');
+  if (!list || list.scrollHeight <= list.clientHeight) return;
+  // Một nấc con lăn (120) ~ 2 dòng.
+  list.scrollBy({ top: (-delta / 120) * 52, behavior: 'smooth' });
 }
 
 // ---------- Kéo cạnh / góc để đổi khung (khi widget là cửa sổ thường) ----------
@@ -381,6 +404,7 @@ async function start() {
   // Cửa sổ nổi: widget tự nhận chuột phải. Gắn nền: tiến trình chính bắt chuột phải và báo tọa độ.
   document.addEventListener('contextmenu', (ev) => { ev.preventDefault(); openMenu(ev.target as Element, ev.shiftKey); });
   desktop?.onWidgetContext?.((p) => openMenu(document.elementFromPoint(p.x, p.y), p.shift));
+  desktop?.onWidgetWheel?.((p) => wheel(p.delta));
   await reload();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());

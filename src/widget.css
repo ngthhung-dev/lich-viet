@@ -122,7 +122,9 @@ body.compact .w-item { padding: 2px 6px; }
 /* Khung cố định (người dùng kéo): thẻ lấp đầy, danh sách chiếm phần còn lại */
 body.fixed-h .w-card { display: flex; flex-direction: column; }
 body.fixed-h .w-card > * { flex: none; }
-body.fixed-h .w-card > .w-part-list { flex: 1; min-height: 0; overflow: hidden; }
+body.fixed-h .w-card > .w-part-list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+body.fixed-h .w-scroll { flex: 1; min-height: 0; }
+body.fixed-h .w-list { height: 100%; }
 body.fixed-w .w-card { min-width: 0; }
 /* Tay nắm kéo cạnh / góc (chỉ khi là cửa sổ thường); chừa lề 3px để không chồng lên vùng kéo dời chỗ */
 .w-handles { display: none; }
@@ -143,3 +145,22 @@ body.moving .w-card { outline: 2px dashed #f59e0b; outline-offset: 1px; }
 body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w-rs-sw {
   background: #f59e0b; border: 2px solid #1f1300; border-radius: 3px; box-sizing: border-box;
 }
+
+/* Danh sách cuộn được: không hiện thanh cuộn, chỉ có mũi tên và mép mờ báo còn nội dung */
+.w-scroll { position: relative; }
+.w-list { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.w-list::-webkit-scrollbar { display: none; }
+.w-scroll.can-down .w-list { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+.w-scroll.can-up .w-list { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 22px), transparent); }
+.w-scroll.can-up.can-down .w-list { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 26px), transparent); }
+.w-more {
+  position: absolute; left: 50%; z-index: 2; width: 26px; height: 16px; margin-left: -13px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 8px; cursor: pointer;
+  background: color-mix(in srgb, var(--w-accent) 18%, transparent); color: var(--w-accent);
+  opacity: 0; pointer-events: none; transition: opacity .15s; -webkit-app-region: no-drag;
+}
+.w-more.up { top: 0; }
+.w-more.down { bottom: 3px; animation: w-bob 1.6s ease-in-out infinite; }
+.w-scroll.can-up .w-more.up, .w-scroll.can-down .w-more.down { opacity: 1; pointer-events: auto; }
+.w-more:hover { background: color-mix(in srgb, var(--w-accent) 30%, transparent); }
+@keyframes w-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }

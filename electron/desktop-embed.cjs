@@ -141,13 +141,14 @@ let hook = null;
 
 /**
  * Bắt chuột phải trong vùng thẻ của widget đang gắn nền (chỉ khi điểm bấm thuộc màn hình nền, không bị cửa sổ khác che).
- * getCard(): khung thẻ theo pixel thật {left, top, right, bottom} hoặc null; onRight(x, y, shift): tọa độ pixel thật.
+ * getCard(): khung thẻ theo pixel thật {left, top, right, bottom} hoặc null; onRight(x, y, shift): tọa độ pixel thật;
+ * onWheel(delta): lăn chuột trên thẻ (120 = một nấc, dương = lăn lên).
  */
-function hookRightClick(win, getCard, onRight) {
+function hookRightClick(win, getCard, onRight, onWheel) {
   const a = load();
   if (!a || !a.SetWindowsHookExW || hook) return false;
   let swallowing = false;
-  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205;
+  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
   const onDesktop = (x, y) => {
     let w = a.WindowFromPoint({ x, y });
     // Lên tới cửa sổ cấp cao nhất: Progman (24H2+) hoặc WorkerW (cấu trúc cũ) là màn hình nền.
@@ -157,6 +158,17 @@ function hookRightClick(win, getCard, onRight) {
   };
   const proc = a.koffi.register((code, wParam, info) => {
     try {
+      // Con lăn trên thẻ widget gắn nền: cuộn danh sách của widget (không cho Explorer nhận).
+      if (code >= 0 && wParam === WM_MOUSEWHEEL && onWheel && !win.isDestroyed() && isEmbedded(win)) {
+        const p = a.koffi.decode(info, 'MSLLHOOK');
+        const c = getCard();
+        const ctrl = (a.GetAsyncKeyState(0x11) & 0x8000) !== 0; // Ctrl + lăn: để Explorer đổi cỡ icon
+        if (c && !ctrl && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom && onDesktop(p.x, p.y)) {
+          const delta = (p.mouseData >>> 16) << 16 >> 16; // từ cao, có dấu
+          setImmediate(() => onWheel(delta));
+          return 1;
+        }
+      }
       if (code >= 0 && (wParam === WM_RBUTTONDOWN || wParam === WM_RBUTTONUP) && !win.isDestroyed()) {
         const p = a.koffi.decode(info, 'MSLLHOOK');
         if (wParam === WM_RBUTTONDOWN) {
