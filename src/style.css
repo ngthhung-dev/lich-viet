@@ -658,3 +658,7 @@ legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px;
 .pop-backdrop.cp-backdrop { background: transparent; }
 .cp-pop.centered { top: auto !important; bottom: calc(12px + var(--safe-bottom)); transform: translate(-50%, 8px); }
 .cp-pop.centered.show { transform: translate(-50%, 0); }
+
+/* Chữ trên nền nhạt màu nhấn 2 (giờ hoàng đạo, nhãn lặp lại...): bỏ độ trong suốt người dùng đặt cho màu nhấn,
+   kẻo chữ mờ chìm vào nền. Trình duyệt cũ không hiểu "rgb(from ...)" thì giữ dòng trên. */
+.chip, .ev-badge.solar, .tag.repeat, .preview { color: var(--accent-2); color: rgb(from var(--accent-2) r g b / 1); }
