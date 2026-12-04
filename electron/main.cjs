@@ -258,7 +258,13 @@ function hookWidgetRightClick(w) {
     if (!r || w.isDestroyed()) return;
     const p = dip(x, y), o = dip(r.left, r.top);
     w.webContents.send('widget:context', { x: p.x - o.x, y: p.y - o.y, shift });
-  }, (delta) => { if (!w.isDestroyed()) w.webContents.send('widget:wheel', { delta }); });
+  }, (delta) => { if (!w.isDestroyed()) w.webContents.send('widget:wheel', { delta }); }, (pt) => {
+    if (w.isDestroyed()) return;
+    const r = pt && embedder.windowRect(w);
+    if (!r) return w.webContents.send('widget:hover', null);
+    const p = dip(pt.x, pt.y), o = dip(r.left, r.top);
+    w.webContents.send('widget:hover', { x: p.x - o.x, y: p.y - o.y });
+  });
   if (!app.isPackaged) console.log('widget right-click hook:', ok);
 }
 

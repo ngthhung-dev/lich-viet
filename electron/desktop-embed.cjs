@@ -142,13 +142,14 @@ let hook = null;
 /**
  * Bắt chuột phải trong vùng thẻ của widget đang gắn nền (chỉ khi điểm bấm thuộc màn hình nền, không bị cửa sổ khác che).
  * getCard(): khung thẻ theo pixel thật {left, top, right, bottom} hoặc null; onRight(x, y, shift): tọa độ pixel thật;
- * onWheel(delta): lăn chuột trên thẻ (120 = một nấc, dương = lăn lên).
+ * onWheel(delta): lăn chuột trên thẻ (120 = một nấc, dương = lăn lên); onHover(p | null): chuột trên thẻ (pixel thật) hoặc đã rời.
  */
-function hookRightClick(win, getCard, onRight, onWheel) {
+function hookRightClick(win, getCard, onRight, onWheel, onHover) {
   const a = load();
   if (!a || !a.SetWindowsHookExW || hook) return false;
   let swallowing = false;
-  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
+  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A, WM_MOUSEMOVE = 0x200;
+  let inside = false, lastHover = 0;
   const onDesktop = (x, y) => {
     let w = a.WindowFromPoint({ x, y });
     // Lên tới cửa sổ cấp cao nhất: Progman (24H2+) hoặc WorkerW (cấu trúc cũ) là màn hình nền.
@@ -158,6 +159,21 @@ function hookRightClick(win, getCard, onRight, onWheel) {
   };
   const proc = a.koffi.register((code, wParam, info) => {
     try {
+      // Rê chuột trên thẻ widget gắn nền: báo vị trí (không chặn chuột), tối đa ~25 lần/giây.
+      if (code >= 0 && wParam === WM_MOUSEMOVE && onHover && !win.isDestroyed()) {
+        const p = a.koffi.decode(info, 'MSLLHOOK');
+        const c = isEmbedded(win) ? getCard() : null;
+        const now = Date.now();
+        const inCard = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom;
+        if (inCard && now - lastHover >= 40) {
+          lastHover = now;
+          const ok = onDesktop(p.x, p.y);
+          if (ok || inside) { inside = ok; setImmediate(() => onHover(ok ? p : null)); }
+        } else if (!inCard && inside) {
+          inside = false;
+          setImmediate(() => onHover(null));
+        }
+      }
       // Con lăn trên thẻ widget gắn nền: cuộn danh sách của widget (không cho Explorer nhận).
       if (code >= 0 && wParam === WM_MOUSEWHEEL && onWheel && !win.isDestroyed() && isEmbedded(win)) {
         const p = a.koffi.decode(info, 'MSLLHOOK');

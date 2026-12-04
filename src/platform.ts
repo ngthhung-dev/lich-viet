@@ -35,6 +35,7 @@ interface DesktopBridge {
   onWidgetAction?(cb: (a: WidgetAction) => void): void;
   onWidgetContext?(cb: (p: { x: number; y: number; shift: boolean }) => void): void;
   onWidgetWheel?(cb: (p: { delta: number }) => void): void;
+  onWidgetHover?(cb: (p: { x: number; y: number } | null) => void): void;
   copyText?(text: string): void;
 }
 

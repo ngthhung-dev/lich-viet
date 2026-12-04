@@ -101,6 +101,8 @@ function render() {
   const list = card.querySelector<HTMLElement>('.w-list');
   if (list) list.scrollTop = keepScroll;
   scrollHints();
+  // Vẽ lại giữ chữ chạy ở dòng đang rê chuột.
+  if (hoverId) { const id = hoverId; hoverId = null; hoverItem(root.querySelector<HTMLElement>(`.w-item[data-id="${CSS.escape(id)}"]`)); }
   // Báo kích thước để cửa sổ widget ôm vừa nội dung.
   // setTimeout thay cho requestAnimationFrame: widget nằm dưới cửa sổ khác thì khung hình không được vẽ.
   setTimeout(() => {
@@ -113,6 +115,45 @@ function render() {
     const c = card.getBoundingClientRect();
     desktop?.widgetResize?.(height, width, { l: c.left, t: c.top, r: width - c.right, b: height - c.bottom });
   }, 0);
+}
+
+// ---------- Chữ chạy: dòng bị cắt (…) thì rê chuột vào là chữ chạy sang trái, lặp liên tục ----------
+
+let hoverId: string | null = null;
+
+function stopMarquee() {
+  for (const el of root.querySelectorAll<HTMLElement>('.w-label.marquee')) {
+    el.classList.remove('marquee');
+    el.textContent = el.title;
+  }
+  root.querySelectorAll('.w-item.hover').forEach((x) => x.classList.remove('hover'));
+}
+
+/** Rê chuột tới dòng `li` (null: rời khỏi danh sách). */
+function hoverItem(li: HTMLElement | null) {
+  const id = li?.dataset.id ?? null;
+  if (id === hoverId && (!li || li.classList.contains('hover'))) return;
+  stopMarquee();
+  hoverId = id;
+  if (!li) return;
+  li.classList.add('hover');
+  const label = li.querySelector<HTMLElement>('.w-label');
+  if (!label || label.scrollWidth <= label.clientWidth + 1) return;
+  const text = label.title;
+  const gap = 36;
+  const run = h('span', { class: 'w-mq' }, h('span', null, text), h('span', { style: `padding-left:${gap}px` }, text));
+  label.replaceChildren(run);
+  label.classList.add('marquee');
+  const dist = (run.firstChild as HTMLElement).offsetWidth + gap;
+  run.style.setProperty('--mq-dist', `-${dist}px`);
+  // Tốc độ đều ~45px/giây, nghỉ ngắn ở đầu mỗi vòng.
+  run.style.animationDuration = `${Math.max(3, dist / 45 + 1)}s`;
+}
+
+/** Chuột ở tọa độ (x, y) trong cửa sổ widget (null: ra ngoài). */
+function hoverAt(p: { x: number; y: number } | null) {
+  const el = p ? document.elementFromPoint(p.x, p.y) : null;
+  hoverItem(el?.closest<HTMLElement>('.w-item') ?? null);
 }
 
 // ---------- Cuộn danh sách (khung cố định có nhiều việc hơn chỗ hiện) ----------
@@ -405,6 +446,10 @@ async function start() {
   document.addEventListener('contextmenu', (ev) => { ev.preventDefault(); openMenu(ev.target as Element, ev.shiftKey); });
   desktop?.onWidgetContext?.((p) => openMenu(document.elementFromPoint(p.x, p.y), p.shift));
   desktop?.onWidgetWheel?.((p) => wheel(p.delta));
+  // Cửa sổ nổi: widget tự nhận chuột. Gắn nền: tiến trình chính báo vị trí chuột trên thẻ.
+  root.addEventListener('mousemove', (ev) => hoverItem((ev.target as HTMLElement).closest<HTMLElement>('.w-item')));
+  root.addEventListener('mouseleave', () => hoverItem(null));
+  desktop?.onWidgetHover?.((p) => hoverAt(p));
   await reload();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());

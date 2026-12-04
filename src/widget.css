@@ -71,7 +71,7 @@ body {
   display: flex; align-items: center; gap: 7px;
   padding: 5px 6px; border-radius: 8px;
 }
-.w-item:hover { background: var(--w-line); }
+.w-item:hover, .w-item.hover { background: var(--w-line); }
 .w-when { flex: none; width: 62px; font-size: 11.5px; color: var(--w-muted); white-space: nowrap; }
 .w-item.today .w-when { color: var(--w-accent); font-weight: 700; }
 .w-ico { flex: none; display: flex; }
@@ -164,3 +164,8 @@ body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w
 .w-scroll.can-up .w-more.up, .w-scroll.can-down .w-more.down { opacity: 1; pointer-events: auto; }
 .w-more:hover { background: color-mix(in srgb, var(--w-accent) 30%, transparent); }
 @keyframes w-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+
+/* Chữ chạy khi rê chuột vào dòng bị cắt */
+.w-label.marquee { text-overflow: clip; -webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 14px), transparent); }
+.w-mq { display: inline-block; white-space: nowrap; animation: w-mq linear infinite; will-change: transform; }
+@keyframes w-mq { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(var(--mq-dist)); } }
