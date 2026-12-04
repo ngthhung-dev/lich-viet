@@ -496,6 +496,8 @@ async function start() {
   });
   root.addEventListener('mouseleave', () => { if (nativeLive()) { nativeAt = 0; hoverItem(null); } });
   desktop?.onWidgetHover?.((p) => {
+    // Chuột đã ra khỏi thẻ: luôn bỏ chọn (widget gắn nền không phải lúc nào cũng nhận được mouseleave).
+    if (!p) { nativeAt = 0; hoverItem(null); return; }
     if (nativeLive()) return;
     const q = p && toPage(p);
     hoverAt(q);
