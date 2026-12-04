@@ -158,7 +158,7 @@ export const WIDGET_DETAILS: { key: string; label: string; part: WidgetPart; des
   { part: 'head', key: 'lunar', label: 'Ngày âm lịch' },
   { part: 'head', key: 'canchi', label: 'Can chi của ngày' },
   { part: 'head', key: 'open', label: 'Nút mở app', desktopOnly: true },
-  { part: 'list', key: 'title', label: 'Tiêu đề "Sắp tới"' },
+  { part: 'list', key: 'title', label: 'Dòng chữ "SẮP TỚI" trên danh sách' },
   { part: 'list', key: 'when', label: 'Cột ngày (Hôm nay, T4 10/12…)' },
   { part: 'list', key: 'icon', label: 'Biểu tượng loại việc' },
   { part: 'list', key: 'time', label: 'Giờ / ngày âm bên phải' },

@@ -408,7 +408,7 @@ function customMenu(item: ItemFn): MenuSpec[] {
     toggle('hol', 'Ngày lễ hôm nay'),
     { type: 'separator' },
     toggle('list', 'Danh sách sắp tới'),
-    toggle('title', 'Tiêu đề "Sắp tới"'),
+    toggle('title', 'Dòng chữ "SẮP TỚI" trên danh sách'),
     { type: 'separator' },
     item('Kiểu gọn', 'checkOn', () => setLay({ compact: !lay.compact }), { type: 'checkbox', checked: lay.compact }),
     { label: 'Vị trí số ngày', icon: 'dayPos', submenu: ([['left', 'Bên trái'], ['right', 'Bên phải'], ['top', 'Ở trên']] as const).map(([v, l]) =>
