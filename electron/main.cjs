@@ -247,6 +247,9 @@ function createWidget() {
 /** Widget gắn nền nằm dưới lớp icon nên không tự nhận chuột: bắt chuột phải trên vùng thẻ rồi báo widget mở menu. */
 function hookWidgetRightClick(w) {
   const dip = (x, y) => screen.screenToDipPoint({ x, y });
+  // Vị trí chuột theo tỉ lệ khung cửa sổ (0..1); widget nhân với kích thước trang. Không đổi qua DIP vì
+  // cửa sổ gắn nền có thể có tỉ lệ màn hình khác Electron tính (màn 125%: rê dòng 2 lại trúng dòng 4).
+  const rel = (p, r) => ({ fx: (p.x - r.left) / Math.max(1, r.right - r.left), fy: (p.y - r.top) / Math.max(1, r.bottom - r.top) });
   const ok = embedder.hookRightClick(w, () => {
     const r = embedder.windowRect(w);
     if (!r) return null;
@@ -256,15 +259,13 @@ function hookWidgetRightClick(w) {
   }, (x, y, shift) => {
     const r = embedder.windowRect(w);
     if (!r || w.isDestroyed()) return;
-    const p = dip(x, y), o = dip(r.left, r.top);
-    w.webContents.send('widget:context', { x: p.x - o.x, y: p.y - o.y, shift });
+    w.webContents.send('widget:context', { ...rel({ x, y }, r), shift });
   }, (delta) => { if (!w.isDestroyed()) w.webContents.send('widget:wheel', { delta }); }, (pt) => {
     if (w.isDestroyed()) return;
     const r = pt && embedder.windowRect(w);
     if (!r) return w.webContents.send('widget:hover', null);
-    const p = dip(pt.x, pt.y), o = dip(r.left, r.top);
-    if (process.env.LICH_DEBUG_HOVER) console.log('hover', JSON.stringify({ pt, r, p, o, b: w.getBounds(), sf: screen.getDisplayNearestPoint(p).scaleFactor }));
-    w.webContents.send('widget:hover', { x: p.x - o.x, y: p.y - o.y });
+    if (process.env.LICH_DEBUG_HOVER) console.log('hover', JSON.stringify({ pt, r, rel: rel(pt, r) }));
+    w.webContents.send('widget:hover', rel(pt, r));
   });
   if (!app.isPackaged) console.log('widget right-click hook:', ok);
 }

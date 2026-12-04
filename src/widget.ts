@@ -150,6 +150,12 @@ function hoverItem(li: HTMLElement | null) {
   run.style.animationDuration = `${Math.max(3, dist / 45 + 1)}s`;
 }
 
+/** Vị trí từ tiến trình chính: tỉ lệ trên khung cửa sổ (fx, fy) → tọa độ trang. */
+function toPage(p: { x?: number; y?: number; fx?: number; fy?: number }) {
+  if (typeof p.fx === 'number' && typeof p.fy === 'number') return { x: p.fx * innerWidth, y: p.fy * innerHeight };
+  return { x: p.x ?? 0, y: p.y ?? 0 };
+}
+
 /** Chuột ở tọa độ (x, y) trong cửa sổ widget (null: ra ngoài). */
 function hoverAt(p: { x: number; y: number } | null) {
   const el = p ? document.elementFromPoint(p.x, p.y) : null;
@@ -354,7 +360,6 @@ async function openMenu(target: Element | null, all: boolean) {
     }]);
   }
   group([
-    on('newNote') ? item('Thêm ghi chú…', 'addNote', act({ type: 'newNote' })) : null,
     on('newReminder') ? item('Thêm nhắc nhở…', 'addBell', act({ type: 'newReminder' })) : null,
     on('newEvent') ? item('Thêm ngày nhớ…', 'addStar', act({ type: 'newEvent' })) : null,
   ]);
@@ -445,12 +450,14 @@ async function start() {
   setupResize();
   // Cửa sổ nổi: widget tự nhận chuột phải. Gắn nền: tiến trình chính bắt chuột phải và báo tọa độ.
   document.addEventListener('contextmenu', (ev) => { ev.preventDefault(); openMenu(ev.target as Element, ev.shiftKey); });
-  desktop?.onWidgetContext?.((p) => openMenu(document.elementFromPoint(p.x, p.y), p.shift));
+  desktop?.onWidgetContext?.((p) => { const q = toPage(p); openMenu(document.elementFromPoint(q.x, q.y), p.shift); });
   desktop?.onWidgetWheel?.((p) => wheel(p.delta));
   // Cửa sổ nổi: widget tự nhận chuột. Gắn nền: tiến trình chính báo vị trí chuột trên thẻ.
-  root.addEventListener('mousemove', (ev) => hoverItem((ev.target as HTMLElement).closest<HTMLElement>('.w-item')));
-  root.addEventListener('mouseleave', () => hoverItem(null));
-  desktop?.onWidgetHover?.((p) => hoverAt(p));
+  // Đã có vị trí từ hook thì bỏ sự kiện chuột của Chromium (có thể sai/cũ khi nằm dưới lớp icon).
+  let hooked = false;
+  root.addEventListener('mousemove', (ev) => { if (!hooked) hoverItem((ev.target as HTMLElement).closest<HTMLElement>('.w-item')); });
+  root.addEventListener('mouseleave', () => { if (!hooked) hoverItem(null); });
+  desktop?.onWidgetHover?.((p) => { hooked = true; hoverAt(p && toPage(p)); });
   await reload();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());

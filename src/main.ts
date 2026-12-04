@@ -93,8 +93,8 @@ function handleWidgetAction(a: WidgetAction) {
     case 'newReminder': {
       // Nhắc nhở: gắn hôm nay, giờ tròn kế tiếp (qua nửa đêm thì sang ngày mai 08:00).
       const hNext = now.getHours() + 1;
-      if (hNext <= 23) openNoteDialog(undefined, iso(now), `${pad(hNext)}:00`);
-      else openNoteDialog(undefined, iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), '08:00');
+      if (hNext <= 23) openNoteDialog(undefined, iso(now), `${pad(hNext)}:00`, true);
+      else openNoteDialog(undefined, iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), '08:00', true);
       break;
     }
     case 'newEvent':
@@ -950,7 +950,8 @@ function enableDragSort(box: HTMLElement) {
   });
 }
 
-function openNoteDialog(existing?: Note, date?: string, time?: string) {
+/** reminder: mở từ "Thêm nhắc nhở" (tiêu đề Nhắc nhở mới). */
+function openNoteDialog(existing?: Note, date?: string, time?: string, reminder = false) {
   const t = Date.now();
   const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? time ?? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
   const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text, maxlength: 10000 });
@@ -1059,7 +1060,7 @@ function openNoteDialog(existing?: Note, date?: string, time?: string) {
   [intervalIn, untilIn].forEach((x) => x.addEventListener('input', sync));
   remindIn.addEventListener('change', sync);
 
-  const dlg = modal(existing ? 'Sửa ghi chú' : 'Ghi chú mới',
+  const dlg = modal(existing ? (existing.remind ? 'Sửa nhắc nhở' : 'Sửa ghi chú') : reminder ? 'Nhắc nhở mới' : 'Ghi chú mới',
     h('div', { class: 'form' },
       text,
       prioRow,

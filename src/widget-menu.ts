@@ -12,7 +12,6 @@ export const WIDGET_MENU: WidgetMenuEntry[] = [
   { id: 'postpone', label: 'Dời ghi chú, nhắc nhở sang ngày mai', def: true },
   { id: 'edit', label: 'Sửa mục đang chọn', def: true },
   { id: 'quickDone', label: 'Danh sách "Hoàn thành nhanh" các việc chưa xong', def: true },
-  { id: 'newNote', label: 'Thêm ghi chú', def: true },
   { id: 'newReminder', label: 'Thêm nhắc nhở', def: true },
   { id: 'newEvent', label: 'Thêm ngày nhớ (giỗ, sinh nhật, kỷ niệm…)', def: true },
   { id: 'openApp', label: 'Mở Lịch Việt', def: true },
