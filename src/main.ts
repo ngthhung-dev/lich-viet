@@ -10,7 +10,7 @@ import {
   isRepeating, noteOccursOn, nextNoteDate, noteRepeatLabel,
 } from './reminders.ts';
 import {
-  uid, pad, isoDate, parseIso, DATA_VERSION, cleanTimes, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
+  uid, pad, isoDate, parseIso, DATA_VERSION, cleanTimes, eventTimes, noteTimes, noteLeads, leadLabel, MAX_LEAD, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
   type NoteRepeat, type NoteRepeatKind, type Priority, PRIORITY_LABEL,
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
@@ -707,6 +707,8 @@ function noteRow(n: Note, compact = false) {
           due ? h('span', { class: 'tag' + (isOverdue(n) ? ' late' : '') }, icon(n.remind ? 'bell' : 'calendar', 12),
             `${rep && !n.done ? 'Lần tới ' : ''}${due.day}/${due.month}/${due.year}${n.time ? ' ' + n.time : ''}`) : null,
           rep ? h('span', { class: 'tag repeat' }, icon('repeat', 12), noteRepeatLabel(n)) : null,
+          due && n.remind && noteLeads(n).some((x) => x > 0)
+            ? h('span', { class: 'tag' }, 'Nhắc trước ' + noteLeads(n).filter((x) => x > 0).map(leadLabel).join(', ')) : null,
           rep && n.doneCount ? h('span', { class: 'tag' }, `Đã xong ${n.doneCount} lần`) : null)
         : null,
     ),
@@ -865,6 +867,7 @@ function openNoteDialog(existing?: Note, date?: string) {
   const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text, maxlength: 10000 });
   const dateIn = dateInput(n.date ?? '', { allowClear: true, placeholder: 'Không gắn ngày', mondayFirst: data.settings.weekStartsMonday });
   const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
+  const leadList = leadEditor(noteLeads(n));
   const remindIn = h('input', { type: 'checkbox', checked: n.remind });
   const pinIn = h('input', { type: 'checkbox', checked: !!n.pinned });
   let prio: Priority = n.priority ?? 0;
@@ -932,6 +935,7 @@ function openNoteDialog(existing?: Note, date?: string) {
     timeList.setDisabled(!has);
     remindIn.disabled = !has;
     if (!has) remindIn.checked = false;
+    leadList.setDisabled(!has || !remindIn.checked);
     if (has) {
       const p = parseIso(dateIn.value);
       const l = solarToLunar(p.day, p.month, p.year);
@@ -964,6 +968,7 @@ function openNoteDialog(existing?: Note, date?: string) {
   });
   repSel.addEventListener('change', () => { if (repSel.value === 'weekly') initWeekdays(); sync(); });
   [intervalIn, untilIn].forEach((x) => x.addEventListener('input', sync));
+  remindIn.addEventListener('change', sync);
 
   const dlg = modal(existing ? 'Sửa ghi chú' : 'Ghi chú mới',
     h('div', { class: 'form' },
@@ -972,6 +977,7 @@ function openNoteDialog(existing?: Note, date?: string) {
       h('label', null, 'Ngày', dateIn),
       lunarHint,
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Giờ (có thể đặt nhiều giờ nhắc trong ngày)'), timeList.el),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Nhắc trước (chọn được nhiều mốc)'), leadList.el),
       repBox,
       h('div', { class: 'checks' },
         h('label', { class: 'check' }, remindIn, 'Nhắc tôi'),
@@ -1002,6 +1008,7 @@ function openNoteDialog(existing?: Note, date?: string) {
           repeat: rep,
           time: dateIn.value ? timeList.read()[0] : undefined,
           times: dateIn.value ? timeList.read() : undefined,
+          leads: dateIn.value && leadList.read().join() !== '0' ? leadList.read() : undefined,
           remind: !!dateIn.value && remindIn.checked,
           pinned: pinIn.checked,
           done: doneIn.checked,
@@ -1072,6 +1079,45 @@ function timeListEditor(initial: string[], onChange?: (times: string[]) => void)
   };
 }
 
+const LEAD_PRESETS = [0, 5, 15, 30, 60, 1440];
+
+/** Chọn các mốc nhắc trước (phút): nút chọn nhanh + tự nhập số phút/giờ/ngày. */
+function leadEditor(initial: number[]) {
+  const sel = new Set(initial);
+  let disabled = false;
+  const el = h('div', { class: 'lead-list' });
+  const numIn = h('input', { type: 'number', min: 1, max: 999, value: 2, class: 'lead-num', 'aria-label': 'Số' });
+  const unitSel = h('select', { class: 'lead-unit', 'aria-label': 'Đơn vị' },
+    h('option', { value: '1' }, 'phút'), h('option', { value: '60', selected: true }, 'giờ'), h('option', { value: '1440' }, 'ngày'));
+  const custom = h('div', { class: 'lead-custom' });
+  const draw = () => {
+    el.classList.toggle('disabled', disabled);
+    const all = [...new Set([...LEAD_PRESETS, ...sel])].sort((a, b) => a - b);
+    el.replaceChildren(...all.map((m) => {
+      const b = h('button', { type: 'button', class: 'lead-btn' + (sel.has(m) ? ' on' : ''), disabled }, m ? leadLabel(m) : 'Đúng giờ');
+      b.addEventListener('click', () => {
+        if (sel.has(m)) { if (sel.size > 1) sel.delete(m); } else sel.add(m);
+        draw();
+      });
+      return b;
+    }));
+    numIn.disabled = disabled; unitSel.disabled = disabled; addBtn.disabled = disabled;
+  };
+  const addBtn = h('button', { type: 'button', class: 'btn small ghost', onclick: () => {
+    const v = Math.floor(+numIn.value || 0) * +unitSel.value;
+    if (v < 1 || v > MAX_LEAD) { toast('Nhắc trước từ 1 phút đến 30 ngày'); return; }
+    sel.add(v);
+    draw();
+  } }, icon('plus', 14), 'Thêm');
+  custom.append('Tùy chỉnh: trước', numIn, unitSel, addBtn);
+  draw();
+  return {
+    el: h('div', null, el, custom),
+    read: () => noteLeads({ leads: [...sel] }),
+    setDisabled: (v: boolean) => { if (v !== disabled) { disabled = v; draw(); } },
+  };
+}
+
 // ================= Cài đặt =================
 
 function renderSettingsView() {
@@ -1126,6 +1172,7 @@ function renderSettingsView() {
           h('option', { value: 'dark', selected: s.theme === 'dark' }, 'Tối'))),
       desktop ? h('label', { class: 'check' }, autoStart, 'Chạy cùng Windows (ẩn dưới khay hệ thống để nhắc)') : null,
     ),
+    renderWidgetCard(),
     h('section', { class: 'card' },
       h('h3', null, 'Danh sách ngày lễ'),
       h('p', { class: 'muted' }, 'Bỏ chọn để tắt nhắc riêng ngày lễ đó. ',
@@ -1162,6 +1209,29 @@ function renderSettingsView() {
 
 function backupJson(): string {
   return JSON.stringify({ ...data, fired: [], sync: undefined }, null, 1);
+}
+
+// ================= Widget =================
+
+function renderWidgetCard(): HTMLElement | null {
+  const intro = 'Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới.';
+  if (platformName === 'android') {
+    return h('section', { class: 'card' }, h('h3', null, 'Widget màn hình chính'),
+      h('p', { class: 'muted' }, intro),
+      h('p', null, 'Cách thêm: giữ ngón tay trên chỗ trống của màn hình chính → ', h('b', null, 'Tiện ích (Widget)'),
+        ' → tìm ', h('b', null, 'Lịch Việt'), ' → kéo ra màn hình. Có cỡ nhỏ (chỉ ngày) và cỡ lớn (kèm việc sắp tới).'));
+  }
+  if (!desktop?.widgetGet) return null;
+  const on = h('input', { type: 'checkbox' });
+  const top = h('input', { type: 'checkbox' });
+  const load = () => desktop!.widgetGet!().then((p) => { on.checked = p.enabled; top.checked = p.onTop; top.disabled = !p.enabled; });
+  on.addEventListener('change', async () => { await desktop!.widgetSet!({ enabled: on.checked }); load(); });
+  top.addEventListener('change', async () => { await desktop!.widgetSet!({ onTop: top.checked }); load(); });
+  load();
+  return h('section', { class: 'card' }, h('h3', null, 'Widget màn hình nền'),
+    h('p', { class: 'muted' }, intro + ' Kéo phần đầu widget để đổi vị trí; bấm vào widget để mở app.'),
+    h('label', { class: 'check' }, on, 'Hiện widget trên màn hình nền'),
+    h('label', { class: 'check' }, top, 'Luôn nằm trên các cửa sổ khác'));
 }
 
 // ================= Tài khoản & đồng bộ =================
@@ -1459,6 +1529,7 @@ async function boot() {
   scheduler.start();
   // Windows: mỗi lần cửa sổ hiện lại từ khay hệ thống -> về trang chủ.
   desktop?.onShown(() => goHome());
+  desktop?.onWidgetPrefs?.(() => { if (view === 'settings') render(); });
   if (isNative) {
     // Điện thoại: quay lại app sau hơn 10 phút -> về trang chủ.
     let hiddenAt = 0;

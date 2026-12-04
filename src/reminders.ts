@@ -1,7 +1,7 @@
 import { solarToLunar, jdFromDate, jdToDate, type LunarDate } from './lunar.ts';
 import { HOLIDAYS, holidaysOn, type Holiday } from './holidays.ts';
 import {
-  parseIso, isoDate, PRIORITY_LABEL, eventTimes, noteTimes, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note,
+  parseIso, isoDate, pad, PRIORITY_LABEL, eventTimes, noteTimes, noteLeads, leadLabel, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note,
 } from './model.ts';
 
 export interface DayInfo {
@@ -180,6 +180,25 @@ function lunarText(l: LunarDate): string {
   return `${l.day}/${l.month}${l.leap ? ' nhuận' : ''} âm lịch`;
 }
 
+/** Các lần nhắc của ghi chú cho một ngày: mỗi giờ × mỗi mốc nhắc trước. Mốc "đúng giờ" giữ khóa cũ. */
+function noteReminders(n: Note, t: { day: number; month: number; year: number }, iso: string, suffix: string): Reminder[] {
+  const prio = n.priority ? ' (' + PRIORITY_LABEL[n.priority].toLowerCase() + ')' : '';
+  const text = n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text;
+  const out: Reminder[] = [];
+  for (const tm of noteTimes(n)) {
+    const at = atTime(t.day, t.month, t.year, tm);
+    for (const lead of noteLeads(n)) {
+      out.push({
+        key: `n:${n.id}:${iso}:${tm}${lead ? '-' + lead : ''}`,
+        at: at - lead * 60000,
+        title: lead ? `Còn ${leadLabel(lead)}: Nhắc việc${prio}${suffix}` : `Nhắc việc${prio}${suffix}`,
+        body: lead ? `Lúc ${tm} ${pad(t.day)}/${pad(t.month)} · ${text}` : text,
+      });
+    }
+  }
+  return out;
+}
+
 /**
  * Các lần nhắc có thời điểm trong khoảng [from, to] (ms).
  * Duyệt các ngày đích từ `from` tới `to` + số ngày nhắc trước lớn nhất.
@@ -191,6 +210,7 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
     1,
     ...data.events.flatMap((e) => e.remindDays),
     ...(s.holidayRemind ? s.holidayRemindDays : [0]),
+    ...data.notes.map((n) => Math.ceil(Math.max(...noteLeads(n)) / 1440)),
   );
   const start = new Date(from);
   const startJd = jdFromDate(start.getDate(), start.getMonth() + 1, start.getFullYear());
@@ -239,12 +259,7 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
 
     for (const n of data.notes) {
       if (!n.remind || n.done || !isRepeating(n) || !noteOccursOn(n, d)) continue;
-      for (const tm of noteTimes(n)) push({
-        key: `n:${n.id}:${iso}:${tm}`,
-        at: atTime(t.day, t.month, t.year, tm),
-        title: `Nhắc việc${n.priority ? ' (' + PRIORITY_LABEL[n.priority].toLowerCase() + ')' : ''} · ${noteRepeatLabel(n)}`,
-        body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
-      });
+      noteReminders(n, t, iso, ` · ${noteRepeatLabel(n)}`).forEach(push);
     }
 
     if (s.remindRam) {
@@ -266,13 +281,7 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
 
   for (const n of data.notes) {
     if (!n.remind || n.done || !n.date || isRepeating(n)) continue;
-    const p = parseIso(n.date);
-    for (const tm of noteTimes(n)) push({
-      key: `n:${n.id}:${n.date}:${tm}`,
-      at: atTime(p.day, p.month, p.year, tm),
-      title: `Nhắc việc${n.priority ? ' (' + PRIORITY_LABEL[n.priority].toLowerCase() + ')' : ''}`,
-      body: n.text.length > 180 ? n.text.slice(0, 180) + '…' : n.text,
-    });
+    noteReminders(n, parseIso(n.date), n.date, '').forEach(push);
   }
 
   out.sort((a, b) => a.at - b.at);

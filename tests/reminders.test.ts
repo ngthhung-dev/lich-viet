@@ -84,3 +84,26 @@ test('Tính lần nhắc', () => {
   assert.equal(new Date(at).getDate(), 25);
   assert.equal(new Date(at).getHours(), 8);
 });
+
+test('Ghi chú nhắc trước nhiều mốc (phút, giờ, ngày)', () => {
+  const data = emptyData();
+  data.settings.holidayRemind = false; data.settings.remindRam = false;
+  data.notes = [{ ...note('2026-12-10'), leads: [0, 15, 1440] }];
+  const from = new Date(2026, 11, 8).getTime(), to = new Date(2026, 11, 11).getTime();
+  const rs = remindersBetween(data, from, to);
+  assert.deepEqual(rs.map((r) => [new Date(r.at).getDate(), new Date(r.at).getHours(), new Date(r.at).getMinutes()]),
+    [[9, 9, 0], [10, 8, 45], [10, 9, 0]]);
+  assert.equal(rs[2].key, 'n:n1:2026-12-10:09:00', 'mốc đúng giờ giữ khóa cũ');
+  assert.match(rs[0].title, /^Còn 1 ngày: Nhắc việc/);
+  assert.match(rs[1].title, /^Còn 15 phút/);
+});
+
+test('Ghi chú lặp nhắc trước 2 ngày: lần nhắc rơi trước khoảng ngày đích', () => {
+  const data = emptyData();
+  data.settings.holidayRemind = false; data.settings.remindRam = false;
+  data.notes = [{ ...note('2026-12-01', { kind: 'everyN', interval: 7 }), leads: [2880] }];
+  const from = new Date(2026, 11, 5).getTime(), to = new Date(2026, 11, 7).getTime();
+  const rs = remindersBetween(data, from, to);
+  assert.equal(rs.length, 1);
+  assert.equal(new Date(rs[0].at).getDate(), 6, 'lần 8/12 được nhắc từ 6/12');
+});

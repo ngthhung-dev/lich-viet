@@ -5,6 +5,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
 import { remindersBetween, type Reminder } from './reminders.ts';
 import { normalize, type AppData } from './model.ts';
+import { updateAndroidWidget } from './android-widget.ts';
 
 interface DesktopBridge {
   load(): Promise<string | null>;
@@ -19,6 +20,18 @@ interface DesktopBridge {
   latestRelease(): Promise<ReleaseInfo>;
   installUpdate(url: string): Promise<void>;
   onUpdateProgress(cb: (p: number) => void): () => void;
+  // Widget màn hình nền (có từ 1.0.12; bản cũ không có nên để tùy chọn).
+  widgetGet?(): Promise<WidgetPrefs>;
+  widgetSet?(p: Partial<WidgetPrefs>): Promise<WidgetPrefs>;
+  widgetResize?(height: number): void;
+  widgetOpenApp?(): void;
+  onDataChanged?(cb: () => void): void;
+  onWidgetPrefs?(cb: () => void): void;
+}
+
+export interface WidgetPrefs {
+  enabled: boolean;
+  onTop: boolean;
 }
 
 export interface ReleaseInfo {
@@ -145,6 +158,7 @@ export class Scheduler {
 
   private async syncNative() {
     const data = this.getData();
+    updateAndroidWidget(data);
     const now = Date.now();
     const list = remindersBetween(data, now + 5000, now + 45 * 86400000).slice(0, 60);
     const sig = JSON.stringify(list.map((r) => [r.key, r.at, r.title, r.body]));

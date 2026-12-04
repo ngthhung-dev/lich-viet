@@ -7,6 +7,10 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2020' },
+  build: {
+    outDir: 'dist', emptyOutDir: true, target: 'es2020',
+    // widget.html: khung widget trên màn hình nền (bản Windows).
+    rollupOptions: { input: { main: 'index.html', widget: 'widget.html' } },
+  },
   server: { port: 5178, strictPort: true },
 });

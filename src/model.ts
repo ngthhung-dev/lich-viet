@@ -57,6 +57,8 @@ export interface Note {
   time?: string;
   /** Các giờ nhắc trong ngày (nếu nhắc nhiều lần). */
   times?: string[];
+  /** Nhắc trước bao nhiêu phút so với mỗi giờ nhắc, ví dụ [0, 15, 1440]; trống = đúng giờ. */
+  leads?: number[];
   remind: boolean;
   done: boolean;
   pinned?: boolean;
@@ -171,6 +173,22 @@ export function eventTimes(e: PersonalEvent): string[] {
 
 export function noteTimes(n: Note): string[] {
   return cleanTimes(n.times?.length ? n.times : [n.time]);
+}
+
+/** Nhắc trước tối đa 30 ngày. */
+export const MAX_LEAD = 30 * 1440;
+
+/** Các mốc nhắc trước (phút) của ghi chú: bỏ trùng/sai, tăng dần; trống = [0] (đúng giờ). */
+export function noteLeads(n: Pick<Note, 'leads'>): number[] {
+  const out = [...new Set((n.leads ?? []).filter((x) => Number.isInteger(x) && x >= 0 && x <= MAX_LEAD))].sort((a, b) => a - b);
+  return out.length ? out : [0];
+}
+
+/** "15 phút", "1 giờ 30 phút", "2 ngày", "Đúng giờ". */
+export function leadLabel(min: number): string {
+  if (!min) return 'Đúng giờ';
+  const d = Math.floor(min / 1440), hh = Math.floor((min % 1440) / 60), mm = min % 60;
+  return [d ? `${d} ngày` : '', hh ? `${hh} giờ` : '', mm ? `${mm} phút` : ''].filter(Boolean).join(' ');
 }
 
 export function holidayTimes(s: Settings): string[] {

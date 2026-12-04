@@ -186,6 +186,14 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 /* Nhiều giờ nhắc */
 .time-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .time-list.disabled { opacity: .5; }
+.lead-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.lead-list.disabled, .lead-list.disabled + .lead-custom { opacity: .5; }
+.lead-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.lead-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lead-btn:disabled { cursor: default; }
+.lead-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.lead-custom .lead-num { width: 64px; }
+.lead-custom .lead-unit { width: auto; }
 .time-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 /* Bảng chọn ngày/giờ trên điện thoại: căn giữa màn hình, nền mờ */
 .pop-backdrop { position: fixed; inset: 0; z-index: 99; background: rgba(15, 23, 42, .45); opacity: 0; transition: opacity .15s; }

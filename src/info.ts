@@ -84,6 +84,7 @@ export function renderHelp(onClose?: () => void) {
         ['Gõ vào ô ', b('Thêm nhanh'), ' rồi nhấn Enter để ghi một việc.'],
         ['Bấm ', b('Ghi chú mới'), ' (hoặc ', b('+ Ghi chú'), ' ở một ngày trên lịch) để ghi đầy đủ: nội dung, ngày, giờ, ', b('Nhắc tôi'), ', ', b('Ghim lên đầu'), '.'],
         ['Bấm ô vuông bên trái để đánh dấu đã xong. Bấm vào nội dung để sửa hoặc xóa.'],
+        [b('Nhắc trước'), ': chọn một hoặc nhiều mốc (Đúng giờ, 5 phút, 15 phút, 30 phút, 1 giờ, 1 ngày), hoặc tự nhập số ', b('phút / giờ / ngày'), ' rồi bấm Thêm. Ví dụ họp 14:00, chọn 1 ngày và 15 phút: app nhắc 14:00 hôm trước và 13:45 hôm đó.'],
         ['Chọn ', b('Mức độ quan trọng'), ': Bình thường, Quan trọng (viền vàng) hoặc Rất quan trọng (viền đỏ).'],
         ['Giữ và kéo biểu tượng ', b('⋮⋮'), ' ở đầu mỗi dòng để sắp xếp lại thứ tự danh sách.'],
         ['Lọc ', b('Chưa xong / Quan trọng / Đã xong / Tất cả'), ' và tìm theo nội dung. Việc quá hạn hiện màu đỏ.'],
@@ -118,6 +119,12 @@ export function renderHelp(onClose?: () => void) {
         : null,
       isIos || platformName === 'web'
         ? ul(['iPhone: bấm ', b('Cho phép'), ' thông báo khi app hỏi. Có thể bật lại trong Cài đặt → Thông báo → Lịch Việt.'])
+        : null,
+      isWin || platformName === 'web'
+        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới; kéo phần đầu để đổi vị trí, bấm vào để mở app.')
+        : null,
+      isAndroid || platformName === 'web'
+        ? p(b('Widget Android'), ': giữ ngón tay trên chỗ trống màn hình chính → Tiện ích (Widget) → Lịch Việt → kéo ra. Có cỡ nhỏ (ngày dương/âm) và cỡ lớn (kèm ngày nhớ, ghi chú sắp tới).')
         : null,
       !isWin
         ? p('Trên điện thoại, app đăng ký trước các lần nhắc trong ', b('45 ngày tới'), ' nên vẫn báo khi đã tắt app. Hãy mở app ít nhất mỗi tháng một lần để lịch nhắc được gia hạn.')
