@@ -1,0 +1,104 @@
+// Gắn cửa sổ widget xuống lớp màn hình nền (nằm dưới icon, không bị ẩn khi bấm Show desktop / Win+D).
+// Dùng Win32 qua koffi. Hỗ trợ cấu trúc desktop cũ (WorkerW riêng) và Windows 11 24H2+ (lớp icon nằm trong Progman).
+let api = null;
+
+function load() {
+  if (api !== null) return api;
+  api = false;
+  if (process.platform !== 'win32') return api;
+  try {
+    const koffi = require('koffi');
+    const u = koffi.load('user32.dll');
+    koffi.struct('RECT', { left: 'long', top: 'long', right: 'long', bottom: 'long' });
+    const EnumProc = koffi.proto('bool __stdcall EnumWindowsProc(intptr hwnd, intptr lParam)');
+    api = {
+      koffi,
+      EnumProc,
+      FindWindowW: u.func('intptr __stdcall FindWindowW(str16 cls, str16 name)'),
+      FindWindowExW: u.func('intptr __stdcall FindWindowExW(intptr parent, intptr after, str16 cls, str16 name)'),
+      SendMessageTimeoutW: u.func('intptr __stdcall SendMessageTimeoutW(intptr hwnd, uint msg, uintptr w, intptr l, uint flags, uint timeout, _Out_ uintptr *res)'),
+      EnumWindows: u.func('bool __stdcall EnumWindows(EnumWindowsProc *cb, intptr lParam)'),
+      SetParent: u.func('intptr __stdcall SetParent(intptr child, intptr parent)'),
+      GetParent: u.func('intptr __stdcall GetParent(intptr hwnd)'),
+      SetWindowPos: u.func('bool __stdcall SetWindowPos(intptr hwnd, intptr after, int x, int y, int cx, int cy, uint flags)'),
+      GetWindowRect: u.func('bool __stdcall GetWindowRect(intptr hwnd, _Out_ RECT *rect)'),
+    };
+  } catch (err) {
+    console.error('Không nạp được koffi', err);
+    api = false;
+  }
+  return api;
+}
+
+function hwndOf(win) {
+  const b = win.getNativeWindowHandle();
+  return b.length >= 8 ? Number(b.readBigUInt64LE(0)) : b.readUInt32LE(0);
+}
+
+const SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
+
+/** Tìm cửa sổ cha để gắn: { parent, after } (after: lớp icon, widget nằm ngay dưới nó; 0 nếu không cần). */
+function findDesktopHost(a) {
+  const progman = a.FindWindowW('Progman', null);
+  if (!progman) return null;
+  // Yêu cầu Explorer tạo lớp WorkerW nằm sau icon.
+  const out = [0];
+  a.SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, 0, 1000, out);
+  a.SendMessageTimeoutW(progman, 0x052C, 0, 0, 0, 1000, out);
+  // Windows 11 24H2+: SHELLDLL_DefView (lớp icon) là con trực tiếp của Progman.
+  const defView = a.FindWindowExW(progman, 0, 'SHELLDLL_DefView', null);
+  if (defView) return { parent: progman, after: defView };
+  // Cấu trúc cũ: WorkerW chứa SHELLDLL_DefView; lớp WorkerW kế tiếp là nền nằm dưới icon.
+  let workerw = 0;
+  const cb = a.koffi.register((hwnd) => {
+    if (a.FindWindowExW(hwnd, 0, 'SHELLDLL_DefView', null)) workerw = a.FindWindowExW(0, hwnd, 'WorkerW', null);
+    return true;
+  }, a.koffi.pointer(a.EnumProc));
+  try { a.EnumWindows(cb, 0); } finally { a.koffi.unregister(cb); }
+  return workerw ? { parent: workerw, after: 0 } : null;
+}
+
+/** Gắn widget vào lớp nền tại vị trí màn hình (x, y) tính theo DIP của Electron. Trả về true nếu thành công. */
+function embed(win, x, y, w, h) {
+  const a = load();
+  if (!a) return false;
+  const host = findDesktopHost(a);
+  if (!host) return false;
+  const hwnd = hwndOf(win);
+  const { screen } = require('electron');
+  // Win32 dùng điểm ảnh thật; màn hình phóng to (125%, 150%…) phải đổi từ DIP sang pixel.
+  const px = screen.dipToScreenRect(win, { x: Math.round(x), y: Math.round(y), width: w, height: h });
+  a.SetParent(hwnd, host.parent);
+  const r = {};
+  a.GetWindowRect(host.parent, r);
+  // Sau khi làm cửa sổ con, tọa độ tính theo góc trên trái của cửa sổ cha.
+  a.SetWindowPos(hwnd, host.after, px.x - (r.left || 0), px.y - (r.top || 0), px.width, px.height,
+    SWP_NOACTIVATE | SWP_SHOWWINDOW | (host.after ? 0 : SWP_NOZORDER));
+  return true;
+}
+
+/** Tách widget khỏi lớp nền, trở lại cửa sổ thường tại vị trí màn hình (x, y). */
+function unembed(win, x, y) {
+  const a = load();
+  if (!a) return;
+  const hwnd = hwndOf(win);
+  if (a.GetParent(hwnd)) a.SetParent(hwnd, 0);
+  win.setPosition(Math.round(x), Math.round(y));
+}
+
+/** Đổi kích thước: khi đang gắn thì dùng Win32 (giữ nguyên vị trí trong cửa sổ cha). */
+function resize(win, width, height) {
+  const a = load();
+  if (!a || !a.GetParent(hwndOf(win))) { win.setSize(width, height); return; }
+  const { screen } = require('electron');
+  const [x, y] = win.getPosition();
+  const px = screen.dipToScreenRect(win, { x, y, width, height });
+  a.SetWindowPos(hwndOf(win), 0, 0, 0, px.width, px.height, 0x0002 /* NOMOVE */ | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+function isEmbedded(win) {
+  const a = load();
+  return !!a && !!a.GetParent(hwndOf(win));
+}
+
+module.exports = { embed, unembed, resize, isEmbedded, available: () => !!load() };

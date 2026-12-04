@@ -13,7 +13,7 @@ import {
   uid, pad, isoDate, parseIso, DATA_VERSION, cleanTimes, eventTimes, noteTimes, noteLeads, leadLabel, MAX_LEAD, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
   type NoteRepeat, type NoteRepeatKind, type Priority, PRIORITY_LABEL,
 } from './model.ts';
-import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission } from './platform.ts';
+import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission, type WidgetPrefs } from './platform.ts';
 import { App } from '@capacitor/app';
 import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
 import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
@@ -1222,16 +1222,42 @@ function renderWidgetCard(): HTMLElement | null {
         ' → tìm ', h('b', null, 'Lịch Việt'), ' → kéo ra màn hình. Có cỡ nhỏ (chỉ ngày) và cỡ lớn (kèm việc sắp tới).'));
   }
   if (!desktop?.widgetGet) return null;
-  const on = h('input', { type: 'checkbox' });
-  const top = h('input', { type: 'checkbox' });
-  const load = () => desktop!.widgetGet!().then((p) => { on.checked = p.enabled; top.checked = p.onTop; top.disabled = !p.enabled; });
-  on.addEventListener('change', async () => { await desktop!.widgetSet!({ enabled: on.checked }); load(); });
-  top.addEventListener('change', async () => { await desktop!.widgetSet!({ onTop: top.checked }); load(); });
-  load();
-  return h('section', { class: 'card' }, h('h3', null, 'Widget màn hình nền'),
-    h('p', { class: 'muted' }, intro + ' Kéo phần đầu widget để đổi vị trí; bấm vào widget để mở app.'),
-    h('label', { class: 'check' }, on, 'Hiện widget trên màn hình nền'),
-    h('label', { class: 'check' }, top, 'Luôn nằm trên các cửa sổ khác'));
+  const card = h('section', { class: 'card', id: 'widget-card' }, h('h3', null, 'Widget màn hình nền'),
+    h('p', { class: 'muted' }, intro));
+  const body = h('div', { class: 'widget-opts' });
+  card.append(body);
+  desktop.widgetGet().then((p) => drawWidgetOpts(body, p));
+  return card;
+}
+
+function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
+  const set = async (c: Parameters<NonNullable<typeof desktop>['widgetSet'] & {}>[0]) => drawWidgetOpts(body, await desktop!.widgetSet!(c));
+  const on = h('input', { type: 'checkbox', checked: p.enabled, onchange: () => set({ enabled: on.checked }) });
+  const mode = (m: 'desktop' | 'float', label: string, note: string) =>
+    h('label', { class: 'check radio' },
+      h('input', { type: 'radio', name: 'wmode', checked: p.mode === m, disabled: !p.enabled || (m === 'desktop' && !p.embedSupported), onchange: () => set({ mode: m }) }),
+      h('span', null, label, h('small', { class: 'muted block' }, note)));
+  const top = h('input', { type: 'checkbox', checked: p.onTop, disabled: !p.enabled || p.mode !== 'float', onchange: () => set({ onTop: top.checked }) });
+  const pct = Math.round(p.opacity * 100);
+  const val = h('b', null, `${pct}%`);
+  const slider = h('input', { type: 'range', min: 30, max: 100, step: 5, value: pct, disabled: !p.enabled, class: 'w-slider' });
+  let t: number | undefined;
+  slider.addEventListener('input', () => {
+    val.textContent = `${slider.value}%`;
+    window.clearTimeout(t);
+    t = window.setTimeout(() => desktop!.widgetSet!({ opacity: +slider.value / 100 }), 120);
+  });
+  body.replaceChildren(
+    h('label', { class: 'check' }, on, 'Hiện widget'),
+    mode('desktop', 'Gắn vào màn hình nền', 'Nằm dưới các icon, không bị ẩn khi bấm Show desktop (Win+D). Muốn dời chỗ thì bấm "Đổi vị trí".'),
+    mode('float', 'Cửa sổ nổi', 'Kéo phần đầu để dời chỗ, bấm vào để mở app; bị ẩn khi bấm Show desktop.'),
+    h('label', { class: 'check sub' }, top, 'Luôn nằm trên các cửa sổ khác'),
+    h('label', { class: 'inline' }, 'Độ đậm nền', slider, val),
+    h('div', { class: 'day-actions' },
+      h('button', { class: 'btn outline' + (p.moving ? ' on' : ''), disabled: !p.enabled, onclick: () => set({ moving: !p.moving }) },
+        p.moving ? 'Xong, gắn lại' : 'Đổi vị trí'),
+      p.moving ? h('span', { class: 'muted' }, 'Kéo phần đầu widget tới chỗ mới rồi bấm "Xong".') : null),
+  );
 }
 
 // ================= Tài khoản & đồng bộ =================
@@ -1529,7 +1555,10 @@ async function boot() {
   scheduler.start();
   // Windows: mỗi lần cửa sổ hiện lại từ khay hệ thống -> về trang chủ.
   desktop?.onShown(() => goHome());
-  desktop?.onWidgetPrefs?.(() => { if (view === 'settings') render(); });
+  desktop?.onWidgetPrefs?.(() => {
+    const body = document.querySelector('#widget-card .widget-opts') as HTMLElement | null;
+    if (body) desktop!.widgetGet!().then((p) => drawWidgetOpts(body, p));
+  });
   if (isNative) {
     // Điện thoại: quay lại app sau hơn 10 phút -> về trang chủ.
     let hiddenAt = 0;

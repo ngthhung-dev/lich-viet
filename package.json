@@ -68,5 +68,8 @@
       "unicode": true,
       "displayLanguageSelector": false
     }
+  },
+  "dependencies": {
+    "koffi": "^3.4.0"
   }
 }

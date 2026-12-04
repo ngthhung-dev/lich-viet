@@ -1,6 +1,7 @@
 /* Widget màn hình nền: nền trong suốt, thẻ bo góc, kéo được bằng phần đầu. */
 :root {
-  --w-bg: rgba(255, 255, 255, .92);
+  --w-alpha: 1;
+  --w-bg: rgba(255, 255, 255, var(--w-alpha));
   --w-text: #0f172a;
   --w-muted: #64748b;
   --w-line: rgba(15, 23, 42, .08);
@@ -12,7 +13,7 @@
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --w-bg: rgba(20, 27, 45, .92);
+  --w-bg: rgba(20, 27, 45, var(--w-alpha));
   --w-text: #e8edf7;
   --w-muted: #94a3b8;
   --w-line: rgba(255, 255, 255, .08);
@@ -81,3 +82,19 @@ body {
 .w-item.important .w-label { font-weight: 700; }
 .w-time { flex: none; font-size: 11.5px; color: var(--w-muted); font-variant-numeric: tabular-nums; }
 .w-empty { margin: 4px 14px 12px; color: var(--w-muted); font-size: 12px; }
+
+/* Gắn dưới icon: không bấm/kéo được nên bỏ con trỏ kéo và nút mở. */
+body.embedded .w-head { cursor: default; -webkit-app-region: no-drag; }
+body.embedded .w-open { display: none; }
+body.embedded .w-list { cursor: default; }
+/* Thanh đổi vị trí */
+.w-move {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 6px; padding: 6px 8px 6px 12px; border-radius: 12px;
+  background: #f59e0b; color: #1f1300; font-weight: 600; font-size: 12px;
+  -webkit-app-region: drag; cursor: move;
+}
+.w-move button {
+  -webkit-app-region: no-drag; border: 0; border-radius: 8px; padding: 4px 12px;
+  background: #1f1300; color: #fff; font: inherit; cursor: pointer;
+}

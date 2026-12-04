@@ -575,3 +575,11 @@ legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px;
   .overlay { place-items: end center; padding: 0; }
   .dialog { width: 100%; border-radius: 18px 18px 0 0; max-height: 92dvh; padding-bottom: var(--safe-bottom); }
 }
+
+/* Tùy chọn widget */
+.widget-opts { display: flex; flex-direction: column; gap: 8px; }
+.widget-opts .check.radio { align-items: flex-start; }
+.widget-opts .check.radio input { margin-top: 3px; }
+.widget-opts small.block { display: block; font-size: 12px; }
+.widget-opts .check.sub { margin-left: 26px; }
+.widget-opts .w-slider { flex: 1; max-width: 260px; accent-color: var(--accent); }
