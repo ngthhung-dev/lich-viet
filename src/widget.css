@@ -56,8 +56,11 @@ body {
 .w-my { font-size: 13px; font-weight: 600; }
 .w-lcc { font-size: 11.5px; opacity: .75; margin-top: 1px; }
 .w-lunarbox { display: flex; flex-direction: column; justify-content: center; text-align: right; flex: none; }
+/* Chia bề rộng ~56/44 cho dương/âm (trước đây phần âm chỉ ôm vừa chữ, trông chật). */
+.w-head.two:not(.day-top) .w-date { flex: 1.3 1 0; }
+.w-head.two:not(.day-top) .w-lunarbox { flex: 1 1 0; min-width: 0; }
 .w-head.two .w-lunarbox { padding-left: 14px; border-left: 1px dashed color-mix(in srgb, var(--w-head-text) 35%, transparent); }
-.w-lnum { font-size: 30px; font-weight: 700; line-height: 1; color: #fcd34d; font-variant-numeric: tabular-nums; }
+.w-lnum { font-size: 36px; font-weight: 700; line-height: 1; color: #fcd34d; font-variant-numeric: tabular-nums; }
 .w-lmonth { font-size: 13px; font-weight: 600; margin-top: 5px; }
 .w-lyear { font-size: 12px; opacity: .8; }
 .w-head .w-open { position: absolute; top: 8px; right: 8px; }
@@ -130,7 +133,7 @@ body:not(.embedded) .w-head.day-top:has(.w-open) .w-lunarbox { padding-top: 6px;
 .w-card > .w-part-list:first-child .w-sec, .w-card > .w-hol:first-child { padding-top: 10px; }
 body.compact .w-head { padding: 8px 12px; gap: 10px; }
 body.compact .w-day { font-size: 36px; margin: 1px 0; }
-body.compact .w-lnum { font-size: 24px; }
+body.compact .w-lnum { font-size: 28px; }
 body.compact .w-lmonth { margin-top: 3px; }
 body.compact .w-hol { padding: 5px 12px; }
 body.compact .w-sec { padding: 6px 12px 0; }
