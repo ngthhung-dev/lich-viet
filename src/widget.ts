@@ -130,17 +130,22 @@ function stopMarquee() {
 }
 
 /**
- * Bề rộng thật của chữ trong `el` (kể cả phần bị cắt "…"). Không dùng scrollWidth: có dòng bị cắt mà
- * Chromium vẫn báo scrollWidth = clientWidth (nhật ký 1.0.23: 155 = 155), chữ chạy không bật.
+ * Chữ trong `el` có bị cắt ("…") không. Đo phần lẻ pixel: scrollWidth/clientWidth làm tròn nên chữ lố
+ * một chút (155,22px trong ô 155px) vẫn bị cắt mà trông như vừa khít, chữ chạy không bật.
  */
+function isCut(el: HTMLElement): boolean {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const cs = getComputedStyle(el);
+  const box = el.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  return r.getBoundingClientRect().width > box + 0.01 || el.scrollWidth > el.clientWidth;
+}
+
+/** Bề rộng chữ (cho nhật ký chẩn đoán). */
 function textWidth(el: HTMLElement): number {
-  const probe = document.createElement('span');
-  probe.textContent = el.textContent;
-  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0';
-  el.appendChild(probe);
-  const w = probe.offsetWidth; // cùng đơn vị với clientWidth (không bị zoom cỡ chữ làm lệch)
-  probe.remove();
-  return Math.max(w, el.scrollWidth);
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  return Math.round(r.getBoundingClientRect().width * 100) / 100;
 }
 
 /** Rê chuột tới dòng `li` (null: rời khỏi danh sách). */
@@ -152,7 +157,7 @@ function hoverItem(li: HTMLElement | null) {
   if (!li) return;
   li.classList.add('hover');
   const label = li.querySelector<HTMLElement>('.w-label');
-  if (!label || textWidth(label) <= label.clientWidth + 1) return;
+  if (!label || !isCut(label)) return;
   const text = label.title;
   const gap = 36;
   const run = h('span', { class: 'w-mq' }, h('span', null, text), h('span', { style: `padding-left:${gap}px` }, text));
