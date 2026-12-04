@@ -1,4 +1,4 @@
-// Widget trên màn hình nền (bản Windows): hôm nay dương/âm, ngày lễ, ngày nhớ và ghi chú sắp tới.
+// Widget trên màn hình nền (bản Windows): hôm nay dương/âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới.
 import './widget.css';
 import { h, icon } from './dom.ts';
 import { loadData, desktop, type WidgetPrefs } from './platform.ts';
@@ -412,8 +412,8 @@ function customMenu(item: ItemFn): MenuSpec[] {
     { type: 'separator' },
     toggle('hol', 'Ngày lễ hôm nay'),
     { type: 'separator' },
+    toggle('title', 'Menu sắp tới'),
     toggle('list', 'Danh sách sắp tới'),
-    toggle('title', 'Dòng chữ "SẮP TỚI" trên danh sách'),
     { type: 'separator' },
     item('Kiểu gọn', 'checkOn', () => setLay({ compact: !lay.compact }), { type: 'checkbox', checked: lay.compact }),
     { label: 'Vị trí số ngày', icon: 'dayPos', submenu: ([['left', 'Bên trái'], ['right', 'Bên phải'], ['top', 'Ở trên']] as const).map(([v, l]) =>
