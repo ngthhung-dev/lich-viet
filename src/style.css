@@ -380,6 +380,7 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .dh-lnum { font-size: 32px; font-weight: 700; color: var(--gold); line-height: 1; }
 .dh-lmonth { font-weight: 600; margin-top: 6px; }
 .dh-lyear { color: var(--muted); font-size: 14px; }
+.dh-lcc { color: var(--muted); font-size: 13px; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; padding: 12px 18px; font-size: 13.5px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; }

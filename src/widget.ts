@@ -64,13 +64,16 @@ function render() {
     show('weekday') ? h('div', { class: 'w-wd' }, `${t.weekday} · Hôm nay`) : null,
     show('day') ? h('div', { class: 'w-day' }, String(t.day)) : null,
     show('month') ? h('div', { class: 'w-my' }, `Tháng ${t.month} năm ${t.year}`) : null,
-    show('canchi') ? h('div', { class: 'w-muted' }, t.canChi) : null,
   ]);
-  const lunar = show('lunar') ? [
-    h('div', { class: 'w-lnum' }, String(t.lunarDay)),
-    h('div', { class: 'w-lmonth' }, t.lunarMonthText),
-    h('div', { class: 'w-lyear' }, t.lunarYearText),
-  ] : [];
+  // Can chi của ngày tính theo âm lịch: nằm chung bên ngày âm.
+  const lunar = keep([
+    ...(show('lunar') ? [
+      h('div', { class: 'w-lnum' }, String(t.lunarDay)),
+      h('div', { class: 'w-lmonth' }, t.lunarMonthText),
+      h('div', { class: 'w-lyear' }, t.lunarYearText),
+    ] : []),
+    show('canchi') ? h('div', { class: 'w-lcc' }, t.canChi) : null,
+  ]);
   const parts: Record<WidgetPart, HTMLElement | null> = {
     head: !show('head') ? null : h('div', { class: `w-head day-${lay.dayPos}` + (solar.length && lunar.length ? ' two' : '') }, ...keep([
       solar.length ? h('div', { class: 'w-date' }, ...solar) : null,

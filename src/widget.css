@@ -54,7 +54,7 @@ body {
 .w-wd { font-size: 12.5px; font-weight: 600; opacity: .85; }
 .w-day { font-size: 46px; font-weight: 750; line-height: 1; margin: 3px 0; font-variant-numeric: tabular-nums; }
 .w-my { font-size: 13px; font-weight: 600; }
-.w-date .w-muted { font-size: 11.5px; opacity: .75; margin-top: 1px; }
+.w-lcc { font-size: 11.5px; opacity: .75; margin-top: 1px; }
 .w-lunarbox { display: flex; flex-direction: column; justify-content: center; text-align: right; flex: none; }
 .w-head.two .w-lunarbox { padding-left: 14px; border-left: 1px dashed color-mix(in srgb, var(--w-head-text) 35%, transparent); }
 .w-lnum { font-size: 30px; font-weight: 700; line-height: 1; color: #fcd34d; font-variant-numeric: tabular-nums; }
@@ -121,9 +121,10 @@ body:not(.embedded) .w-head.day-right:has(.w-open) .w-lunarbox { padding-top: 0;
 body:not(.embedded) .w-head.day-right:has(.w-open) .w-date { padding-top: 18px; }
 .w-head.day-top { flex-direction: column; gap: 6px; text-align: center; }
 .w-head.day-top .w-date { align-items: center; }
-.w-head.day-top .w-lunarbox { text-align: center; flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; }
+.w-head.day-top .w-lunarbox { text-align: center; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 8px; }
 .w-head.day-top.two .w-lunarbox { padding: 6px 0 0; border-left: 0; border-top: 1px dashed color-mix(in srgb, var(--w-head-text) 35%, transparent); }
 .w-head.day-top .w-lunarbox .w-lnum { font-size: 22px; }
+.w-head.day-top .w-lcc { flex-basis: 100%; }
 .w-head.day-top .w-lunarbox .w-lmonth { margin-top: 0; }
 body:not(.embedded) .w-head.day-top:has(.w-open) .w-lunarbox { padding-top: 6px; }
 .w-card > .w-part-list:first-child .w-sec, .w-card > .w-hol:first-child { padding-top: 10px; }

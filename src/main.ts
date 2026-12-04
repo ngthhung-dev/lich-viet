@@ -378,6 +378,7 @@ function renderDayDetail() {
         h('div', { class: 'dh-lnum' }, l.day),
         h('div', { class: 'dh-lmonth' }, `Tháng ${lunarMonthName(l.month, l.leap)}`),
         h('div', { class: 'dh-lyear' }, `Năm ${yearCanChi(l.year)}`),
+        h('div', { class: 'dh-lcc' }, `Ngày ${dayCanChi(d.day, d.month, d.year)}`),
       ),
     ),
     h('dl', { class: 'facts' },
