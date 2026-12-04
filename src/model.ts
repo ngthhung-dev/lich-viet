@@ -101,6 +101,8 @@ export interface Settings {
   widgetMobile?: Partial<WidgetSize>;
   /** Bố trí các thành phần trên widget (dùng chung Windows và Android). */
   widgetLayout?: Partial<WidgetLayout>;
+  /** Các mục menu chuột phải của widget Windows đã bật/tắt (id -> hiện). */
+  widgetMenu?: Record<string, boolean>;
 }
 
 export interface AppData {

@@ -25,6 +25,22 @@ function load() {
       SetWindowPos: u.func('bool __stdcall SetWindowPos(intptr hwnd, intptr after, int x, int y, int cx, int cy, uint flags)'),
       GetWindowRect: u.func('bool __stdcall GetWindowRect(intptr hwnd, _Out_ RECT *rect)'),
     };
+    // Bắt chuột phải trên widget đang gắn nền (lớp icon của Explorer nằm trên nên widget không tự nhận chuột).
+    try {
+      const k32 = koffi.load('kernel32.dll');
+      koffi.struct('MSLLHOOK', { x: 'long', y: 'long', mouseData: 'uint', flags: 'uint', time: 'uint', extra: 'uintptr' });
+      koffi.struct('POINTL2', { x: 'long', y: 'long' });
+      api.MouseProc = koffi.proto('intptr __stdcall LowLevelMouseProc(int code, uintptr wParam, MSLLHOOK *info)');
+      api.SetWindowsHookExW = u.func('intptr __stdcall SetWindowsHookExW(int id, LowLevelMouseProc *proc, intptr mod, uint thread)');
+      api.UnhookWindowsHookEx = u.func('bool __stdcall UnhookWindowsHookEx(intptr hook)');
+      api.CallNextHookEx = u.func('intptr __stdcall CallNextHookEx(intptr hook, int code, uintptr wParam, MSLLHOOK *info)');
+      api.WindowFromPoint = u.func('intptr __stdcall WindowFromPoint(POINTL2 pt)');
+      api.GetClassNameW = u.func('int __stdcall GetClassNameW(intptr hwnd, _Out_ uint16 *buf, int n)');
+      api.GetAsyncKeyState = u.func('short __stdcall GetAsyncKeyState(int key)');
+      api.GetModuleHandleW = k32.func('intptr __stdcall GetModuleHandleW(str16 name)');
+    } catch (err) {
+      console.error('Không dựng được bắt chuột', err);
+    }
   } catch (err) {
     console.error('Không nạp được koffi', err);
     api = false;
@@ -115,4 +131,68 @@ function isEmbedded(win) {
   return !!a && hasParent(a, hwndOf(win));
 }
 
-module.exports = { embed, unembed, isEmbedded, available: () => !!load() };
+function className(a, hwnd) {
+  const b = new Uint16Array(64);
+  const n = a.GetClassNameW(hwnd, b, 64);
+  return String.fromCharCode(...b.slice(0, n));
+}
+
+let hook = null;
+
+/**
+ * Bắt chuột phải trong vùng thẻ của widget đang gắn nền (chỉ khi điểm bấm thuộc màn hình nền, không bị cửa sổ khác che).
+ * getCard(): khung thẻ theo pixel thật {left, top, right, bottom} hoặc null; onRight(x, y, shift): tọa độ pixel thật.
+ */
+function hookRightClick(win, getCard, onRight) {
+  const a = load();
+  if (!a || !a.SetWindowsHookExW || hook) return false;
+  let swallowing = false;
+  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205;
+  const onDesktop = (x, y) => {
+    let w = a.WindowFromPoint({ x, y });
+    // Lên tới cửa sổ cấp cao nhất: Progman (24H2+) hoặc WorkerW (cấu trúc cũ) là màn hình nền.
+    const root = w ? a.GetAncestor(w, 2 /* GA_ROOT */) : 0;
+    const cls = root ? className(a, root) : '';
+    return cls === 'Progman' || cls === 'WorkerW';
+  };
+  const proc = a.koffi.register((code, wParam, info) => {
+    try {
+      if (code >= 0 && (wParam === WM_RBUTTONDOWN || wParam === WM_RBUTTONUP) && !win.isDestroyed()) {
+        const p = a.koffi.decode(info, 'MSLLHOOK');
+        if (wParam === WM_RBUTTONDOWN) {
+          const c = isEmbedded(win) ? getCard() : null;
+          swallowing = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom && onDesktop(p.x, p.y);
+          if (swallowing) return 1;
+        } else if (swallowing) {
+          swallowing = false;
+          const shift = (a.GetAsyncKeyState(0x10) & 0x8000) !== 0;
+          setImmediate(() => onRight(p.x, p.y, shift));
+          return 1;
+        }
+      }
+    } catch (err) { console.error(err); }
+    return a.CallNextHookEx(0, code, wParam, info);
+  }, a.koffi.pointer(a.MouseProc));
+  const h = a.SetWindowsHookExW(14 /* WH_MOUSE_LL */, proc, a.GetModuleHandleW(null), 0);
+  if (!h) { a.koffi.unregister(proc); return false; }
+  hook = { h, proc };
+  return true;
+}
+
+function unhookRightClick() {
+  const a = load();
+  if (!a || !hook) return;
+  a.UnhookWindowsHookEx(hook.h);
+  a.koffi.unregister(hook.proc);
+  hook = null;
+}
+
+/** Khung cửa sổ theo pixel thật (Win32). */
+function windowRect(win) {
+  const a = load();
+  if (!a) return null;
+  const r = {};
+  return a.GetWindowRect(hwndOf(win), r) ? r : null;
+}
+
+module.exports = { embed, unembed, isEmbedded, hookRightClick, unhookRightClick, windowRect, available: () => !!load() };

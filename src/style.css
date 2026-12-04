@@ -631,3 +631,7 @@ legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px;
   background: repeating-conic-gradient(color-mix(in srgb, var(--muted) 18%, transparent) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
 .w-preview { border: 0; width: 332px; height: 300px; max-width: 100%; background: transparent; }
 .w-box-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 2px; }
+.w-menu-opts { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.w-menu-opts summary { cursor: pointer; font-weight: 600; }
+.w-menu-opts[open] summary { margin-bottom: 4px; }
+.w-menu-opts .check { margin: 4px 0; }

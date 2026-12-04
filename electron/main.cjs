@@ -1,5 +1,5 @@
 // Tiến trình chính của bản Windows: cửa sổ, khay hệ thống, lưu file dữ liệu, thông báo, chạy cùng Windows.
-const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, nativeImage, shell, screen } = require('electron');
+const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, nativeImage, shell, screen, clipboard } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -232,7 +232,9 @@ function createWidget() {
     const { x, y } = snapWidget(widget.getBounds());
     saveWidgetPrefs({ ...widgetPrefs(), x, y });
   });
+  hookWidgetRightClick(widget);
   widget.on('closed', () => {
+    embedder.unhookRightClick();
     widget = null;
     // Explorer khởi động lại thì lớp nền bị hủy kéo theo widget: tạo lại sau ít giây.
     if (!widgetClosingOnPurpose && !quitting && widgetPrefs().enabled) setTimeout(() => { if (!widget && widgetPrefs().enabled) createWidget(); }, 4000);
@@ -240,6 +242,24 @@ function createWidget() {
   });
   widget.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   widget.webContents.on('will-navigate', (e) => e.preventDefault());
+}
+
+/** Widget gắn nền nằm dưới lớp icon nên không tự nhận chuột: bắt chuột phải trên vùng thẻ rồi báo widget mở menu. */
+function hookWidgetRightClick(w) {
+  const dip = (x, y) => screen.screenToDipPoint({ x, y });
+  const ok = embedder.hookRightClick(w, () => {
+    const r = embedder.windowRect(w);
+    if (!r) return null;
+    const sf = screen.getDisplayNearestPoint(dip(r.left, r.top)).scaleFactor || 1;
+    const i = widgetInset;
+    return { left: r.left + i.l * sf, top: r.top + i.t * sf, right: r.right - i.r * sf, bottom: r.bottom - i.b * sf };
+  }, (x, y, shift) => {
+    const r = embedder.windowRect(w);
+    if (!r || w.isDestroyed()) return;
+    const p = dip(x, y), o = dip(r.left, r.top);
+    w.webContents.send('widget:context', { x: p.x - o.x, y: p.y - o.y, shift });
+  });
+  if (!app.isPackaged) console.log('widget right-click hook:', ok);
 }
 
 function setWidget(change) {
@@ -316,6 +336,59 @@ ipcMain.on('widget:resize', (e, height, width, inset) => {
   else sizeWidget(() => widget.setSize(wid, hgt));
 });
 ipcMain.on('widget:open-app', () => showWindow());
+
+// ---------- Menu chuột phải của widget ----------
+/** Dựng menu gốc từ mô tả của widget (giới hạn độ sâu / số mục, chỉ nhận các kiểu đã biết). */
+function menuFromSpec(spec, pick, depth = 0) {
+  if (!Array.isArray(spec) || depth > 2) return [];
+  return spec.slice(0, 60).map((it) => {
+    if (!it || typeof it !== 'object') return null;
+    if (it.type === 'separator') return { type: 'separator' };
+    const label = String(it.label ?? '').slice(0, 120);
+    if (Array.isArray(it.submenu)) return { label, enabled: it.enabled !== false, submenu: menuFromSpec(it.submenu, pick, depth + 1) };
+    const type = it.type === 'checkbox' || it.type === 'radio' ? it.type : 'normal';
+    const id = String(it.id ?? '');
+    return { label, type, checked: !!it.checked, enabled: it.enabled !== false, click: () => pick(id) };
+  }).filter(Boolean);
+}
+
+ipcMain.handle('widget:menu', (e, spec) => new Promise((resolve) => {
+  if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return resolve(null);
+  let done = false;
+  const pick = (id) => { if (!done) { done = true; resolve(id); } };
+  // Kiểm tra tự động (chỉ bản dev): ghi menu ra file và chọn mục có nhãn chứa chữ trong file chọn, không hiện menu.
+  const testFile = !app.isPackaged && process.env.LICH_TEST_MENU;
+  if (testFile) {
+    fs.writeFileSync(testFile + '.spec.json', JSON.stringify(spec, null, 1));
+    const want = fs.existsSync(testFile) ? fs.readFileSync(testFile, 'utf8').trim().split('>') : [];
+    let list = spec;
+    for (const part of want) {
+      const it = (list || []).find((x) => x && x.label && x.label.includes(part));
+      if (!it) return resolve(null);
+      if (it.submenu) list = it.submenu; else return resolve(it.id ?? null);
+    }
+    return resolve(null);
+  }
+  const menu = Menu.buildFromTemplate(menuFromSpec(spec, pick));
+  // Mục được bấm báo sau khi menu đóng: chờ một chút rồi mới coi là bỏ qua.
+  menu.popup({ window: widget, callback: () => setTimeout(() => pick(null), 300) });
+}));
+
+/** Việc widget nhờ cửa sổ chính làm (dữ liệu, đồng bộ nằm ở cửa sổ chính). Mở hộp thoại thì hiện cửa sổ trước. */
+const WIDGET_ACTIONS_SHOW = ['editNote', 'editEvent', 'newNote', 'newReminder', 'openNotes', 'openEvents', 'openWidgetSettings'];
+ipcMain.on('widget:action', (e, a) => {
+  if (!widget || widget.isDestroyed() || e.sender !== widget.webContents || !a || typeof a.type !== 'string') return;
+  if (!win || win.isDestroyed()) createWindow(false);
+  const send = () => { if (win && !win.isDestroyed()) win.webContents.send('widget:action', a); };
+  if (WIDGET_ACTIONS_SHOW.includes(a.type)) {
+    const wasVisible = win.isVisible();
+    showWindow();
+    // Cửa sổ vừa hiện thì app về trang chủ (đóng hộp thoại): gửi việc sau đó.
+    setTimeout(send, wasVisible ? 0 : 250);
+  } else send();
+});
+
+ipcMain.on('clipboard:write', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text.slice(0, 2000)); });
 
 function createTray() {
   const img = nativeImage.createFromPath(iconPath('tray.png'));
@@ -432,4 +505,5 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => embedder.unhookRightClick());
 app.on('window-all-closed', () => { /* chạy tiếp dưới khay */ });

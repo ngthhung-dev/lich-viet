@@ -4,7 +4,10 @@ import { h, icon } from './dom.ts';
 import { loadData, desktop, type WidgetPrefs } from './platform.ts';
 import { widgetToday, widgetItems, widgetWhen, type WidgetItem } from './widget-data.ts';
 import type { AppData } from './model.ts';
-import { applyWidgetColors, widgetSize, widgetLayout, type ThemeMode, type WidgetPart } from './theme.ts';
+import { applyWidgetColors, widgetSize, widgetLayout, SIZE_LIMITS, type ThemeMode, type WidgetPart, type WidgetLayout } from './theme.ts';
+import { menuShown, type MenuSpec, type WidgetAction } from './widget-menu.ts';
+import { isRepeating } from './reminders.ts';
+import { isoDate, parseIso, type Note } from './model.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -24,7 +27,7 @@ function applyTheme() {
 function itemRow(it: WidgetItem, show: (k: string) => boolean) {
   const ico = it.kind === 'event' ? icon('star', 13) : it.kind === 'holiday' ? icon('flag', 13) : icon(it.time ? 'bell' : 'note', 13);
   const extra = it.time ?? (it.lunar ? it.lunar + ' âm' : '');
-  return h('li', { class: `w-item ${it.kind}` + (it.important ? ' important' : '') + (it.offset === 0 ? ' today' : '') }, ...[
+  return h('li', { 'data-id': it.id, class: `w-item ${it.kind}` + (it.important ? ' important' : '') + (it.offset === 0 ? ' today' : '') }, ...[
     show('when') ? h('span', { class: 'w-when' }, widgetWhen(it)) : null,
     show('icon') ? h('span', { class: 'w-ico' }, ico) : null,
     h('span', { class: 'w-label', title: it.label }, it.label),
@@ -172,6 +175,143 @@ function startDrag(ev: PointerEvent, el: HTMLElement, d: Dir) {
   el.addEventListener('pointercancel', up);
 }
 
+// ---------- Menu chuột phải ----------
+
+/** Ghi chú chưa xong cho "Hoàn thành nhanh": việc có ngày (quá hạn, sắp tới) trước, rồi việc không ngày. */
+function openNotes(now: Date): Note[] {
+  const limit = new Date(now.getTime() + 30 * 864e5);
+  const until = isoDate(limit.getDate(), limit.getMonth() + 1, limit.getFullYear());
+  const prio = (n: Note) => -(n.priority ?? 0) - (n.pinned ? 0.5 : 0);
+  return data.notes
+    .filter((n) => !n.done && (!n.date || n.date <= until))
+    .sort((a, b) => (a.date ? 0 : 1) - (b.date ? 0 : 1) || (a.date ?? '').localeCompare(b.date ?? '')
+      || (a.time ?? '').localeCompare(b.time ?? '') || prio(a) - prio(b))
+    .slice(0, 15);
+}
+
+/** "Hôm nay", "Ngày mai", "Quá hạn 2/12", "T4 10/12" hoặc "" (không ngày). */
+function noteWhen(n: Note, now: Date): string {
+  if (!n.date) return '';
+  const p = parseIso(n.date);
+  const off = Math.round((new Date(p.year, p.month - 1, p.day).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5);
+  if (off < 0) return `Quá hạn ${p.day}/${p.month}`;
+  return widgetWhen({ offset: off, date: n.date, label: '', kind: 'note' }) + (n.remind && n.time ? ' ' + n.time : '');
+}
+
+const cut = (t: string, n = 42) => { const s = t.split('\n')[0].trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+/** Mở menu chuột phải; target: phần tử dưới con trỏ, all: giữ Shift (hiện mọi mục, kể cả mục đã ẩn). */
+async function openMenu(target: Element | null, all: boolean) {
+  if (preview || !desktop?.widgetMenu || !data) return;
+  const now = new Date();
+  const on = (id: string) => all || menuShown(data.settings.widgetMenu, id);
+  const rid = target?.closest<HTMLElement>('.w-item')?.dataset.id ?? '';
+  const note = rid.startsWith('n') ? data.notes.find((n) => n.id === rid.slice(1)) : undefined;
+  const event = rid.startsWith('e') ? data.events.find((e) => e.id === rid.slice(1)) : undefined;
+  const runs = new Map<string, () => void>();
+  const item = (label: string, run: () => void, extra: Partial<MenuSpec> = {}): MenuSpec => {
+    const id = 'm' + runs.size;
+    runs.set(id, run);
+    return { id, label, ...extra };
+  };
+  const act = (a: WidgetAction) => () => desktop!.widgetAction?.(a);
+  const sep: MenuSpec = { type: 'separator' };
+  const spec: MenuSpec[] = [];
+  const group = (items: (MenuSpec | null)[]) => {
+    const list = items.filter((x): x is MenuSpec => !!x);
+    if (!list.length) return;
+    if (spec.length && spec[spec.length - 1].type !== 'separator') spec.push(sep);
+    spec.push(...list);
+  };
+
+  // Mục đang trỏ chuột.
+  if (note) {
+    const rep = isRepeating(note);
+    const acts = [
+      on('done') ? item(rep ? '✓  Xong lần này' : '✓  Hoàn thành', act({ type: 'done', id: note.id })) : null,
+      on('postpone') && !rep ? item('Dời sang ngày mai', act({ type: 'postpone', id: note.id })) : null,
+      on('edit') ? item('Sửa…', act({ type: 'editNote', id: note.id })) : null,
+    ];
+    if (acts.some(Boolean)) group([{ label: cut(note.text), enabled: false }, ...acts]);
+  } else if (event && on('edit')) {
+    group([{ label: cut(event.title), enabled: false }, item('Sửa ngày nhớ…', act({ type: 'editEvent', id: event.id }))]);
+  }
+
+  if (on('quickDone')) {
+    const list = openNotes(now);
+    group([{
+      label: `Hoàn thành nhanh${list.length ? ` (${list.length})` : ''}`,
+      submenu: list.length
+        ? list.map((n) => {
+          const w = noteWhen(n, now);
+          return item(`${w ? w + '  ·  ' : ''}${cut(n.text, 38)}${isRepeating(n) ? '  (lần này)' : ''}`, act({ type: 'done', id: n.id }));
+        })
+        : [{ label: 'Không có việc nào chưa xong', enabled: false }],
+    }]);
+  }
+  group([
+    on('newNote') ? item('Thêm ghi chú…', act({ type: 'newNote' })) : null,
+    on('newReminder') ? item('Thêm nhắc nhở…', act({ type: 'newReminder' })) : null,
+  ]);
+  group([
+    on('openApp') ? item('Mở Lịch Việt', () => desktop!.widgetOpenApp?.()) : null,
+    on('openNotes') ? item('Mở danh sách ghi chú', act({ type: 'openNotes' })) : null,
+    on('openEvents') ? item('Mở danh sách ngày nhớ', act({ type: 'openEvents' })) : null,
+    on('copyDate') ? item('Sao chép ngày hôm nay', () => {
+      const t = widgetToday(now);
+      desktop!.copyText?.(`${t.weekday}, ${t.day}/${t.month}/${t.year} (Âm lịch: ${t.lunarText}, ${t.canChi})`);
+    }) : null,
+  ]);
+  group([
+    on('custom') ? { label: 'Tùy chỉnh widget', submenu: customMenu(item) } : null,
+    on('mode') && prefs ? { label: 'Kiểu widget', submenu: [
+      item('Gắn vào màn hình nền', () => desktop!.widgetSet?.({ mode: 'desktop' }), { type: 'radio', checked: prefs.mode === 'desktop', enabled: prefs.embedSupported }),
+      item('Cửa sổ nổi', () => desktop!.widgetSet?.({ mode: 'float' }), { type: 'radio', checked: prefs.mode === 'float' }),
+      sep,
+      item('Luôn nằm trên các cửa sổ khác', () => desktop!.widgetSet?.({ onTop: !prefs!.onTop }), { type: 'checkbox', checked: prefs.onTop, enabled: prefs.mode === 'float' }),
+    ] } : null,
+    on('move') && prefs ? item(prefs.moving ? 'Xong đổi vị trí' : 'Đổi vị trí, đổi cỡ', () => desktop!.widgetSet?.({ moving: !prefs!.moving })) : null,
+    on('settings') ? item('Cài đặt widget…', act({ type: 'openWidgetSettings' })) : null,
+    on('hide') ? item('Ẩn widget', () => desktop!.widgetSet?.({ enabled: false })) : null,
+  ]);
+  if (!spec.length) spec.push(item('Mở Lịch Việt', () => desktop!.widgetOpenApp?.()));
+
+  const picked = await desktop.widgetMenu(spec).catch(() => null);
+  if (picked) runs.get(picked)?.();
+}
+
+/** Menu con "Tùy chỉnh widget": ẩn/hiện phần, kiểu gọn, vị trí số ngày, cỡ chữ, số dòng, khung. */
+function customMenu(item: (label: string, run: () => void, extra?: Partial<MenuSpec>) => MenuSpec): MenuSpec[] {
+  const lay = widgetLayout(data.settings.widgetLayout);
+  const size = widgetSize(data.settings.widgetDesktop, 'desktop');
+  const setLay = (c: Partial<WidgetLayout>) => desktop!.widgetAction?.({ type: 'look', widgetLayout: { ...lay, ...c } });
+  const setSize = (c: Partial<typeof size>) => desktop!.widgetAction?.({ type: 'look', widgetDesktop: { ...data.settings.widgetDesktop, ...c } });
+  const toggle = (key: string, label: string) => item(label, () => setLay({
+    hide: lay.hide.includes(key) ? lay.hide.filter((k) => k !== key) : [...lay.hide, key],
+  }), { type: 'checkbox', checked: !lay.hide.includes(key) });
+  const [lo, hi] = SIZE_LIMITS.desktop.scale;
+  const scales = [0.8, 0.9, 1, 1.15, 1.3, 1.5].filter((v) => v >= lo && v <= hi);
+  const fixedH = !!prefs?.h;
+  return [
+    toggle('head', 'Ngày hôm nay'),
+    toggle('lunar', '   Ngày âm lịch'),
+    toggle('canchi', '   Can chi của ngày'),
+    toggle('open', '   Nút mở app'),
+    toggle('hol', 'Ngày lễ hôm nay'),
+    toggle('list', 'Danh sách sắp tới'),
+    toggle('title', '   Tiêu đề "Sắp tới"'),
+    { type: 'separator' },
+    item('Kiểu gọn', () => setLay({ compact: !lay.compact }), { type: 'checkbox', checked: lay.compact }),
+    { label: 'Vị trí số ngày', submenu: ([['left', 'Bên trái'], ['right', 'Bên phải'], ['top', 'Ở trên']] as const).map(([v, l]) =>
+      item(l, () => setLay({ dayPos: v }), { type: 'radio', checked: lay.dayPos === v })) },
+    { label: 'Cỡ chữ', submenu: scales.map((v) =>
+      item(`${Math.round(v * 100)}%`, () => setSize({ scale: v }), { type: 'radio', checked: Math.abs(size.scale - v) < 0.01 })) },
+    { label: 'Số dòng sắp tới', enabled: !fixedH, submenu: [0, 3, 5, 7, 10, 15].map((v) =>
+      item(v ? `${v} dòng` : 'Không hiện', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
+    ...(prefs?.w || prefs?.h ? [item('Khung tự vừa nội dung', () => desktop!.widgetSet?.({ w: null, h: null }))] : []),
+  ];
+}
+
 async function reload() {
   prefs = (await desktop?.widgetGet?.().catch(() => null)) ?? null;
   data = await loadData();
@@ -194,6 +334,9 @@ async function start() {
     return;
   }
   setupResize();
+  // Cửa sổ nổi: widget tự nhận chuột phải. Gắn nền: tiến trình chính bắt chuột phải và báo tọa độ.
+  document.addEventListener('contextmenu', (ev) => { ev.preventDefault(); openMenu(ev.target as Element, ev.shiftKey); });
+  desktop?.onWidgetContext?.((p) => openMenu(document.elementFromPoint(p.x, p.y), p.shift));
   await reload();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());

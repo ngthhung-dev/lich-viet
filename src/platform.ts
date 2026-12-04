@@ -6,6 +6,7 @@ import { App } from '@capacitor/app';
 import { remindersBetween, type Reminder } from './reminders.ts';
 import { normalize, type AppData } from './model.ts';
 import { updateAndroidWidget } from './android-widget.ts';
+import type { MenuSpec, WidgetAction } from './widget-menu.ts';
 
 interface DesktopBridge {
   load(): Promise<string | null>;
@@ -28,6 +29,12 @@ interface DesktopBridge {
   widgetOpenApp?(): void;
   onDataChanged?(cb: () => void): void;
   onWidgetPrefs?(cb: () => void): void;
+  // Menu chuột phải của widget (từ 1.0.14).
+  widgetMenu?(spec: MenuSpec[]): Promise<string | null>;
+  widgetAction?(a: WidgetAction): void;
+  onWidgetAction?(cb: (a: WidgetAction) => void): void;
+  onWidgetContext?(cb: (p: { x: number; y: number; shift: boolean }) => void): void;
+  copyText?(text: string): void;
 }
 
 export interface WidgetPrefs {

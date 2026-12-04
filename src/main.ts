@@ -21,10 +21,11 @@ import { quoteOfDay } from './content/quotes.ts';
 import { timeInput, closePop } from './timepicker.ts';
 import { dateInput, closeDatePop } from './datepicker.ts';
 import { CloudSync, viError, type SyncStatus } from './sync.ts';
-import { applyAppColors, widgetSize, SIZE_LIMITS, type ThemeMode } from './theme.ts';
+import { applyAppColors, widgetSize, widgetLayout, SIZE_LIMITS, type ThemeMode, type WidgetLayout, type WidgetSize } from './theme.ts';
 import { colorCard } from './color-editor.ts';
 import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
 import { updateAndroidWidget } from './android-widget.ts';
+import { WIDGET_MENU, menuShown, type WidgetAction } from './widget-menu.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
@@ -58,6 +59,57 @@ function sameDay(a: { day: number; month: number; year: number }, b: { day: numb
 
 function weekday(d: { day: number; month: number; year: number }): number {
   return new Date(d.year, d.month - 1, d.day).getDay();
+}
+
+// ================= Việc từ menu chuột phải của widget Windows =================
+
+function handleWidgetAction(a: WidgetAction) {
+  const now = new Date();
+  const iso = (d: Date) => isoDate(d.getDate(), d.getMonth() + 1, d.getFullYear());
+  const note = 'id' in a ? data.notes.find((n) => n.id === a.id) : undefined;
+  switch (a.type) {
+    case 'done':
+      if (note && !note.done) toggleNoteDone(note);
+      break;
+    case 'postpone':
+      if (note && !note.done && !isRepeating(note)) {
+        note.date = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+        note.updatedAt = Date.now();
+        changed();
+      }
+      break;
+    case 'editNote':
+      if (note) openNoteDialog(note);
+      break;
+    case 'editEvent': {
+      const e = data.events.find((x) => x.id === a.id);
+      if (e) openEventDialog(e);
+      break;
+    }
+    case 'newNote':
+      go('notes');
+      openNoteDialog();
+      break;
+    case 'newReminder': {
+      // Nhắc nhở: gắn hôm nay, giờ tròn kế tiếp (qua nửa đêm thì sang ngày mai 08:00).
+      const hNext = now.getHours() + 1;
+      if (hNext <= 23) openNoteDialog(undefined, iso(now), `${pad(hNext)}:00`);
+      else openNoteDialog(undefined, iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), '08:00');
+      break;
+    }
+    case 'openNotes': go('notes'); break;
+    case 'openEvents': go('events'); break;
+    case 'openWidgetSettings':
+      go('settings');
+      setTimeout(() => document.getElementById('widget-card')?.scrollIntoView({ block: 'start' }), 50);
+      break;
+    case 'look':
+      if (a.widgetLayout) data.settings.widgetLayout = widgetLayout(a.widgetLayout as Partial<WidgetLayout>);
+      if (a.widgetDesktop) data.settings.widgetDesktop = widgetSize(a.widgetDesktop as Partial<WidgetSize>, 'desktop');
+      lookChanged();
+      if (view === 'settings') render();
+      break;
+  }
 }
 
 function persist() {
@@ -881,9 +933,9 @@ function enableDragSort(box: HTMLElement) {
   });
 }
 
-function openNoteDialog(existing?: Note, date?: string) {
+function openNoteDialog(existing?: Note, date?: string, time?: string) {
   const t = Date.now();
-  const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
+  const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? time ?? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
   const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text, maxlength: 10000 });
   const dateIn = dateInput(n.date ?? '', { allowClear: true, placeholder: 'Không gắn ngày', mondayFirst: data.settings.weekStartsMonday });
   const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
@@ -1276,11 +1328,27 @@ function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
       : 'Bấm "Đổi vị trí", rồi kéo cạnh hoặc góc widget để đổi rộng / cao.'),
     widgetSizeEditor('desktop', !!p.h),
     h('p', { class: 'muted small-note' }, 'Màu nền, độ trong suốt và màu chữ của widget chỉnh ở thẻ Màu sắc → Widget.'),
+    widgetMenuEditor(),
     h('div', { class: 'day-actions' },
       h('button', { class: 'btn outline' + (p.moving ? ' on' : ''), disabled: !p.enabled, onclick: () => set({ moving: !p.moving }) },
         p.moving ? 'Xong, gắn lại' : 'Đổi vị trí'),
       p.moving ? h('span', { class: 'muted' }, 'Kéo phần đầu widget tới chỗ mới rồi bấm "Xong".') : null),
   );
+}
+
+/** Chọn các mục hiện trong menu chuột phải của widget (mục "ẩn" mặc định tắt). */
+function widgetMenuEditor() {
+  const box = h('details', { class: 'w-menu-opts' },
+    h('summary', null, 'Menu chuột phải trên widget'),
+    h('p', { class: 'muted small-note' }, 'Bấm chuột phải vào widget để hoàn thành, dời, sửa ghi chú / nhắc nhở hoặc thêm mới. Chọn các mục muốn hiện; giữ Shift khi bấm chuột phải để hiện tất cả.'),
+    ...WIDGET_MENU.map((m) => {
+      const c = h('input', { type: 'checkbox', checked: menuShown(data.settings.widgetMenu, m.id), onchange: () => {
+        data.settings.widgetMenu = { ...data.settings.widgetMenu, [m.id]: c.checked };
+        lookChanged();
+      } });
+      return h('label', { class: 'check' }, c, m.label);
+    }));
+  return box;
 }
 
 /** Nền tảng có widget: Windows (desktop), Android (mobile); bản web chỉ hiện khi chạy dev để thử. */
@@ -1607,6 +1675,7 @@ async function boot() {
   scheduler.start();
   // Windows: mỗi lần cửa sổ hiện lại từ khay hệ thống -> về trang chủ.
   desktop?.onShown(() => goHome());
+  desktop?.onWidgetAction?.((a) => handleWidgetAction(a));
   desktop?.onWidgetPrefs?.(() => {
     const body = document.querySelector('#widget-card .widget-opts') as HTMLElement | null;
     if (body) desktop!.widgetGet!().then((p) => drawWidgetOpts(body, p));

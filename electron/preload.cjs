@@ -24,4 +24,9 @@ contextBridge.exposeInMainWorld('lichApp', {
   widgetOpenApp: () => ipcRenderer.send('widget:open-app'),
   onDataChanged: (cb) => ipcRenderer.on('data:changed', () => cb()),
   onWidgetPrefs: (cb) => ipcRenderer.on('widget:prefs', () => cb()),
+  widgetMenu: (spec) => ipcRenderer.invoke('widget:menu', spec),
+  widgetAction: (a) => ipcRenderer.send('widget:action', a),
+  onWidgetAction: (cb) => ipcRenderer.on('widget:action', (_e, a) => cb(a)),
+  onWidgetContext: (cb) => ipcRenderer.on('widget:context', (_e, p) => cb(p)),
+  copyText: (text) => ipcRenderer.send('clipboard:write', text),
 });
