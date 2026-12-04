@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { toHex8, splitColor, cssColor, resolveColors, widgetSize, WIDGET_TOKENS } from '../src/theme.ts';
+import { androidWidgetPayload } from '../src/widget-data.ts';
+import { emptyData } from '../src/model.ts';
+import { pickSettings } from '../src/sync-engine.ts';
+
+test('màu kèm độ trong suốt', () => {
+  assert.equal(toHex8('#FF0000', 0.5), '#ff000080');
+  assert.deepEqual(splitColor('#00ff00'), { rgb: '#00ff00', alpha: 1 });
+  assert.equal(splitColor('#11223300').alpha, 0);
+  assert.equal(cssColor('#ff000080'), 'rgba(255, 0, 0, 0.502)');
+});
+
+test('màu tùy chỉnh ghi đè mặc định theo chế độ, bỏ qua giá trị hỏng', () => {
+  const sets = { dark: { bg: '#3b0764b3', text: 'đỏ' } };
+  const dark = resolveColors(WIDGET_TOKENS, sets, 'dark');
+  assert.equal(dark.bg, '#3b0764b3');
+  assert.equal(dark.text, WIDGET_TOKENS.find((t) => t.key === 'text')!.dark);
+  assert.equal(resolveColors(WIDGET_TOKENS, sets, 'light').bg, '#ffffffff');
+});
+
+test('kích thước widget bị giới hạn', () => {
+  assert.deepEqual(widgetSize({ scale: 9, rows: -3 }, 'mobile'), { scale: 1.5, rows: 0 });
+  assert.deepEqual(widgetSize(undefined, 'desktop'), { scale: 1, rows: 7 });
+});
+
+test('gói widget Android có màu và kích thước; màu được đồng bộ', () => {
+  const d = emptyData();
+  d.settings.widgetColors = { light: { head1: '#db2777ff' } };
+  d.settings.widgetMobile = { scale: 1.2, rows: 3 };
+  const p = JSON.parse(androidWidgetPayload(d));
+  assert.equal(p.style.light.head1, '#db2777ff');
+  assert.equal(p.style.scale, 1.2);
+  assert.equal(p.style.rows, 3);
+  d.settings.colors = {};
+  assert.deepEqual(pickSettings(d.settings).colors, {});
+});

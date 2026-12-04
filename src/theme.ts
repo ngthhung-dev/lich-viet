@@ -1,0 +1,138 @@
+// Màu tùy chỉnh cho giao diện app và widget (mỗi màu kèm độ trong suốt, riêng cho chế độ Sáng / Tối).
+export type ThemeMode = 'light' | 'dark';
+/** Khóa màu -> '#rrggbbaa'. Chỉ lưu những màu người dùng đã đổi. */
+export type ColorMap = Record<string, string>;
+export interface ColorSets { light?: ColorMap; dark?: ColorMap }
+
+export interface ColorToken {
+  key: string;
+  label: string;
+  group: string;
+  /** Biến CSS tương ứng (bỏ trống nếu ghép vào biến khác, ví dụ màu chuyển của thanh trên). */
+  css?: string;
+  light: string;
+  dark: string;
+}
+
+export const APP_TOKENS: ColorToken[] = [
+  { group: 'Nền và chữ', key: 'bg', label: 'Nền trang', css: '--bg', light: '#f4f7fcff', dark: '#0b1120ff' },
+  { group: 'Nền và chữ', key: 'card', label: 'Nền thẻ, hộp thoại', css: '--card', light: '#ffffffff', dark: '#141b2dff' },
+  { group: 'Nền và chữ', key: 'text', label: 'Chữ chính', css: '--text', light: '#0f172aff', dark: '#e8edf7ff' },
+  { group: 'Nền và chữ', key: 'muted', label: 'Chữ phụ', css: '--muted', light: '#64748bff', dark: '#94a3b8ff' },
+  { group: 'Nền và chữ', key: 'line', label: 'Đường viền, kẻ ô', css: '--line', light: '#e3e9f2ff', dark: '#243049ff' },
+  { group: 'Nền và chữ', key: 'backdrop', label: 'Lớp mờ sau hộp thoại', css: '--backdrop', light: '#0f172a73', dark: '#00000099' },
+  { group: 'Thanh trên cùng', key: 'top1', label: 'Màu đầu (trái)', light: '#2563ebff', dark: '#1e3a8aff' },
+  { group: 'Thanh trên cùng', key: 'top2', label: 'Màu giữa', light: '#4f46e5ff', dark: '#312e81ff' },
+  { group: 'Thanh trên cùng', key: 'top3', label: 'Màu cuối (phải)', light: '#7c3aedff', dark: '#4c1d95ff' },
+  { group: 'Thanh trên cùng', key: 'topText', label: 'Chữ và biểu tượng', css: '--top-text', light: '#ffffffff', dark: '#ffffffff' },
+  { group: 'Màu nhấn', key: 'accent', label: 'Nút, ngày đang chọn', css: '--accent', light: '#2563ebff', dark: '#6ea8ffff' },
+  { group: 'Màu nhấn', key: 'accentSoft', label: 'Nền nhạt (hôm nay, mục chọn)', css: '--accent-soft', light: '#eaf1ffff', dark: '#1a2a4aff' },
+  { group: 'Màu nhấn', key: 'onAccent', label: 'Chữ trên nút nhấn', css: '--on-accent', light: '#ffffffff', dark: '#0b1120ff' },
+  { group: 'Màu nhấn', key: 'accent2', label: 'Ghi chú, đồng bộ', css: '--accent-2', light: '#0d9488ff', dark: '#2dd4bfff' },
+  { group: 'Màu nhấn', key: 'accent2Soft', label: 'Nền nhạt ghi chú', css: '--accent-2-soft', light: '#e3f6f3ff', dark: '#10302eff' },
+  { group: 'Ngày đặc biệt', key: 'red', label: 'Ngày lễ, Chủ nhật, rất quan trọng', css: '--red', light: '#e11d48ff', dark: '#fb7185ff' },
+  { group: 'Ngày đặc biệt', key: 'redSoft', label: 'Nền nhạt màu đỏ', css: '--red-soft', light: '#ffe8eeff', dark: '#3a1622ff' },
+  { group: 'Ngày đặc biệt', key: 'sat', label: 'Thứ Bảy', css: '--sat', light: '#4f46e5ff', dark: '#a5b4fcff' },
+  { group: 'Ngày đặc biệt', key: 'gold', label: 'Ngày nhớ, mùng 1/rằm, quan trọng', css: '--gold', light: '#d97706ff', dark: '#fbbf24ff' },
+  { group: 'Ngày đặc biệt', key: 'goldSoft', label: 'Nền nhạt màu vàng', css: '--gold-soft', light: '#fff4e0ff', dark: '#33280fff' },
+];
+
+export const WIDGET_TOKENS: ColorToken[] = [
+  { group: 'Khung', key: 'bg', label: 'Nền widget', css: '--w-bg', light: '#ffffffff', dark: '#141b2dff' },
+  { group: 'Khung', key: 'line', label: 'Viền, nền khi rê chuột', css: '--w-line', light: '#0f172a14', dark: '#ffffff14' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'head1', label: 'Màu đầu (trái)', light: '#2563ebff', dark: '#1e3a8aff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'head2', label: 'Màu cuối (phải)', light: '#7c3aedff', dark: '#4c1d95ff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'headText', label: 'Chữ phần đầu', css: '--w-head-text', light: '#ffffffff', dark: '#ffffffff' },
+  { group: 'Danh sách', key: 'text', label: 'Chữ chính', css: '--w-text', light: '#0f172aff', dark: '#e8edf7ff' },
+  { group: 'Danh sách', key: 'muted', label: 'Chữ phụ (ngày, giờ)', css: '--w-muted', light: '#64748bff', dark: '#94a3b8ff' },
+  { group: 'Danh sách', key: 'accent', label: 'Việc hôm nay', css: '--w-accent', light: '#2563ebff', dark: '#6ea8ffff' },
+  { group: 'Danh sách', key: 'event', label: 'Ngày nhớ', css: '--w-event', light: '#7c3aedff', dark: '#c4b5fdff' },
+  { group: 'Danh sách', key: 'hol', label: 'Ngày lễ', css: '--w-hol', light: '#e11d48ff', dark: '#fb7185ff' },
+  { group: 'Danh sách', key: 'note', label: 'Ghi chú', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
+];
+
+/** Bộ màu nhanh: đổi màu nhấn và thanh trên / phần đầu widget. */
+export const PRESETS: { name: string; c: [string, string, string] }[] = [
+  { name: 'Xanh dương', c: ['#2563eb', '#4f46e5', '#7c3aed'] },
+  { name: 'Xanh lá', c: ['#059669', '#0d9488', '#0891b2'] },
+  { name: 'Hồng', c: ['#db2777', '#e11d48', '#f97316'] },
+  { name: 'Cam', c: ['#ea580c', '#d97706', '#ca8a04'] },
+  { name: 'Đỏ', c: ['#b91c1c', '#dc2626', '#e11d48'] },
+  { name: 'Tím', c: ['#7c3aed', '#9333ea', '#c026d3'] },
+  { name: 'Xám', c: ['#334155', '#475569', '#64748b'] },
+];
+
+const HEX = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
+
+export function isColor(v: unknown): v is string {
+  return typeof v === 'string' && HEX.test(v);
+}
+
+/** '#rrggbb' và độ đậm 0–1 -> '#rrggbbaa'. */
+export function toHex8(rgb: string, alpha: number): string {
+  const a = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+  return rgb.slice(0, 7).toLowerCase() + a.toString(16).padStart(2, '0');
+}
+
+export function splitColor(c: string): { rgb: string; alpha: number } {
+  const m = HEX.exec(c);
+  if (!m) return { rgb: '#000000', alpha: 1 };
+  return { rgb: '#' + m[1].toLowerCase(), alpha: m[2] ? parseInt(m[2], 16) / 255 : 1 };
+}
+
+/** '#rrggbbaa' -> 'rgba(r, g, b, a)' cho CSS. */
+export function cssColor(c: string): string {
+  const { rgb, alpha } = splitColor(c);
+  const n = parseInt(rgb.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${+alpha.toFixed(3)})`;
+}
+
+/** Màu đầy đủ (mặc định + đã đổi) cho một chế độ. */
+export function resolveColors(tokens: ColorToken[], sets: ColorSets | undefined, mode: ThemeMode): ColorMap {
+  const own = sets?.[mode] ?? {};
+  const out: ColorMap = {};
+  for (const t of tokens) out[t.key] = isColor(own[t.key]) ? own[t.key] : t[mode];
+  return out;
+}
+
+/** Đặt biến CSS cho những màu đã đổi (các màu khác giữ theo file CSS). */
+function applyVars(el: HTMLElement, tokens: ColorToken[], sets: ColorSets | undefined, mode: ThemeMode) {
+  const own = sets?.[mode] ?? {};
+  for (const t of tokens) {
+    if (!t.css) continue;
+    if (isColor(own[t.key])) el.style.setProperty(t.css, cssColor(own[t.key]));
+    else el.style.removeProperty(t.css);
+  }
+}
+
+export function applyAppColors(el: HTMLElement, sets: ColorSets | undefined, mode: ThemeMode) {
+  applyVars(el, APP_TOKENS, sets, mode);
+  const own = sets?.[mode] ?? {};
+  if (['top1', 'top2', 'top3'].some((k) => isColor(own[k]))) {
+    const c = resolveColors(APP_TOKENS, sets, mode);
+    el.style.setProperty('--top-grad', `linear-gradient(120deg, ${cssColor(c.top1)} 0%, ${cssColor(c.top2)} 55%, ${cssColor(c.top3)} 100%)`);
+  } else el.style.removeProperty('--top-grad');
+}
+
+export function applyWidgetColors(el: HTMLElement, sets: ColorSets | undefined, mode: ThemeMode) {
+  applyVars(el, WIDGET_TOKENS, sets, mode);
+  const c = resolveColors(WIDGET_TOKENS, sets, mode);
+  el.style.setProperty('--w-head', `linear-gradient(120deg, ${cssColor(c.head1)} 0%, ${cssColor(c.head2)} 100%)`);
+}
+
+/** Kích thước widget: tỉ lệ phóng to và số dòng việc sắp tới. */
+export interface WidgetSize { scale: number; rows: number }
+export const WIDGET_SIZE_DESKTOP: WidgetSize = { scale: 1, rows: 7 };
+export const WIDGET_SIZE_MOBILE: WidgetSize = { scale: 1, rows: 5 };
+export const SIZE_LIMITS = {
+  desktop: { scale: [0.7, 1.8], rows: [0, 15] },
+  mobile: { scale: [0.8, 1.5], rows: [0, 8] },
+} as const;
+
+export function widgetSize(v: Partial<WidgetSize> | undefined, kind: 'desktop' | 'mobile'): WidgetSize {
+  const d = kind === 'desktop' ? WIDGET_SIZE_DESKTOP : WIDGET_SIZE_MOBILE;
+  const lim = SIZE_LIMITS[kind];
+  const clamp = (x: unknown, [lo, hi]: readonly [number, number], def: number) =>
+    typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def;
+  return { scale: clamp(v?.scale, lim.scale, d.scale), rows: Math.round(clamp(v?.rows, lim.rows, d.rows)) };
+}

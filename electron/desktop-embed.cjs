@@ -19,7 +19,9 @@ function load() {
       SendMessageTimeoutW: u.func('intptr __stdcall SendMessageTimeoutW(intptr hwnd, uint msg, uintptr w, intptr l, uint flags, uint timeout, _Out_ uintptr *res)'),
       EnumWindows: u.func('bool __stdcall EnumWindows(EnumWindowsProc *cb, intptr lParam)'),
       SetParent: u.func('intptr __stdcall SetParent(intptr child, intptr parent)'),
-      GetParent: u.func('intptr __stdcall GetParent(intptr hwnd)'),
+      // GetParent trả về chủ sở hữu (không phải cha) với cửa sổ không có kiểu WS_CHILD -> dùng GetAncestor.
+      GetAncestor: u.func('intptr __stdcall GetAncestor(intptr hwnd, uint flags)'),
+      GetDesktopWindow: u.func('intptr __stdcall GetDesktopWindow()'),
       SetWindowPos: u.func('bool __stdcall SetWindowPos(intptr hwnd, intptr after, int x, int y, int cx, int cy, uint flags)'),
       GetWindowRect: u.func('bool __stdcall GetWindowRect(intptr hwnd, _Out_ RECT *rect)'),
     };
@@ -33,6 +35,12 @@ function load() {
 function hwndOf(win) {
   const b = win.getNativeWindowHandle();
   return b.length >= 8 ? Number(b.readBigUInt64LE(0)) : b.readUInt32LE(0);
+}
+
+/** Cửa sổ đang nằm trong một cửa sổ cha (đã gắn vào lớp nền). */
+function hasParent(a, hwnd) {
+  const p = a.GetAncestor(hwnd, 1 /* GA_PARENT */);
+  return !!p && p !== a.GetDesktopWindow();
 }
 
 const SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
@@ -68,6 +76,13 @@ function embed(win, x, y, w, h) {
   const { screen } = require('electron');
   // Win32 dùng điểm ảnh thật; màn hình phóng to (125%, 150%…) phải đổi từ DIP sang pixel.
   const px = screen.dipToScreenRect(win, { x: Math.round(x), y: Math.round(y), width: w, height: h });
+  // Electron khóa kích thước cửa sổ (resizable:false) và không đổi cỡ được khi đang là cửa sổ con:
+  // tách ra, đổi cỡ qua Electron, rồi gắn lại; Win32 chỉ đặt vị trí và lớp.
+  const [cw, ch] = win.getSize();
+  if (cw !== w || ch !== h) {
+    if (hasParent(a, hwnd)) a.SetParent(hwnd, 0);
+    win.setSize(w, h);
+  }
   a.SetParent(hwnd, host.parent);
   const r = {};
   a.GetWindowRect(host.parent, r);
@@ -82,23 +97,13 @@ function unembed(win, x, y) {
   const a = load();
   if (!a) return;
   const hwnd = hwndOf(win);
-  if (a.GetParent(hwnd)) a.SetParent(hwnd, 0);
+  if (hasParent(a, hwnd)) a.SetParent(hwnd, 0);
   win.setPosition(Math.round(x), Math.round(y));
-}
-
-/** Đổi kích thước: khi đang gắn thì dùng Win32 (giữ nguyên vị trí trong cửa sổ cha). */
-function resize(win, width, height) {
-  const a = load();
-  if (!a || !a.GetParent(hwndOf(win))) { win.setSize(width, height); return; }
-  const { screen } = require('electron');
-  const [x, y] = win.getPosition();
-  const px = screen.dipToScreenRect(win, { x, y, width, height });
-  a.SetWindowPos(hwndOf(win), 0, 0, 0, px.width, px.height, 0x0002 /* NOMOVE */ | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 function isEmbedded(win) {
   const a = load();
-  return !!a && !!a.GetParent(hwndOf(win));
+  return !!a && hasParent(a, hwndOf(win));
 }
 
-module.exports = { embed, unembed, resize, isEmbedded, available: () => !!load() };
+module.exports = { embed, unembed, isEmbedded, available: () => !!load() };

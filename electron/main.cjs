@@ -11,7 +11,7 @@ let widget = null;
 let quitting = false;
 
 // Bản dev dùng thư mục dữ liệu riêng, không đụng vào dữ liệu của app đã cài.
-if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + ' Dev');
+if (!app.isPackaged) app.setPath('userData', process.env.LICH_USER_DATA || app.getPath('userData') + ' Dev');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -143,6 +143,7 @@ function createWindow(show) {
 const embedder = require('./desktop-embed.cjs');
 const widgetFile = () => path.join(app.getPath('userData'), 'widget.json');
 const WIDGET_W = 320;
+let widgetWidth = WIDGET_W;
 let widgetMoving = false;
 let widgetHeight = 300;
 let widgetClosingOnPurpose = false;
@@ -150,27 +151,26 @@ let widgetClosingOnPurpose = false;
 function widgetPrefs() {
   let p = {};
   try { p = JSON.parse(fs.readFileSync(widgetFile(), 'utf8')) || {}; } catch { /* mặc định */ }
-  const opacity = typeof p.opacity === 'number' ? Math.min(1, Math.max(0.3, p.opacity)) : 1;
-  return { enabled: !!p.enabled, mode: p.mode === 'float' ? 'float' : 'desktop', onTop: !!p.onTop, opacity, x: p.x, y: p.y };
+  return { enabled: !!p.enabled, mode: p.mode === 'float' ? 'float' : 'desktop', onTop: !!p.onTop, x: p.x, y: p.y };
 }
 
 /** Phần gửi cho giao diện (Cài đặt, widget). */
 function publicPrefs(p = widgetPrefs()) {
-  return { enabled: p.enabled, mode: p.mode, onTop: p.onTop, opacity: p.opacity, moving: widgetMoving, embedSupported: embedder.available() };
+  return { enabled: p.enabled, mode: p.mode, onTop: p.onTop, moving: widgetMoving, embedSupported: embedder.available() };
 }
 
 function saveWidgetPrefs(p) {
-  const { enabled, mode, onTop, opacity, x, y } = p;
-  try { fs.writeFileSync(widgetFile(), JSON.stringify({ enabled, mode, onTop, opacity, x, y })); } catch { /* bỏ qua */ }
+  const { enabled, mode, onTop, x, y } = p;
+  try { fs.writeFileSync(widgetFile(), JSON.stringify({ enabled, mode, onTop, x, y })); } catch { /* bỏ qua */ }
 }
 
 /** Vị trí lần trước nếu vẫn nằm trong một màn hình; mặc định góc trên bên phải màn hình chính. */
 function widgetPosition(p) {
   const onScreen = typeof p.x === 'number' && screen.getAllDisplays().some(({ workArea: w }) =>
-    p.x >= w.x - 40 && p.y >= w.y - 40 && p.x + WIDGET_W <= w.x + w.width + 40 && p.y + 60 <= w.y + w.height);
+    p.x >= w.x - 40 && p.y >= w.y - 40 && p.x + widgetWidth <= w.x + w.width + 40 && p.y + 60 <= w.y + w.height);
   if (onScreen) return { x: p.x, y: p.y };
   const wa = screen.getPrimaryDisplay().workArea;
-  return { x: wa.x + wa.width - WIDGET_W - 24, y: wa.y + 24 };
+  return { x: wa.x + wa.width - widgetWidth - 24, y: wa.y + 24 };
 }
 
 /** Đặt widget đúng chế độ: gắn nền, hoặc cửa sổ nổi (khi chọn nổi hoặc đang đổi vị trí). */
@@ -182,14 +182,14 @@ function placeWidget() {
   if (wantEmbed) {
     widget.setAlwaysOnTop(false);
     widget.setFocusable(false);
-    if (!embedder.embed(widget, pos.x, pos.y, WIDGET_W, widgetHeight)) {
+    if (!embedder.embed(widget, pos.x, pos.y, widgetWidth, widgetHeight)) {
       // Không gắn được (Windows lạ, thiếu thư viện): dùng cửa sổ nổi.
       widget.setFocusable(true);
       widget.setPosition(pos.x, pos.y);
     }
   } else {
     embedder.unembed(widget, pos.x, pos.y);
-    widget.setSize(WIDGET_W, widgetHeight);
+    widget.setSize(widgetWidth, widgetHeight);
     widget.setFocusable(true);
     widget.setAlwaysOnTop(widgetMoving || p.onTop);
     if (widgetMoving) widget.focus();
@@ -202,11 +202,11 @@ function createWidget() {
   const p = widgetPrefs();
   const pos = widgetPosition(p);
   widget = new BrowserWindow({
-    x: pos.x, y: pos.y, width: WIDGET_W, height: widgetHeight,
-    frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+    x: pos.x, y: pos.y, width: widgetWidth, height: widgetHeight, minWidth: 120, minHeight: 60,
+    frame: false, transparent: true, resizable: true, maximizable: false, minimizable: false, fullscreenable: false,
     skipTaskbar: true, show: false, hasShadow: false, focusable: p.mode === 'float',
     title: 'Lịch Việt - Widget',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
   if (process.env.VITE_DEV_URL) widget.loadURL(process.env.VITE_DEV_URL.replace(/\/?$/, '/') + 'widget.html');
   else widget.loadFile(path.join(__dirname, '..', 'dist', 'widget.html'));
@@ -256,15 +256,17 @@ ipcMain.handle('widget:set', (_e, c) => setWidget({
   ...(typeof c?.enabled === 'boolean' ? { enabled: c.enabled } : {}),
   ...(c?.mode === 'desktop' || c?.mode === 'float' ? { mode: c.mode } : {}),
   ...(typeof c?.onTop === 'boolean' ? { onTop: c.onTop } : {}),
-  ...(typeof c?.opacity === 'number' && Number.isFinite(c.opacity) ? { opacity: Math.min(1, Math.max(0.3, c.opacity)) } : {}),
   ...(typeof c?.moving === 'boolean' ? { moving: c.moving } : {}),
 }));
-ipcMain.on('widget:resize', (e, height) => {
+ipcMain.on('widget:resize', (e, height, width) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return;
-  const hgt = Math.max(120, Math.min(800, Math.round(Number(height) || 0)));
-  if (hgt === widgetHeight) return;
+  const hgt = Math.max(80, Math.min(1400, Math.round(Number(height) || 0)));
+  const wid = Math.max(200, Math.min(700, Math.round(Number(width) || WIDGET_W)));
+  if (hgt === widgetHeight && wid === widgetWidth) return;
   widgetHeight = hgt;
-  embedder.resize(widget, WIDGET_W, hgt);
+  widgetWidth = wid;
+  if (embedder.isEmbedded(widget)) placeWidget(); // gắn lại với kích thước mới
+  else widget.setSize(wid, hgt);
 });
 ipcMain.on('widget:open-app', () => showWindow());
 

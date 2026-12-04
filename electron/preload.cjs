@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('lichApp', {
   },
   widgetGet: () => ipcRenderer.invoke('widget:get'),
   widgetSet: (p) => ipcRenderer.invoke('widget:set', p),
-  widgetResize: (height) => ipcRenderer.send('widget:resize', height),
+  widgetResize: (height, width) => ipcRenderer.send('widget:resize', height, width),
   widgetOpenApp: () => ipcRenderer.send('widget:open-app'),
   onDataChanged: (cb) => ipcRenderer.on('data:changed', () => cb()),
   onWidgetPrefs: (cb) => ipcRenderer.on('widget:prefs', () => cb()),

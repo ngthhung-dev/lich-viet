@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Widget cỡ nhỏ. Nền là ảnh để app tô màu / độ trong suốt tùy chỉnh. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="10dp"
-    android:background="@drawable/widget_small_bg">
-    <TextView android:id="@+id/w_weekday" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
-    <TextView android:id="@+id/w_day" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="44sp" android:textStyle="bold" android:includeFontPadding="false" />
-    <TextView android:id="@+id/w_month" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#EEFFFFFF" android:textSize="12sp" />
-    <TextView android:id="@+id/w_lunar" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="2dp" android:gravity="center"
-        android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" />
-</LinearLayout>
+    android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_head_img" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_small_bg" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="10dp">
+        <TextView android:id="@+id/w_weekday" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/w_day" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="44sp" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:id="@+id/w_month" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#EEFFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/w_lunar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:gravity="center"
+            android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" />
+    </LinearLayout>
+</FrameLayout>

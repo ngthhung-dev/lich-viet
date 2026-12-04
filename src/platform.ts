@@ -23,7 +23,7 @@ interface DesktopBridge {
   // Widget màn hình nền (có từ 1.0.12; bản cũ không có nên để tùy chọn).
   widgetGet?(): Promise<WidgetPrefs>;
   widgetSet?(p: Partial<Omit<WidgetPrefs, 'embedSupported'>>): Promise<WidgetPrefs>;
-  widgetResize?(height: number): void;
+  widgetResize?(height: number, width?: number): void;
   widgetOpenApp?(): void;
   onDataChanged?(cb: () => void): void;
   onWidgetPrefs?(cb: () => void): void;
@@ -34,8 +34,6 @@ export interface WidgetPrefs {
   /** desktop: nằm dưới icon màn hình nền; float: cửa sổ nổi kéo được. */
   mode: 'desktop' | 'float';
   onTop: boolean;
-  /** Độ đậm nền 0.3–1. */
-  opacity: number;
   /** Đang ở chế độ đổi vị trí. */
   moving: boolean;
   embedSupported: boolean;

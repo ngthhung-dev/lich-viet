@@ -121,10 +121,10 @@ export function renderHelp(onClose?: () => void) {
         ? ul(['iPhone: bấm ', b('Cho phép'), ' thông báo khi app hỏi. Có thể bật lại trong Cài đặt → Thông báo → Lịch Việt.'])
         : null,
       isWin || platformName === 'web'
-        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới; kéo phần đầu để đổi vị trí, bấm vào để mở app.')
+        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới. Chế độ "Gắn vào màn hình nền" nằm dưới các icon, không bị ẩn khi bấm Win+D; bấm "Đổi vị trí" để dời chỗ. Kéo thanh Kích thước và Số dòng sắp tới để đổi cỡ widget.')
         : null,
       isAndroid || platformName === 'web'
-        ? p(b('Widget Android'), ': giữ ngón tay trên chỗ trống màn hình chính → Tiện ích (Widget) → Lịch Việt → kéo ra. Có cỡ nhỏ (ngày dương/âm) và cỡ lớn (kèm ngày nhớ, ghi chú sắp tới).')
+        ? p(b('Widget Android'), ': giữ ngón tay trên chỗ trống màn hình chính → Tiện ích (Widget) → Lịch Việt → kéo ra. Có cỡ nhỏ (ngày dương/âm) và cỡ lớn (kèm ngày nhớ, ghi chú sắp tới). Giữ ngón tay trên widget rồi kéo viền để đổi khung; cỡ chữ và số dòng chỉnh trong Cài đặt → Widget màn hình chính.')
         : null,
       !isWin
         ? p('Trên điện thoại, app đăng ký trước các lần nhắc trong ', b('45 ngày tới'), ' nên vẫn báo khi đã tắt app. Hãy mở app ít nhất mỗi tháng một lần để lịch nhắc được gia hạn.')
@@ -148,6 +148,7 @@ export function renderHelp(onClose?: () => void) {
     section('10. Giao diện', false,
       ul(
         ['Cài đặt → Hiển thị: chọn giao diện ', b('Sáng / Tối / Theo hệ thống'), ', tuần bắt đầu từ thứ Hai hoặc Chủ nhật.'],
+        ['Cài đặt → ', b('Màu sắc'), ': đổi màu và độ trong suốt từng thành phần của ', b('Ứng dụng'), ' hoặc ', b('Widget'), '. Mỗi chế độ Sáng / Tối có bộ màu riêng; bấm ', b('Bộ màu nhanh'), ' để đổi nhanh, nút ↺ để trả về màu mặc định. Màu được đồng bộ theo tài khoản.'],
       )),
 
     h('p', { class: 'muted center' }, `${APP_NAME} by ${APP_AUTHOR} · ${APP_COPYRIGHT}`),

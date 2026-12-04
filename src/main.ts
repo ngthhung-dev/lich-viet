@@ -21,6 +21,9 @@ import { quoteOfDay } from './content/quotes.ts';
 import { timeInput, closePop } from './timepicker.ts';
 import { dateInput, closeDatePop } from './datepicker.ts';
 import { CloudSync, viError, type SyncStatus } from './sync.ts';
+import { applyAppColors, widgetSize, SIZE_LIMITS, type ThemeMode } from './theme.ts';
+import { colorCard } from './color-editor.ts';
+import { updateAndroidWidget } from './android-widget.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
@@ -78,9 +81,24 @@ function toast(msg: string) {
   }, 2600);
 }
 
-function applyTheme() {
+function themeMode(): ThemeMode {
   const t = data.settings.theme;
-  document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+  return t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+}
+
+function applyTheme() {
+  const mode = themeMode();
+  document.documentElement.dataset.theme = mode;
+  applyAppColors(document.documentElement, data.settings.colors, mode);
+}
+
+/** Đổi màu / kích thước widget: lưu, đồng bộ, cập nhật widget mà không vẽ lại trang (giữ thanh kéo đang kéo). */
+let lookTimer: number | undefined;
+function lookChanged() {
+  persist();
+  cloud?.localChanged();
+  window.clearTimeout(lookTimer);
+  lookTimer = window.setTimeout(() => updateAndroidWidget(data), 400);
 }
 
 // ================= Khung chính =================
@@ -1172,6 +1190,7 @@ function renderSettingsView() {
           h('option', { value: 'dark', selected: s.theme === 'dark' }, 'Tối'))),
       desktop ? h('label', { class: 'check' }, autoStart, 'Chạy cùng Windows (ẩn dưới khay hệ thống để nhắc)') : null,
     ),
+    colorCard({ settings: s, mode: themeMode, onChange: (t) => { if (t === 'app') applyTheme(); lookChanged(); } }),
     renderWidgetCard(),
     h('section', { class: 'card' },
       h('h3', null, 'Danh sách ngày lễ'),
@@ -1219,7 +1238,9 @@ function renderWidgetCard(): HTMLElement | null {
     return h('section', { class: 'card' }, h('h3', null, 'Widget màn hình chính'),
       h('p', { class: 'muted' }, intro),
       h('p', null, 'Cách thêm: giữ ngón tay trên chỗ trống của màn hình chính → ', h('b', null, 'Tiện ích (Widget)'),
-        ' → tìm ', h('b', null, 'Lịch Việt'), ' → kéo ra màn hình. Có cỡ nhỏ (chỉ ngày) và cỡ lớn (kèm việc sắp tới).'));
+        ' → tìm ', h('b', null, 'Lịch Việt'), ' → kéo ra màn hình. Có cỡ nhỏ (chỉ ngày) và cỡ lớn (kèm việc sắp tới).'),
+      h('p', { class: 'muted' }, 'Đổi khung widget: giữ ngón tay trên widget rồi kéo các nút ở viền. Cỡ chữ và số dòng chỉnh bên dưới; màu chỉnh ở thẻ Màu sắc → Widget.'),
+      widgetSizeEditor('mobile'));
   }
   if (!desktop?.widgetGet) return null;
   const card = h('section', { class: 'card', id: 'widget-card' }, h('h3', null, 'Widget màn hình nền'),
@@ -1238,25 +1259,38 @@ function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
       h('input', { type: 'radio', name: 'wmode', checked: p.mode === m, disabled: !p.enabled || (m === 'desktop' && !p.embedSupported), onchange: () => set({ mode: m }) }),
       h('span', null, label, h('small', { class: 'muted block' }, note)));
   const top = h('input', { type: 'checkbox', checked: p.onTop, disabled: !p.enabled || p.mode !== 'float', onchange: () => set({ onTop: top.checked }) });
-  const pct = Math.round(p.opacity * 100);
-  const val = h('b', null, `${pct}%`);
-  const slider = h('input', { type: 'range', min: 30, max: 100, step: 5, value: pct, disabled: !p.enabled, class: 'w-slider' });
-  let t: number | undefined;
-  slider.addEventListener('input', () => {
-    val.textContent = `${slider.value}%`;
-    window.clearTimeout(t);
-    t = window.setTimeout(() => desktop!.widgetSet!({ opacity: +slider.value / 100 }), 120);
-  });
   body.replaceChildren(
     h('label', { class: 'check' }, on, 'Hiện widget'),
     mode('desktop', 'Gắn vào màn hình nền', 'Nằm dưới các icon, không bị ẩn khi bấm Show desktop (Win+D). Muốn dời chỗ thì bấm "Đổi vị trí".'),
     mode('float', 'Cửa sổ nổi', 'Kéo phần đầu để dời chỗ, bấm vào để mở app; bị ẩn khi bấm Show desktop.'),
     h('label', { class: 'check sub' }, top, 'Luôn nằm trên các cửa sổ khác'),
-    h('label', { class: 'inline' }, 'Độ đậm nền', slider, val),
+    widgetSizeEditor('desktop'),
+    h('p', { class: 'muted small-note' }, 'Màu nền, độ trong suốt và màu chữ của widget chỉnh ở thẻ Màu sắc → Widget.'),
     h('div', { class: 'day-actions' },
       h('button', { class: 'btn outline' + (p.moving ? ' on' : ''), disabled: !p.enabled, onclick: () => set({ moving: !p.moving }) },
         p.moving ? 'Xong, gắn lại' : 'Đổi vị trí'),
       p.moving ? h('span', { class: 'muted' }, 'Kéo phần đầu widget tới chỗ mới rồi bấm "Xong".') : null),
+  );
+}
+
+/** Thanh kéo kích thước (phóng to) và số dòng việc sắp tới của widget. */
+function widgetSizeEditor(kind: 'desktop' | 'mobile') {
+  const k = kind === 'desktop' ? 'widgetDesktop' : 'widgetMobile';
+  const lim = SIZE_LIMITS[kind];
+  const cur = widgetSize(data.settings[k], kind);
+  const slider = (label: string, min: number, max: number, step: number, value: number, fmt: (v: number) => string, set: (v: number) => void) => {
+    const out = h('b', null, fmt(value));
+    const input = h('input', { type: 'range', min, max, step, value });
+    input.addEventListener('input', () => { out.textContent = fmt(+input.value); set(+input.value); });
+    return h('label', { class: 'w-size' }, h('span', null, label), input, out);
+  };
+  const save = (c: Partial<{ scale: number; rows: number }>) => {
+    data.settings[k] = { ...widgetSize(data.settings[k], kind), ...c };
+    lookChanged();
+  };
+  return h('div', null,
+    slider(kind === 'desktop' ? 'Kích thước' : 'Cỡ chữ', lim.scale[0] * 100, lim.scale[1] * 100, 5, Math.round(cur.scale * 100), (v) => `${v}%`, (v) => save({ scale: v / 100 })),
+    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => (v ? String(v) : 'Ẩn'), (v) => save({ rows: v })),
   );
 }
 

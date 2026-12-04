@@ -1,7 +1,7 @@
 /* Widget màn hình nền: nền trong suốt, thẻ bo góc, kéo được bằng phần đầu. */
 :root {
-  --w-alpha: 1;
-  --w-bg: rgba(255, 255, 255, var(--w-alpha));
+  --w-bg: #ffffff;
+  --w-head-text: #ffffff;
   --w-text: #0f172a;
   --w-muted: #64748b;
   --w-line: rgba(15, 23, 42, .08);
@@ -9,11 +9,11 @@
   --w-event: #7c3aed;
   --w-hol: #e11d48;
   --w-note: #0d9488;
-  --w-head: linear-gradient(120deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+  --w-head: linear-gradient(120deg, #2563eb 0%, #7c3aed 100%);
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --w-bg: rgba(20, 27, 45, var(--w-alpha));
+  --w-bg: #141b2d;
   --w-text: #e8edf7;
   --w-muted: #94a3b8;
   --w-line: rgba(255, 255, 255, .08);
@@ -21,7 +21,7 @@
   --w-event: #c4b5fd;
   --w-hol: #fb7185;
   --w-note: #2dd4bf;
-  --w-head: linear-gradient(120deg, #1e3a8a 0%, #312e81 60%, #4c1d95 100%);
+  --w-head: linear-gradient(120deg, #1e3a8a 0%, #4c1d95 100%);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -32,7 +32,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-#widget { padding: 6px; }
+#widget { padding: 6px; width: 320px; zoom: var(--w-scale, 1); }
 .w-card {
   background: var(--w-bg);
   border: 1px solid var(--w-line);
@@ -44,7 +44,7 @@ body {
   display: flex; align-items: center; gap: 12px;
   padding: 12px 14px;
   background: var(--w-head);
-  color: #fff;
+  color: var(--w-head-text);
   -webkit-app-region: drag;
   cursor: move;
 }
@@ -58,9 +58,9 @@ body {
   -webkit-app-region: no-drag;
   align-self: flex-start;
   border: 0; border-radius: 8px; padding: 5px; cursor: pointer;
-  background: rgba(255, 255, 255, .18); color: #fff; display: flex;
+  background: color-mix(in srgb, var(--w-head-text) 18%, transparent); color: var(--w-head-text); display: flex;
 }
-.w-open:hover { background: rgba(255, 255, 255, .3); }
+.w-open:hover { background: color-mix(in srgb, var(--w-head-text) 30%, transparent); }
 .w-hol {
   padding: 7px 14px; font-weight: 600; color: var(--w-hol);
   border-bottom: 1px solid var(--w-line);

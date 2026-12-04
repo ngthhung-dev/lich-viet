@@ -1,4 +1,5 @@
 // Kiểu dữ liệu và lưu trữ. Dữ liệu là một object JSON, lưu qua adapter của từng nền tảng.
+import type { ColorSets, WidgetSize } from './theme.ts';
 
 export type CalendarKind = 'solar' | 'lunar';
 export type Repeat = 'none' | 'yearly' | 'monthly';
@@ -90,6 +91,14 @@ export interface Settings {
   autoStart: boolean;
   /** Đã xem hướng dẫn lần đầu chưa. */
   guideSeen: boolean;
+  /** Màu tùy chỉnh của app (theo chế độ Sáng / Tối). */
+  colors?: ColorSets;
+  /** Màu tùy chỉnh của widget (Windows và Android). */
+  widgetColors?: ColorSets;
+  /** Kích thước widget Windows. */
+  widgetDesktop?: Partial<WidgetSize>;
+  /** Kích thước widget điện thoại. */
+  widgetMobile?: Partial<WidgetSize>;
 }
 
 export interface AppData {

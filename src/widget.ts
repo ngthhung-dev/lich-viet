@@ -4,6 +4,7 @@ import { h, icon } from './dom.ts';
 import { loadData, desktop, type WidgetPrefs } from './platform.ts';
 import { widgetToday, widgetItems, widgetWhen, type WidgetItem } from './widget-data.ts';
 import type { AppData } from './model.ts';
+import { applyWidgetColors, widgetSize, type ThemeMode } from './theme.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -11,7 +12,9 @@ let prefs: WidgetPrefs | null = null;
 
 function applyTheme() {
   const t = data.settings.theme;
-  document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+  const mode: ThemeMode = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+  document.documentElement.dataset.theme = mode;
+  applyWidgetColors(document.documentElement, data.settings.widgetColors, mode);
 }
 
 function itemRow(it: WidgetItem) {
@@ -27,16 +30,17 @@ function itemRow(it: WidgetItem) {
 function render() {
   const now = new Date();
   const t = widgetToday(now);
-  const items = widgetItems(data, now, 30, 7);
+  const size = widgetSize(data.settings.widgetDesktop, 'desktop');
+  const items = size.rows ? widgetItems(data, now, 30, size.rows) : [];
   const floating = !prefs || prefs.mode === 'float' || prefs.moving;
-  document.documentElement.style.setProperty('--w-alpha', String(prefs?.opacity ?? 1));
+  document.documentElement.style.setProperty('--w-scale', String(size.scale));
   document.body.classList.toggle('embedded', !floating);
   root.replaceChildren(...[
     prefs?.moving
       ? h('div', { class: 'w-move' }, h('span', null, 'Kéo phần đầu để dời chỗ'),
         h('button', { onclick: () => desktop?.widgetSet?.({ moving: false }) }, 'Xong'))
       : null,
-    h('div', { class: 'w-card' },
+    h('div', { class: 'w-card' }, ...[
       h('div', { class: 'w-head' },
         h('div', { class: 'w-day' }, String(t.day)),
         h('div', { class: 'w-date' },
@@ -47,14 +51,18 @@ function render() {
         h('button', { class: 'w-open', title: 'Mở Lịch Việt', onclick: () => desktop?.widgetOpenApp?.() }, icon('open', 14)),
       ),
       t.holidays.length ? h('div', { class: 'w-hol' }, t.holidays.join(' · ')) : null,
-      h('div', { class: 'w-sec' }, 'Sắp tới'),
-      items.length
+      size.rows ? h('div', { class: 'w-sec' }, 'Sắp tới') : null,
+      !size.rows ? null : items.length
         ? h('ul', { class: 'w-list', onclick: () => desktop?.widgetOpenApp?.() }, items.map(itemRow))
         : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay ghi chú nào trong 30 ngày tới.'),
-    ),
+    ].filter((x) => !!x) as HTMLElement[]),
   ].filter((x): x is HTMLDivElement => !!x));
   // Báo kích thước để cửa sổ widget ôm vừa nội dung.
-  requestAnimationFrame(() => desktop?.widgetResize?.(Math.ceil(root.getBoundingClientRect().height)));
+  // setTimeout thay cho requestAnimationFrame: widget nằm dưới cửa sổ khác thì khung hình không được vẽ.
+  setTimeout(() => {
+    const r = root.getBoundingClientRect();
+    desktop?.widgetResize?.(Math.ceil(r.height), Math.ceil(r.width));
+  }, 0);
 }
 
 async function reload() {
@@ -66,7 +74,7 @@ async function reload() {
 
 async function start() {
   await reload();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());
   desktop?.onWidgetPrefs?.(async () => { prefs = (await desktop!.widgetGet!().catch(() => null)) ?? prefs; render(); });
   // Cập nhật mỗi phút (qua ngày mới, ghi chú đã qua giờ).
