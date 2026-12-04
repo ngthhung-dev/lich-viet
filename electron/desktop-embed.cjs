@@ -71,6 +71,13 @@ function findDesktopHost(a) {
   // lệnh đó có thể đưa lớp WorkerW (hình nền) lên trên cùng, che mất icon và widget.
   const defView = a.FindWindowExW(progman, 0, 'SHELLDLL_DefView', null);
   if (defView) {
+    // Vừa khởi động Windows: chưa có lớp hình nền WorkerW, lớp icon tự vẽ hình nền đè mất widget
+    // (chạy cùng Windows thì widget "không hiện"). Nhờ Explorer tạo lớp đó rồi đẩy xuống dưới cùng.
+    if (!a.FindWindowExW(progman, 0, 'WorkerW', null)) {
+      const out = [0];
+      a.SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, 0, 1000, out);
+      a.SendMessageTimeoutW(progman, 0x052C, 0, 0, 0, 1000, out);
+    }
     // Phòng khi lớp hình nền đã bị đẩy lên trên: trả nó về dưới cùng.
     let w = 0;
     while ((w = a.FindWindowExW(progman, w, 'WorkerW', null))) {

@@ -538,6 +538,8 @@ app.whenReady().then(() => {
   createTray();
   createWindow(!startHidden);
   if (widgetPrefs().enabled) createWidget();
+  // Chạy cùng Windows: Explorer có thể chưa dựng xong màn hình nền, gắn lại widget vài lần sau đó.
+  if (startHidden) for (const ms of [5000, 15000, 40000]) setTimeout(() => { if (widget && !widget.isDestroyed()) placeWidget(); }, ms);
   // Lần chạy đầu sau khi cài: bật chạy cùng Windows theo cài đặt mặc định.
   const flag = path.join(app.getPath('userData'), '.autostart-init');
   if (app.isPackaged && !fs.existsSync(flag)) {
