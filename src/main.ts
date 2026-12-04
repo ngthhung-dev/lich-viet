@@ -86,17 +86,11 @@ function handleWidgetAction(a: WidgetAction) {
       if (e) openEventDialog(e);
       break;
     }
-    case 'newNote':
+    case 'newNote': // bản cũ: ghi chú đã gộp vào nhắc nhở
+    case 'newReminder':
       go('notes');
-      openNoteDialog();
+      newReminder();
       break;
-    case 'newReminder': {
-      // Nhắc nhở: gắn hôm nay, giờ tròn kế tiếp (qua nửa đêm thì sang ngày mai 08:00).
-      const hNext = now.getHours() + 1;
-      if (hNext <= 23) openNoteDialog(undefined, iso(now), `${pad(hNext)}:00`, true);
-      else openNoteDialog(undefined, iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), '08:00', true);
-      break;
-    }
     case 'newEvent':
       go('events');
       openEventDialog();
@@ -206,7 +200,7 @@ function finishGuide() {
   go('calendar');
 }
 
-function tabBtn(v: View, label: string, ic: 'calendar' | 'star' | 'note' | 'gear', short?: string) {
+function tabBtn(v: View, label: string, ic: 'calendar' | 'star' | 'bell' | 'gear', short?: string) {
   return h('button', {
     class: 'tab' + (view === v ? ' active' : ''),
     title: label,
@@ -228,7 +222,7 @@ function renderHeader() {
       h('nav', { class: 'tabs' },
         tabBtn('calendar', 'Lịch', 'calendar'),
         tabBtn('events', 'Ngày quan trọng', 'star', 'Ngày nhớ'),
-        tabBtn('notes', 'Ghi chú', 'note'),
+        tabBtn('notes', 'Nhắc nhở', 'bell'),
         tabBtn('settings', 'Cài đặt', 'gear'),
       ),
       h('div', { class: 'top-right' },
@@ -267,7 +261,7 @@ function renderWelcome() {
   const hide = () => { data.settings.guideSeen = true; persist(); render(); };
   return h('div', { class: 'welcome card' },
     h('span', { class: 'welcome-icon' }, icon('help', 20)),
-    h('div', { class: 'welcome-text' }, h('b', null, `Chào mừng bạn đến với ${APP_NAME}!`), ' Xem nhanh cách dùng lịch, ngày lễ, ngày quan trọng và ghi chú.'),
+    h('div', { class: 'welcome-text' }, h('b', null, `Chào mừng bạn đến với ${APP_NAME}!`), ' Xem nhanh cách dùng lịch, ngày lễ, ngày quan trọng và nhắc nhở.'),
     h('button', { class: 'btn small', onclick: () => go('help') }, 'Xem hướng dẫn'),
     h('button', { class: 'icon-btn', title: 'Ẩn', onclick: hide }, icon('x', 18)),
   );
@@ -423,7 +417,7 @@ function renderDayDetail() {
       ? h('div', { class: 'day-list' }, items.notes.map((n) => noteRow(n, true)))
       : null,
     h('div', { class: 'day-actions' },
-      h('button', { class: 'btn', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('plus', 16), 'Ghi chú'),
+      h('button', { class: 'btn', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('plus', 16), 'Nhắc nhở'),
       h('button', { class: 'btn outline', onclick: () => openEventDialog(undefined, d) }, icon('plus', 16), 'Ngày quan trọng'),
     ),
     renderQuote(d),
@@ -662,7 +656,7 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
   const leapWrap = h('label', { class: 'check' }, leapIn, 'Tháng nhuận');
   const yearHint = h('small', { class: 'muted' });
   const timeList = timeListEditor(eventTimes(e));
-  const noteIn = h('textarea', { rows: 2, placeholder: 'Ghi chú thêm (không bắt buộc)', value: e.note ?? '', maxlength: 2000 });
+  const noteIn = h('textarea', { rows: 2, placeholder: 'Mô tả thêm (không bắt buộc)', value: e.note ?? '', maxlength: 2000 });
   const remindOpts = [0, 1, 3, 7];
   const remindChecks = remindOpts.map((k) => h('input', { type: 'checkbox', checked: e.remindDays.includes(k) }));
   const preview = h('div', { class: 'preview' });
@@ -727,7 +721,7 @@ function openEventDialog(existing?: PersonalEvent, fromDay?: DayInfo) {
           h('label', { class: 'check' }, remindChecks[i], k === 0 ? 'Đúng ngày' : `Trước ${k} ngày`))),
         h('div', { class: 'inline' }, h('span', { class: 'time-label' }, 'Lúc'), timeList.el),
       ),
-      h('label', null, 'Ghi chú', noteIn),
+      h('label', null, 'Mô tả', noteIn),
     ),
     [
       existing ? h('button', { class: 'btn ghost danger', onclick: () => { dlg.close(); deleteEvent(existing); } }, 'Xóa') : null,
@@ -822,7 +816,7 @@ function renderNotesView() {
       (root.querySelector('.quick input') as HTMLInputElement | null)?.focus();
     }
   });
-  const search = h('input', { type: 'search', placeholder: 'Tìm ghi chú', value: noteSearch });
+  const search = h('input', { type: 'search', placeholder: 'Tìm nhắc nhở', value: noteSearch });
   search.addEventListener('input', () => {
     noteSearch = search.value;
     const list = root.querySelector('.notes-list');
@@ -836,8 +830,8 @@ function renderNotesView() {
   };
   return h('div', { class: 'page' },
     h('div', { class: 'page-head' },
-      h('h2', null, 'Ghi chú & việc cần làm'),
-      h('button', { class: 'btn', onclick: () => openNoteDialog() }, icon('plus', 16), 'Ghi chú mới'),
+      h('h2', null, 'Nhắc nhở & việc cần làm'),
+      h('button', { class: 'btn', onclick: () => newReminder() }, icon('plus', 16), 'Nhắc nhở mới'),
     ),
     h('div', { class: 'quick card' }, icon('plus', 18), quick),
     h('div', { class: 'filters' },
@@ -887,7 +881,7 @@ function notesList() {
       return (a.order ?? 0) - (b.order ?? 0);
     });
   const box = h('div', { class: 'notes-list card' },
-    list.length ? list.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có ghi chú nào ở đây.'));
+    list.length ? list.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có nhắc nhở nào ở đây.'));
   enableDragSort(box);
   return box;
 }
@@ -950,11 +944,19 @@ function enableDragSort(box: HTMLElement) {
   });
 }
 
-/** reminder: mở từ "Thêm nhắc nhở" (tiêu đề Nhắc nhở mới). */
-function openNoteDialog(existing?: Note, date?: string, time?: string, reminder = false) {
+/** Nhắc nhở mới: gắn hôm nay, giờ tròn kế tiếp (qua nửa đêm thì sang ngày mai 08:00). Bỏ ngày thì thành việc cần làm không nhắc. */
+function newReminder() {
+  const now = new Date();
+  const iso = (d: Date) => isoDate(d.getDate(), d.getMonth() + 1, d.getFullYear());
+  const hNext = now.getHours() + 1;
+  if (hNext <= 23) openNoteDialog(undefined, iso(now), `${pad(hNext)}:00`);
+  else openNoteDialog(undefined, iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), '08:00');
+}
+
+function openNoteDialog(existing?: Note, date?: string, time?: string) {
   const t = Date.now();
   const n: Note = existing ? { ...existing } : { id: uid(), text: '', date, time: date ? time ?? '08:00' : undefined, remind: !!date, done: false, createdAt: t, updatedAt: t };
-  const text = h('textarea', { rows: 5, placeholder: 'Nội dung ghi chú…', value: n.text, maxlength: 10000 });
+  const text = h('textarea', { rows: 5, placeholder: 'Nội dung nhắc nhở…', value: n.text, maxlength: 10000 });
   const dateIn = dateInput(n.date ?? '', { allowClear: true, placeholder: 'Không gắn ngày', mondayFirst: data.settings.weekStartsMonday });
   const timeList = timeListEditor(n.date ? noteTimes(n) : ['08:00']);
   const leadList = leadEditor(noteLeads(n));
@@ -1030,7 +1032,7 @@ function openNoteDialog(existing?: Note, date?: string, time?: string, reminder 
       const p = parseIso(dateIn.value);
       const l = solarToLunar(p.day, p.month, p.year);
       lunarHint.textContent = `Âm lịch: ${l.day}/${l.month}${l.leap ? ' nhuận' : ''} năm ${yearCanChi(l.year)}`;
-    } else lunarHint.textContent = 'Để trống ngày nếu là ghi chú chung.';
+    } else lunarHint.textContent = 'Để trống ngày nếu là việc cần làm không hẹn ngày.';
     wdRow.style.display = kind === 'weekly' ? '' : 'none';
     intervalRow.style.display = kind === 'everyN' ? '' : 'none';
     untilRow.style.display = kind === 'none' ? 'none' : '';
@@ -1060,7 +1062,7 @@ function openNoteDialog(existing?: Note, date?: string, time?: string, reminder 
   [intervalIn, untilIn].forEach((x) => x.addEventListener('input', sync));
   remindIn.addEventListener('change', sync);
 
-  const dlg = modal(existing ? (existing.remind ? 'Sửa nhắc nhở' : 'Sửa ghi chú') : reminder ? 'Nhắc nhở mới' : 'Ghi chú mới',
+  const dlg = modal(existing ? 'Sửa nhắc nhở' : 'Nhắc nhở mới',
     h('div', { class: 'form' },
       text,
       prioRow,
@@ -1077,7 +1079,7 @@ function openNoteDialog(existing?: Note, date?: string, time?: string, reminder 
     [
       existing ? h('button', { class: 'btn ghost danger', onclick: () => {
         dlg.close();
-        confirmDialog('Xóa ghi chú này?', () => { data.notes = data.notes.filter((x) => x.id !== n.id); changed(); });
+        confirmDialog('Xóa nhắc nhở này?', () => { data.notes = data.notes.filter((x) => x.id !== n.id); changed(); });
       } }, 'Xóa') : null,
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
@@ -1105,7 +1107,7 @@ function openNoteDialog(existing?: Note, date?: string, time?: string, reminder 
           priority: prio,
           updatedAt: Date.now(),
         };
-        if (!v.text) { toast('Ghi chú đang trống'); return; }
+        if (!v.text) { toast('Nhắc nhở đang trống'); return; }
         if (typeof v.order !== 'number') { ensureNoteOrder(); v.order = topOrder(); }
         if (v.remind) await ensureNotifyPermission().catch(() => false);
         const i = data.notes.findIndex((x) => x.id === v.id);
@@ -1307,7 +1309,7 @@ function backupJson(): string {
 // ================= Widget =================
 
 function renderWidgetCard(): HTMLElement | null {
-  const intro = 'Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới.';
+  const intro = 'Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới.';
   if (platformName === 'android') {
     return h('section', { class: 'card' }, h('h3', null, 'Widget màn hình chính'),
       h('p', { class: 'muted' }, intro),
@@ -1359,7 +1361,7 @@ function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
 function widgetMenuEditor() {
   const box = h('details', { class: 'w-menu-opts' },
     h('summary', null, 'Menu chuột phải trên widget'),
-    h('p', { class: 'muted small-note' }, 'Bấm chuột phải vào widget để hoàn thành, dời, sửa ghi chú / nhắc nhở hoặc thêm mới. Chọn các mục muốn hiện; giữ Shift khi bấm chuột phải để hiện tất cả.'),
+    h('p', { class: 'muted small-note' }, 'Bấm chuột phải vào widget để hoàn thành, dời, sửa nhắc nhở hoặc thêm mới. Chọn các mục muốn hiện; giữ Shift khi bấm chuột phải để hiện tất cả.'),
     ...WIDGET_MENU.map((m) => {
       const c = h('input', { type: 'checkbox', checked: menuShown(data.settings.widgetMenu, m.id), onchange: () => {
         data.settings.widgetMenu = { ...data.settings.widgetMenu, [m.id]: c.checked };
@@ -1451,7 +1453,7 @@ function renderSyncCard(): HTMLElement {
     const signupBtn = h('button', { class: 'btn outline', onclick: () => run('up', signupBtn) }, 'Tạo tài khoản');
     const resetBtn = h('button', { class: 'btn ghost small', onclick: () => run('reset', resetBtn) }, 'Quên mật khẩu?');
     card.append(
-      h('p', { class: 'muted' }, 'Đăng nhập để đồng bộ ngày quan trọng, ghi chú và cài đặt nhắc giữa máy tính và điện thoại. Không đăng nhập thì dữ liệu chỉ lưu trên máy này.'),
+      h('p', { class: 'muted' }, 'Đăng nhập để đồng bộ ngày quan trọng, nhắc nhở và cài đặt nhắc giữa máy tính và điện thoại. Không đăng nhập thì dữ liệu chỉ lưu trên máy này.'),
       h('div', { class: 'sync-form' }, email, pass),
       msg,
       h('div', { class: 'day-actions sync-actions' }, loginBtn, signupBtn, resetBtn),
@@ -1539,7 +1541,7 @@ async function importData() {
     try {
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.events) || !Array.isArray(parsed.notes)) throw new Error('sai định dạng');
-      confirmDialog(`Khôi phục ${parsed.events.length} ngày quan trọng và ${parsed.notes.length} ghi chú? Dữ liệu hiện tại sẽ bị thay thế.`, () => {
+      confirmDialog(`Khôi phục ${parsed.events.length} ngày quan trọng và ${parsed.notes.length} nhắc nhở? Dữ liệu hiện tại sẽ bị thay thế.`, () => {
         const fired = data.fired;
         data = { ...data, ...parsed, settings: { ...data.settings, ...(parsed.settings ?? {}) }, fired, version: DATA_VERSION };
         changed();

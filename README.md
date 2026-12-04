@@ -5,7 +5,7 @@ App lịch âm dương cho Windows, Android và iOS:
 - Lịch tháng dương lịch kèm ngày âm, can chi, tiết khí, giờ hoàng đạo; đổi ngày âm ↔ dương.
 - Ngày lễ Việt Nam (dương và âm lịch) có nhắc trước; nhắc mùng 1 và rằm.
 - Ngày quan trọng cá nhân (giỗ, sinh nhật, kỷ niệm) lặp theo âm hoặc dương lịch, nhắc trước 0/1/3/7 ngày.
-- Ghi chú, việc cần làm, có giờ nhắc, ghim, tìm kiếm.
+- Nhắc nhở, việc cần làm, có giờ nhắc, ghim, tìm kiếm.
 - Dữ liệu lưu trên máy, không cần mạng. Có sao lưu / khôi phục.
 
 Đổi lịch dùng thuật toán thiên văn của Hồ Ngọc Đức (múi giờ UTC+7).

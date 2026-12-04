@@ -28,8 +28,8 @@ export const APP_TOKENS: ColorToken[] = [
   { group: 'Màu nhấn', key: 'accent', label: 'Nút, ngày đang chọn', css: '--accent', light: '#2563ebff', dark: '#6ea8ffff' },
   { group: 'Màu nhấn', key: 'accentSoft', label: 'Nền nhạt (hôm nay, mục chọn)', css: '--accent-soft', light: '#eaf1ffff', dark: '#1a2a4aff' },
   { group: 'Màu nhấn', key: 'onAccent', label: 'Chữ trên nút nhấn', css: '--on-accent', light: '#ffffffff', dark: '#0b1120ff' },
-  { group: 'Màu nhấn', key: 'accent2', label: 'Ghi chú, đồng bộ', css: '--accent-2', light: '#0d9488ff', dark: '#2dd4bfff' },
-  { group: 'Màu nhấn', key: 'accent2Soft', label: 'Nền nhạt ghi chú', css: '--accent-2-soft', light: '#e3f6f3ff', dark: '#10302eff' },
+  { group: 'Màu nhấn', key: 'accent2', label: 'Nhắc nhở, đồng bộ', css: '--accent-2', light: '#0d9488ff', dark: '#2dd4bfff' },
+  { group: 'Màu nhấn', key: 'accent2Soft', label: 'Nền nhạt nhắc nhở', css: '--accent-2-soft', light: '#e3f6f3ff', dark: '#10302eff' },
   { group: 'Ngày đặc biệt', key: 'red', label: 'Ngày lễ, Chủ nhật, rất quan trọng', css: '--red', light: '#e11d48ff', dark: '#fb7185ff' },
   { group: 'Ngày đặc biệt', key: 'redSoft', label: 'Nền nhạt màu đỏ', css: '--red-soft', light: '#ffe8eeff', dark: '#3a1622ff' },
   { group: 'Ngày đặc biệt', key: 'sat', label: 'Thứ Bảy', css: '--sat', light: '#4f46e5ff', dark: '#a5b4fcff' },
@@ -48,7 +48,7 @@ export const WIDGET_TOKENS: ColorToken[] = [
   { group: 'Danh sách', key: 'accent', label: 'Việc hôm nay', css: '--w-accent', light: '#2563ebff', dark: '#6ea8ffff' },
   { group: 'Danh sách', key: 'event', label: 'Ngày nhớ', css: '--w-event', light: '#7c3aedff', dark: '#c4b5fdff' },
   { group: 'Danh sách', key: 'hol', label: 'Ngày lễ', css: '--w-hol', light: '#e11d48ff', dark: '#fb7185ff' },
-  { group: 'Danh sách', key: 'note', label: 'Ghi chú', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
+  { group: 'Danh sách', key: 'note', label: 'Nhắc nhở', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
 ];
 
 /** Bộ màu nhanh: đổi màu nhấn và thanh trên / phần đầu widget. */

@@ -38,13 +38,13 @@ export function renderHelp(onClose?: () => void) {
       h('h2', null, 'Hướng dẫn sử dụng'),
       onClose ? h('button', { class: 'btn outline', onclick: onClose }, 'Bắt đầu dùng') : null,
     ),
-    h('p', { class: 'muted' }, `${APP_NAME} gồm 4 phần: Lịch, Ngày quan trọng, Ghi chú và Cài đặt. Bấm vào từng mục dưới đây để xem cách dùng.`),
+    h('p', { class: 'muted' }, `${APP_NAME} gồm 4 phần: Lịch, Ngày quan trọng, Nhắc nhở và Cài đặt. Bấm vào từng mục dưới đây để xem cách dùng.`),
 
     section('1. Xem lịch âm dương', true,
       ul(
         ['Mỗi ô có ', b('số lớn là ngày dương'), ', ', b('số nhỏ là ngày âm'), '. Ngày mùng 1 hiện kèm tháng âm (ví dụ 1/10).'],
         ['Màu: ', b('đỏ'), ' là Chủ nhật và ngày nghỉ lễ, ', b('xanh'), ' là thứ Bảy, ', b('vàng'), ' là mùng 1 và rằm.'],
-        ['Chấm ', b('vàng'), ' ở góc ô là có ngày quan trọng, chấm ', b('xanh'), ' là có ghi chú.'],
+        ['Chấm ', b('vàng'), ' ở góc ô là có ngày quan trọng, chấm ', b('xanh'), ' là có nhắc nhở.'],
         ['Bấm vào một ngày để xem chi tiết: can chi ngày/tháng/năm, tiết khí, giờ hoàng đạo, ngày lễ, việc cần làm.'],
         ['Chuyển tháng bằng nút ‹ ›', isWin ? '' : ' hoặc vuốt ngang trên lịch', '. Nút ', b('Hôm nay'), ' quay về ngày hiện tại.'],
         ['Mục ', b('Sắp tới'), ' liệt kê ngày lễ và ngày quan trọng trong 45 ngày tới.'],
@@ -79,10 +79,10 @@ export function renderHelp(onClose?: () => void) {
       ),
       p('Năm có tháng nhuận, ngày giỗ vẫn tính theo tháng chính. Giỗ ngày 30 mà tháng đó chỉ có 29 ngày thì nhắc vào ngày 29.')),
 
-    section('5. Ghi chú và việc cần làm', false,
+    section('5. Nhắc nhở và việc cần làm', false,
       ul(
         ['Gõ vào ô ', b('Thêm nhanh'), ' rồi nhấn Enter để ghi một việc.'],
-        ['Bấm ', b('Ghi chú mới'), ' (hoặc ', b('+ Ghi chú'), ' ở một ngày trên lịch) để ghi đầy đủ: nội dung, ngày, giờ, ', b('Nhắc tôi'), ', ', b('Ghim lên đầu'), '.'],
+        ['Bấm ', b('Nhắc nhở mới'), ' (hoặc ', b('+ Nhắc nhở'), ' ở một ngày trên lịch) để ghi đầy đủ: nội dung, ngày, giờ, ', b('Nhắc tôi'), ', ', b('Ghim lên đầu'), '.'],
         ['Bấm ô vuông bên trái để đánh dấu đã xong. Bấm vào nội dung để sửa hoặc xóa.'],
         [b('Nhắc trước'), ': chọn một hoặc nhiều mốc (Đúng giờ, 5 phút, 15 phút, 30 phút, 1 giờ, 1 ngày), hoặc tự nhập số ', b('phút / giờ / ngày'), ' rồi bấm Thêm. Ví dụ họp 14:00, chọn 1 ngày và 15 phút: app nhắc 14:00 hôm trước và 13:45 hôm đó.'],
         ['Chọn ', b('Mức độ quan trọng'), ': Bình thường, Quan trọng (viền vàng) hoặc Rất quan trọng (viền đỏ).'],
@@ -91,7 +91,7 @@ export function renderHelp(onClose?: () => void) {
       )),
 
     section('6. Việc lặp lại', false,
-      p('Trong ghi chú, chọn mục ', b('Lặp lại'), ':'),
+      p('Trong nhắc nhở, chọn mục ', b('Lặp lại'), ':'),
       ul(
         [b('Hằng ngày'), ' – ví dụ “Kiểm tra email” 8:00 mỗi sáng.'],
         [b('Hằng tuần'), ' – bấm chọn các thứ, ví dụ T2, T4, T6.'],
@@ -121,23 +121,23 @@ export function renderHelp(onClose?: () => void) {
         ? ul(['iPhone: bấm ', b('Cho phép'), ' thông báo khi app hỏi. Có thể bật lại trong Cài đặt → Thông báo → Lịch Việt.'])
         : null,
       isWin || platformName === 'web'
-        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới. Chế độ "Gắn vào màn hình nền" nằm dưới các icon, không bị ẩn khi bấm Win+D; bấm "Đổi vị trí" để dời chỗ, kéo cạnh hoặc góc widget để đổi rộng / cao (bấm "Tự vừa nội dung" trong Cài đặt để trả về như cũ). Thanh Cỡ chữ phóng to nội dung, Số dòng sắp tới chọn số việc hiện ra. Bấm chuột phải vào widget để hoàn thành, dời sang ngày mai hoặc sửa ghi chú / nhắc nhở, thêm ghi chú, nhắc nhở hoặc ngày nhớ mới, và tùy chỉnh nhanh widget; chọn các mục của menu này ở Cài đặt → Widget → Menu chuột phải (giữ Shift khi bấm để hiện mọi mục).')
+        ? p(b('Widget màn hình nền'), ': vào Cài đặt → Widget màn hình nền (hoặc chuột phải biểu tượng ở khay) → Hiện widget. Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới. Chế độ "Gắn vào màn hình nền" nằm dưới các icon, không bị ẩn khi bấm Win+D; bấm "Đổi vị trí" để dời chỗ, kéo cạnh hoặc góc widget để đổi rộng / cao (bấm "Tự vừa nội dung" trong Cài đặt để trả về như cũ). Thanh Cỡ chữ phóng to nội dung, Số dòng sắp tới chọn số việc hiện ra. Bấm chuột phải vào widget để hoàn thành, dời sang ngày mai hoặc sửa nhắc nhở, thêm nhắc nhở hoặc ngày nhớ mới, và tùy chỉnh nhanh widget; chọn các mục của menu này ở Cài đặt → Widget → Menu chuột phải (giữ Shift khi bấm để hiện mọi mục).')
         : null,
       isAndroid || platformName === 'web'
-        ? p(b('Widget Android'), ': giữ ngón tay trên chỗ trống màn hình chính → Tiện ích (Widget) → Lịch Việt → kéo ra. Có cỡ nhỏ (ngày dương/âm) và cỡ lớn (kèm ngày nhớ, ghi chú sắp tới). Giữ ngón tay trên widget rồi kéo viền để đổi khung; cỡ chữ và số dòng chỉnh trong Cài đặt → Widget màn hình chính.')
+        ? p(b('Widget Android'), ': giữ ngón tay trên chỗ trống màn hình chính → Tiện ích (Widget) → Lịch Việt → kéo ra. Có cỡ nhỏ (ngày dương/âm) và cỡ lớn (kèm ngày nhớ, nhắc nhở sắp tới). Giữ ngón tay trên widget rồi kéo viền để đổi khung; cỡ chữ và số dòng chỉnh trong Cài đặt → Widget màn hình chính.')
         : null,
       !isWin
         ? p('Trên điện thoại, app đăng ký trước các lần nhắc trong ', b('45 ngày tới'), ' nên vẫn báo khi đã tắt app. Hãy mở app ít nhất mỗi tháng một lần để lịch nhắc được gia hạn.')
         : null),
 
     section('8. Đồng bộ, sao lưu và chuyển sang máy khác', false,
-      p('Cách dễ nhất: vào ', b('Cài đặt → Tài khoản & đồng bộ'), ', tạo tài khoản bằng email, bấm liên kết xác thực được gửi về email, rồi đăng nhập cùng tài khoản trên máy tính và điện thoại. Ngày quan trọng, ghi chú và cài đặt nhắc tự đồng bộ; mất mạng vẫn dùng bình thường, có mạng lại sẽ tự đồng bộ. Lần đầu đăng nhập, dữ liệu sẵn có trên máy được gộp vào tài khoản.'),
+      p('Cách dễ nhất: vào ', b('Cài đặt → Tài khoản & đồng bộ'), ', tạo tài khoản bằng email, bấm liên kết xác thực được gửi về email, rồi đăng nhập cùng tài khoản trên máy tính và điện thoại. Ngày quan trọng, nhắc nhở và cài đặt nhắc tự đồng bộ; mất mạng vẫn dùng bình thường, có mạng lại sẽ tự đồng bộ. Lần đầu đăng nhập, dữ liệu sẵn có trên máy được gộp vào tài khoản.'),
       p('Không muốn dùng tài khoản thì chuyển bằng sao lưu:'),
       ul(
         ['Máy cũ: ', b('Cài đặt → Sao lưu'), isWin ? ' → lưu file .json.' : ' → Sao chép, rồi dán vào nơi an toàn (Zalo, email gửi cho chính mình…).'],
         ['Máy mới: ', b('Cài đặt → Khôi phục'), isWin ? ' → chọn file .json.' : ' → dán nội dung đã sao lưu.'],
       ),
-      p('Khôi phục sẽ thay thế toàn bộ ngày quan trọng và ghi chú hiện có trên máy mới.')),
+      p('Khôi phục sẽ thay thế toàn bộ ngày quan trọng và nhắc nhở hiện có trên máy mới.')),
 
     section('9. Cập nhật phiên bản mới', false,
       ul(
@@ -180,9 +180,9 @@ export function renderAbout(version: string, onCheckUpdate?: () => void) {
     ),
     h('section', { class: 'card about-text' },
       h('h3', null, 'Giới thiệu'),
-      h('p', null, `${APP_NAME} là ứng dụng lịch âm dương cho Windows, Android và iPhone: xem lịch âm, can chi, tiết khí, giờ hoàng đạo; nhắc ngày lễ Việt Nam, mùng 1 và rằm; nhắc ngày giỗ, sinh nhật, kỷ niệm theo âm hoặc dương lịch; ghi chú và việc cần làm có nhắc lặp lại.`),
+      h('p', null, `${APP_NAME} là ứng dụng lịch âm dương cho Windows, Android và iPhone: xem lịch âm, can chi, tiết khí, giờ hoàng đạo; nhắc ngày lễ Việt Nam, mùng 1 và rằm; nhắc ngày giỗ, sinh nhật, kỷ niệm theo âm hoặc dương lịch; nhắc nhở và việc cần làm, có nhắc lặp lại.`),
       h('h3', null, 'Dữ liệu và quyền riêng tư'),
-      h('p', null, 'Ứng dụng dùng được không cần tài khoản, không cần mạng; khi đó dữ liệu chỉ lưu trên thiết bị này. Nếu bạn đăng nhập để đồng bộ, ngày quan trọng, ghi chú và cài đặt nhắc được lưu thêm trên máy chủ Firebase (Google) trong tài khoản của bạn; chỉ tài khoản đó đọc được.'),
+      h('p', null, 'Ứng dụng dùng được không cần tài khoản, không cần mạng; khi đó dữ liệu chỉ lưu trên thiết bị này. Nếu bạn đăng nhập để đồng bộ, ngày quan trọng, nhắc nhở và cài đặt nhắc được lưu thêm trên máy chủ Firebase (Google) trong tài khoản của bạn; chỉ tài khoản đó đọc được.'),
       h('h3', null, 'Thành phần sử dụng'),
       h('p', null, 'Thuật toán đổi âm lịch theo công bố của Hồ Ngọc Đức. Giao diện viết bằng TypeScript, đóng gói bằng Electron (Windows) và Capacitor (Android, iOS).'),
     ),

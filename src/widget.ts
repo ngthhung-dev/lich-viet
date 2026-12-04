@@ -78,7 +78,7 @@ function render() {
           // Không hiện thanh cuộn: chỉ có mũi tên báo còn nội dung phía trên / dưới (bấm để cuộn một trang).
           h('button', { class: 'w-more up', title: 'Cuộn lên', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(-1); } }, icon('up', 14)),
           h('button', { class: 'w-more down', title: 'Cuộn xuống', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(1); } }, icon('down', 14)))
-        : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay ghi chú nào trong 30 ngày tới.'),
+        : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay nhắc nhở nào trong 30 ngày tới.'),
     ].filter((x) => !!x) as HTMLElement[]),
   };
   const body = lay.order.map((p) => parts[p]).filter((x) => !!x) as HTMLElement[];
@@ -365,7 +365,7 @@ async function openMenu(target: Element | null, all: boolean) {
   ]);
   group([
     on('openApp') ? item('Mở Lịch Việt', 'open', () => desktop!.widgetOpenApp?.()) : null,
-    on('openNotes') ? item('Mở danh sách ghi chú', 'list', act({ type: 'openNotes' })) : null,
+    on('openNotes') ? item('Mở danh sách nhắc nhở', 'list', act({ type: 'openNotes' })) : null,
     on('openEvents') ? item('Mở danh sách ngày nhớ', 'star', act({ type: 'openEvents' })) : null,
     on('copyDate') ? item('Sao chép ngày hôm nay', 'copy', () => {
       const t = widgetToday(now);

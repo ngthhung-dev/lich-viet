@@ -37,7 +37,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Widget màn hình chính (cỡ lớn): ngày dương/âm, ngày lễ, ngày nhớ và ghi chú sắp tới.
+ * Widget màn hình chính (cỡ lớn): ngày dương/âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới.
  * Ngày tháng tự tính trên máy; danh sách việc do app gửi qua plugin LichWidget (lưu trong SharedPreferences).
  */
 public class LichWidget extends AppWidgetProvider {

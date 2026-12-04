@@ -8,14 +8,14 @@ export interface WidgetMenuEntry {
 }
 
 export const WIDGET_MENU: WidgetMenuEntry[] = [
-  { id: 'done', label: 'Hoàn thành ghi chú, nhắc nhở (bấm chuột phải đúng vào mục đó)', def: true },
-  { id: 'postpone', label: 'Dời ghi chú, nhắc nhở sang ngày mai', def: true },
+  { id: 'done', label: 'Hoàn thành nhắc nhở (bấm chuột phải đúng vào mục đó)', def: true },
+  { id: 'postpone', label: 'Dời nhắc nhở sang ngày mai', def: true },
   { id: 'edit', label: 'Sửa mục đang chọn', def: true },
   { id: 'quickDone', label: 'Danh sách "Hoàn thành nhanh" các việc chưa xong', def: true },
   { id: 'newReminder', label: 'Thêm nhắc nhở', def: true },
   { id: 'newEvent', label: 'Thêm ngày nhớ (giỗ, sinh nhật, kỷ niệm…)', def: true },
   { id: 'openApp', label: 'Mở Lịch Việt', def: true },
-  { id: 'openNotes', label: 'Mở danh sách ghi chú', def: false },
+  { id: 'openNotes', label: 'Mở danh sách nhắc nhở', def: false },
   { id: 'openEvents', label: 'Mở danh sách ngày nhớ', def: false },
   { id: 'copyDate', label: 'Sao chép ngày hôm nay (dương + âm lịch)', def: false },
   { id: 'custom', label: 'Tùy chỉnh widget: ẩn/hiện phần, cỡ chữ, số dòng, kiểu gọn', def: true },

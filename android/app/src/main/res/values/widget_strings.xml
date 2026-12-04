@@ -2,6 +2,6 @@
 <resources>
     <string name="widget_large_name">Lịch Việt – Lịch và việc sắp tới</string>
     <string name="widget_small_name">Lịch Việt – Ngày dương và âm</string>
-    <string name="widget_large_desc">Ngày dương, ngày âm, ngày lễ, ngày nhớ và ghi chú sắp tới</string>
+    <string name="widget_large_desc">Ngày dương, ngày âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới</string>
     <string name="widget_small_desc">Ngày dương và ngày âm hôm nay</string>
 </resources>
