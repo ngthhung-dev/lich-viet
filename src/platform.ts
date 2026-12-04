@@ -37,6 +37,8 @@ interface DesktopBridge {
   onWidgetWheel?(cb: (p: { delta: number }) => void): void;
   onWidgetHover?(cb: (p: { x: number; y: number } | null) => void): void;
   copyText?(text: string): void;
+  /** Ghi nhật ký chẩn đoán (chỉ khi có file cờ trong %TEMP%). */
+  debugLog?(s: string): void;
 }
 
 export interface WidgetPrefs {

@@ -156,6 +156,18 @@ function toPage(p: { x?: number; y?: number; fx?: number; fy?: number }) {
   return { x: p.x ?? 0, y: p.y ?? 0 };
 }
 
+/** Nhật ký chẩn đoán chữ chạy (tiến trình chính chỉ ghi khi có file cờ %TEMP%\lichviet-debug-hover). */
+let debugLast = 0;
+function debugHover(src: string, x: number, y: number, li: HTMLElement | null, raw?: unknown) {
+  if (!desktop?.debugLog || Date.now() - debugLast < 200) return;
+  debugLast = Date.now();
+  const items = [...root.querySelectorAll<HTMLElement>('.w-item')];
+  const lab = li?.querySelector<HTMLElement>('.w-label');
+  desktop.debugLog(JSON.stringify({ src, x: Math.round(x), y: Math.round(y), raw, iw: innerWidth, ih: innerHeight, dpr: devicePixelRatio,
+    row: li ? items.indexOf(li) : -1, hoverRow: items.findIndex((e) => e.classList.contains('hover')),
+    mq: items.findIndex((e) => e.querySelector('.marquee')), sw: lab?.scrollWidth, cw: lab?.clientWidth }));
+}
+
 /** Chuột ở tọa độ (x, y) trong cửa sổ widget (null: ra ngoài). */
 function hoverAt(p: { x: number; y: number } | null) {
   const el = p ? document.elementFromPoint(p.x, p.y) : null;
@@ -453,11 +465,23 @@ async function start() {
   desktop?.onWidgetContext?.((p) => { const q = toPage(p); openMenu(document.elementFromPoint(q.x, q.y), p.shift); });
   desktop?.onWidgetWheel?.((p) => wheel(p.delta));
   // Cửa sổ nổi: widget tự nhận chuột. Gắn nền: tiến trình chính báo vị trí chuột trên thẻ.
-  // Đã có vị trí từ hook thì bỏ sự kiện chuột của Chromium (có thể sai/cũ khi nằm dưới lớp icon).
-  let hooked = false;
-  root.addEventListener('mousemove', (ev) => { if (!hooked) hoverItem((ev.target as HTMLElement).closest<HTMLElement>('.w-item')); });
-  root.addEventListener('mouseleave', () => { if (!hooked) hoverItem(null); });
-  desktop?.onWidgetHover?.((p) => { hooked = true; hoverAt(p && toPage(p)); });
+  // Ưu tiên sự kiện chuột của chính widget (cửa sổ nổi, hoặc gắn nền mà vẫn nhận chuột); vị trí do tiến trình
+  // chính báo chỉ dùng khi widget không tự nhận chuột (nằm dưới lớp icon).
+  let nativeAt = 0;
+  const nativeLive = () => Date.now() - nativeAt < 1500;
+  root.addEventListener('mousemove', (ev) => {
+    nativeAt = Date.now();
+    const li = (ev.target as HTMLElement).closest<HTMLElement>('.w-item');
+    hoverItem(li);
+    debugHover('native', ev.clientX, ev.clientY, li);
+  });
+  root.addEventListener('mouseleave', () => { if (nativeLive()) { nativeAt = 0; hoverItem(null); } });
+  desktop?.onWidgetHover?.((p) => {
+    if (nativeLive()) return;
+    const q = p && toPage(p);
+    hoverAt(q);
+    if (q) debugHover('poll', q.x, q.y, document.elementFromPoint(q.x, q.y)?.closest<HTMLElement>('.w-item') ?? null, p);
+  });
   await reload();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());

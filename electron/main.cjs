@@ -264,7 +264,7 @@ function hookWidgetRightClick(w) {
     if (w.isDestroyed()) return;
     const r = pt && embedder.windowRect(w);
     if (!r) return w.webContents.send('widget:hover', null);
-    if (process.env.LICH_DEBUG_HOVER) console.log('hover', JSON.stringify({ pt, r, rel: rel(pt, r) }));
+    debugLog('main ' + JSON.stringify({ pt, r, rel: rel(pt, r), b: w.getBounds(), inset: widgetInset }));
     w.webContents.send('widget:hover', rel(pt, r));
   });
   if (!app.isPackaged) console.log('widget right-click hook:', ok);
@@ -431,6 +431,16 @@ ipcMain.on('widget:action', (e, a) => {
 });
 
 ipcMain.on('clipboard:write', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text.slice(0, 2000)); });
+// Nhật ký chẩn đoán widget: chỉ ghi khi có file cờ %TEMP%\lichviet-debug-hover (kiểm tra tối đa mỗi giây).
+const debugFlag = path.join(app.getPath('temp'), 'lichviet-debug-hover');
+const debugFile = path.join(app.getPath('temp'), 'lichviet-hover.log');
+let debugOn = false, debugChecked = 0;
+function debugLog(s) {
+  if (Date.now() - debugChecked > 1000) { debugChecked = Date.now(); debugOn = fs.existsSync(debugFlag); }
+  if (!debugOn) return;
+  try { if (fs.existsSync(debugFile) && fs.statSync(debugFile).size > 2e6) fs.unlinkSync(debugFile); fs.appendFileSync(debugFile, new Date().toISOString() + ' ' + String(s).slice(0, 2000) + '\n'); } catch { /* bỏ qua */ }
+}
+ipcMain.on('debug:log', (_e, s) => debugLog(s));
 
 function createTray() {
   const img = nativeImage.createFromPath(iconPath('tray.png'));
