@@ -14,6 +14,7 @@ export const WIDGET_MENU: WidgetMenuEntry[] = [
   { id: 'quickDone', label: 'Danh sách "Hoàn thành nhanh" các việc chưa xong', def: true },
   { id: 'newNote', label: 'Thêm ghi chú', def: true },
   { id: 'newReminder', label: 'Thêm nhắc nhở', def: true },
+  { id: 'newEvent', label: 'Thêm ngày nhớ (giỗ, sinh nhật, kỷ niệm…)', def: true },
   { id: 'openApp', label: 'Mở Lịch Việt', def: true },
   { id: 'openNotes', label: 'Mở danh sách ghi chú', def: false },
   { id: 'openEvents', label: 'Mở danh sách ngày nhớ', def: false },
@@ -50,7 +51,7 @@ export interface MenuSpec {
 export type WidgetAction =
   | { type: 'done' | 'postpone' | 'editNote'; id: string }
   | { type: 'editEvent'; id: string }
-  | { type: 'newNote' | 'newReminder' | 'openNotes' | 'openEvents' | 'openWidgetSettings' }
+  | { type: 'newNote' | 'newReminder' | 'newEvent' | 'openNotes' | 'openEvents' | 'openWidgetSettings' }
   | { type: 'look'; widgetLayout?: unknown; widgetDesktop?: unknown };
 
 /** Icon cho menu chuột phải (nét 24x24, cùng kiểu với icon trong app). Màu: tên màu hoặc 'text' (theo màu chữ menu). */
@@ -62,6 +63,7 @@ export const MENU_ICONS = {
   edit: { color: 'text', d: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>' },
   checklist: { color: '#22c55e', d: '<path d="M4 6.5l1.5 1.5L8.5 5M4 12.5l1.5 1.5 3-3M4 18.5l1.5 1.5 3-3M11.5 6.5H20M11.5 12.5H20M11.5 18.5H20"/>' },
   addNote: { color: '#3b82f6', d: '<path d="M13 3.5H5v17h14V9.5"/><path d="M8.5 12h7M8.5 16h5M18 2v6M15 5h6"/>' },
+  addStar: { color: '#a855f7', d: '<path d="M10.5 3.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L3.3 8.8l5-.7z"/><path d="M19 13v8M15 17h8"/>' },
   addBell: { color: '#3b82f6', d: '<path d="M6 9a6 6 0 0 1 8.5-5.5M18 11c0 6 3 8 3 8H3s3-2 3-9M10.3 21.5a1.9 1.9 0 0 0 3.4 0M19 2v6M16 5h6"/>' },
   open: { color: 'text', d: '<path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>' },
   list: { color: 'text', d: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>' },

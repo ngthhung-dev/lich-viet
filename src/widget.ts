@@ -356,6 +356,7 @@ async function openMenu(target: Element | null, all: boolean) {
   group([
     on('newNote') ? item('Thêm ghi chú…', 'addNote', act({ type: 'newNote' })) : null,
     on('newReminder') ? item('Thêm nhắc nhở…', 'addBell', act({ type: 'newReminder' })) : null,
+    on('newEvent') ? item('Thêm ngày nhớ…', 'addStar', act({ type: 'newEvent' })) : null,
   ]);
   group([
     on('openApp') ? item('Mở Lịch Việt', 'open', () => desktop!.widgetOpenApp?.()) : null,

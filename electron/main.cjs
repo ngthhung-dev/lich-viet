@@ -263,6 +263,7 @@ function hookWidgetRightClick(w) {
     const r = pt && embedder.windowRect(w);
     if (!r) return w.webContents.send('widget:hover', null);
     const p = dip(pt.x, pt.y), o = dip(r.left, r.top);
+    if (process.env.LICH_DEBUG_HOVER) console.log('hover', JSON.stringify({ pt, r, p, o, b: w.getBounds(), sf: screen.getDisplayNearestPoint(p).scaleFactor }));
     w.webContents.send('widget:hover', { x: p.x - o.x, y: p.y - o.y });
   });
   if (!app.isPackaged) console.log('widget right-click hook:', ok);
@@ -405,7 +406,7 @@ ipcMain.handle('widget:menu', (e, spec) => new Promise((resolve) => {
 }));
 
 /** Việc widget nhờ cửa sổ chính làm (dữ liệu, đồng bộ nằm ở cửa sổ chính). Mở hộp thoại thì hiện cửa sổ trước. */
-const WIDGET_ACTIONS_SHOW = ['editNote', 'editEvent', 'newNote', 'newReminder', 'openNotes', 'openEvents', 'openWidgetSettings'];
+const WIDGET_ACTIONS_SHOW = ['editNote', 'editEvent', 'newNote', 'newReminder', 'newEvent', 'openNotes', 'openEvents', 'openWidgetSettings'];
 ipcMain.on('widget:action', (e, a) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents || !a || typeof a.type !== 'string') return;
   if (!win || win.isDestroyed()) createWindow(false);

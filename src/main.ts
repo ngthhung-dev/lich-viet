@@ -97,6 +97,10 @@ function handleWidgetAction(a: WidgetAction) {
       else openNoteDialog(undefined, iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), '08:00');
       break;
     }
+    case 'newEvent':
+      go('events');
+      openEventDialog();
+      break;
     case 'openNotes': go('notes'); break;
     case 'openEvents': go('events'); break;
     case 'openWidgetSettings':

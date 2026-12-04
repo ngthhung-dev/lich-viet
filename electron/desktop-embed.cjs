@@ -149,7 +149,16 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
   if (!a || !a.SetWindowsHookExW || hook) return false;
   let swallowing = false;
   const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A, WM_MOUSEMOVE = 0x200;
-  let inside = false, lastHover = 0;
+  let inside = false, lastHover = 0, pendingHover = null, hoverTimer = null;
+  const flushHover = () => {
+    hoverTimer = null;
+    const q = pendingHover;
+    pendingHover = null;
+    lastHover = Date.now();
+    if (!q || win.isDestroyed()) return;
+    const ok = onDesktop(q.x, q.y);
+    if (ok || inside) { inside = ok; onHover(ok ? q : null); }
+  };
   const onDesktop = (x, y) => {
     let w = a.WindowFromPoint({ x, y });
     // Lên tới cửa sổ cấp cao nhất: Progman (24H2+) hoặc WorkerW (cấu trúc cũ) là màn hình nền.
@@ -160,18 +169,19 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
   const proc = a.koffi.register((code, wParam, info) => {
     try {
       // Rê chuột trên thẻ widget gắn nền: báo vị trí (không chặn chuột), tối đa ~25 lần/giây.
+      // Luôn báo vị trí cuối cùng (kéo nhanh rồi dừng vẫn trúng đúng dòng đang trỏ).
       if (code >= 0 && wParam === WM_MOUSEMOVE && onHover && !win.isDestroyed()) {
         const p = a.koffi.decode(info, 'MSLLHOOK');
         const c = isEmbedded(win) ? getCard() : null;
-        const now = Date.now();
         const inCard = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom;
-        if (inCard && now - lastHover >= 40) {
-          lastHover = now;
-          const ok = onDesktop(p.x, p.y);
-          if (ok || inside) { inside = ok; setImmediate(() => onHover(ok ? p : null)); }
-        } else if (!inCard && inside) {
-          inside = false;
-          setImmediate(() => onHover(null));
+        if (inCard) {
+          pendingHover = { x: p.x, y: p.y };
+          if (!hoverTimer) hoverTimer = setTimeout(flushHover, Math.max(0, 40 - (Date.now() - lastHover)));
+        } else if (inside || hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+          pendingHover = null;
+          if (inside) { inside = false; setImmediate(() => onHover(null)); }
         }
       }
       // Con lăn trên thẻ widget gắn nền: cuộn danh sách của widget (không cho Explorer nhận).
