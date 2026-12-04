@@ -1,5 +1,6 @@
 import './style.css';
 import { h, icon } from './dom.ts';
+import { centerBigNumber } from './big-number.ts';
 import {
   solarToLunar, lunarToSolar, yearCanChi, monthCanChi, dayCanChi, hourCanChi, tietKhi, gioHoangDao,
   lunarMonthName, leapMonthOfYear, jdFromDate, jdToDate,
@@ -367,13 +368,13 @@ function renderDayDetail() {
   const diff = jdFromDate(d.day, d.month, d.year) - jdFromDate(today.day, today.month, today.year);
   const rel = diff === 0 ? 'Hôm nay' : diff === 1 ? 'Ngày mai' : diff === -1 ? 'Hôm qua' : diff > 0 ? `${diff} ngày nữa` : `${-diff} ngày trước`;
 
+  // Số ngày lớn căn giữa dòng ngắn hơn (thứ ở trên / tháng năm ở dưới).
+  const dhWd = h('div', { class: 'dh-wd' }, `${WEEKDAYS[wd]} · ${rel}`), dhNum = h('div', { class: 'dh-num' }, d.day), dhMy = h('div', { class: 'dh-my' }, `Tháng ${d.month} năm ${d.year}`);
+  const dhLeft = h('div', { class: 'dh-left' }, dhWd, dhNum, dhMy);
+  centerBigNumber(dhLeft, dhNum, [dhWd, dhMy]);
   return h('section', { class: 'card day' },
     h('div', { class: 'day-hero' + (wd === 0 || items.holidays.some((x) => x.dayOff) ? ' red' : '') },
-      h('div', { class: 'dh-left' },
-        h('div', { class: 'dh-wd' }, `${WEEKDAYS[wd]} · ${rel}`),
-        h('div', { class: 'dh-num' }, d.day),
-        h('div', { class: 'dh-my' }, `Tháng ${d.month} năm ${d.year}`),
-      ),
+      dhLeft,
       h('div', { class: 'dh-right' },
         h('div', { class: 'dh-lnum' }, l.day),
         h('div', { class: 'dh-lmonth' }, `Tháng ${lunarMonthName(l.month, l.leap)}`),

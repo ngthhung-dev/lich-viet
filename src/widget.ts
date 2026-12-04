@@ -7,6 +7,7 @@ import type { AppData } from './model.ts';
 import { applyWidgetColors, widgetSize, widgetLayout, SIZE_LIMITS, type ThemeMode, type WidgetPart, type WidgetLayout } from './theme.ts';
 import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction } from './widget-menu.ts';
 import { isRepeating } from './reminders.ts';
+import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
 
 const root = document.getElementById('widget')!;
@@ -112,6 +113,7 @@ function render() {
   const list = card.querySelector<HTMLElement>('.w-list');
   if (list) list.scrollTop = keepScroll;
   scrollHints();
+  centerBigNumber(root.querySelector('.w-date'), root.querySelector('.w-day'), [root.querySelector('.w-wd'), root.querySelector('.w-my')]);
   // Vẽ lại giữ chữ chạy ở dòng đang rê chuột.
   if (hoverId) { const id = hoverId; hoverId = null; hoverItem(root.querySelector<HTMLElement>(`.w-item[data-key="${CSS.escape(id)}"]`)); }
   // Báo kích thước để cửa sổ widget ôm vừa nội dung.
