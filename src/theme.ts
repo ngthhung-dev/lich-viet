@@ -136,3 +136,44 @@ export function widgetSize(v: Partial<WidgetSize> | undefined, kind: 'desktop' |
     typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def;
   return { scale: clamp(v?.scale, lim.scale, d.scale), rows: Math.round(clamp(v?.rows, lim.rows, d.rows)) };
 }
+
+/** Bố trí widget: thứ tự các phần, thành phần ẩn, vị trí số ngày, khoảng cách dòng. */
+export type WidgetPart = 'head' | 'hol' | 'list';
+export interface WidgetLayout {
+  order: WidgetPart[];
+  /** Thành phần ẩn: phần (head, hol, list) hoặc chi tiết (day, weekday, month, lunar, canchi, title, when, icon, time, open). */
+  hide: string[];
+  dayPos: 'left' | 'right' | 'top';
+  compact: boolean;
+}
+export const WIDGET_PARTS: { key: WidgetPart; label: string }[] = [
+  { key: 'head', label: 'Ngày hôm nay' },
+  { key: 'hol', label: 'Ngày lễ hôm nay' },
+  { key: 'list', label: 'Danh sách sắp tới' },
+];
+export const WIDGET_DETAILS: { key: string; label: string; part: WidgetPart; desktopOnly?: boolean }[] = [
+  { part: 'head', key: 'day', label: 'Số ngày lớn' },
+  { part: 'head', key: 'weekday', label: 'Thứ' },
+  { part: 'head', key: 'month', label: 'Tháng, năm' },
+  { part: 'head', key: 'lunar', label: 'Ngày âm lịch' },
+  { part: 'head', key: 'canchi', label: 'Can chi của ngày' },
+  { part: 'head', key: 'open', label: 'Nút mở app', desktopOnly: true },
+  { part: 'list', key: 'title', label: 'Tiêu đề "Sắp tới"' },
+  { part: 'list', key: 'when', label: 'Cột ngày (Hôm nay, T4 10/12…)' },
+  { part: 'list', key: 'icon', label: 'Biểu tượng loại việc' },
+  { part: 'list', key: 'time', label: 'Giờ / ngày âm bên phải' },
+];
+export const DEFAULT_LAYOUT: WidgetLayout = { order: ['head', 'hol', 'list'], hide: [], dayPos: 'left', compact: false };
+
+export function widgetLayout(v: Partial<WidgetLayout> | undefined): WidgetLayout {
+  const parts = WIDGET_PARTS.map((p) => p.key);
+  const order = Array.isArray(v?.order) ? v!.order.filter((p, i, a) => parts.includes(p) && a.indexOf(p) === i) : [];
+  for (const p of parts) if (!order.includes(p)) order.push(p);
+  const known = [...parts, ...WIDGET_DETAILS.map((d) => d.key)] as string[];
+  return {
+    order,
+    hide: Array.isArray(v?.hide) ? v!.hide.filter((k) => known.includes(k)) : [],
+    dayPos: v?.dayPos === 'right' || v?.dayPos === 'top' ? v.dayPos : 'left',
+    compact: v?.compact === true,
+  };
+}

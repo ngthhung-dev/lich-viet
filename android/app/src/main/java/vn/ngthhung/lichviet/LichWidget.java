@@ -22,6 +22,7 @@ import android.graphics.Shader;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -45,11 +46,6 @@ public class LichWidget extends AppWidgetProvider {
     private static final String[] WEEKDAYS = {"Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
     private static final String[] WD_SHORT = {"CN", "T2", "T3", "T4", "T5", "T6", "T7"};
     private static final int ROWS = 8;
-    private static final int[] ROW_IDS = {R.id.w_row1, R.id.w_row2, R.id.w_row3, R.id.w_row4, R.id.w_row5, R.id.w_row6, R.id.w_row7, R.id.w_row8};
-    private static final int[] WHEN_IDS = {R.id.w_when1, R.id.w_when2, R.id.w_when3, R.id.w_when4, R.id.w_when5, R.id.w_when6, R.id.w_when7, R.id.w_when8};
-    private static final int[] DOT_IDS = {R.id.w_dot1, R.id.w_dot2, R.id.w_dot3, R.id.w_dot4, R.id.w_dot5, R.id.w_dot6, R.id.w_dot7, R.id.w_dot8};
-    private static final int[] LABEL_IDS = {R.id.w_label1, R.id.w_label2, R.id.w_label3, R.id.w_label4, R.id.w_label5, R.id.w_label6, R.id.w_label7, R.id.w_label8};
-    private static final int[] TIME_IDS = {R.id.w_time1, R.id.w_time2, R.id.w_time3, R.id.w_time4, R.id.w_time5, R.id.w_time6, R.id.w_time7, R.id.w_time8};
 
     /** Cỡ nhỏ chỉ hiện ngày; lớp con ghi đè. */
     protected boolean large() { return true; }
@@ -89,11 +85,12 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     static RemoteViews build(Context ctx, boolean large, Bundle opts) {
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), large ? R.layout.widget_large : R.layout.widget_small);
+        String pkg = ctx.getPackageName();
         Calendar now = Calendar.getInstance();
         int d = now.get(Calendar.DAY_OF_MONTH), m = now.get(Calendar.MONTH) + 1, y = now.get(Calendar.YEAR);
         int[] l = LunarCalc.solarToLunar(d, m, y);
         String lunar = l[0] + "/" + l[1] + (l[3] == 1 ? " nhuận" : "") + " " + LunarCalc.yearCanChi(l[2]);
+        String weekday = WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1];
 
         JSONObject payload = null;
         try {
@@ -103,16 +100,6 @@ public class LichWidget extends AppWidgetProvider {
         } catch (Exception ignored) { }
         Style st = Style.of(ctx, payload);
 
-        v.setTextViewText(R.id.w_day, String.valueOf(d));
-        v.setTextViewText(R.id.w_weekday, WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1]);
-        v.setTextViewText(R.id.w_month, "Tháng " + m + ", " + y);
-        v.setTextViewText(R.id.w_lunar, "Âm lịch " + lunar);
-
-        Intent open = new Intent(ctx, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.w_root, pi);
-
         // Kích thước khung (dp) theo hướng dọc màn hình.
         float wDp = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) : 0;
         float hDp = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) : 0;
@@ -120,29 +107,38 @@ public class LichWidget extends AppWidgetProvider {
         if (hDp < 40) hDp = large ? 220 : 150;
         float dens = Math.min(2f, ctx.getResources().getDisplayMetrics().density);
 
-        // Phần chữ ngày hôm nay
-        text(v, R.id.w_weekday, st.headText, 1f, large ? 15 : 14, st.scale);
-        text(v, R.id.w_day, st.headText, 1f, large ? 40 : 44, st.scale);
-        text(v, R.id.w_month, st.headText, 0.93f, 12, st.scale);
-        text(v, R.id.w_lunar, st.headText, 1f, 12, st.scale);
+        Intent open = new Intent(ctx, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         if (!large) {
-            v.setImageViewBitmap(R.id.w_head_img, gradient(wDp, hDp, dens, st.head1, st.head2, true));
+            RemoteViews v = new RemoteViews(pkg, R.layout.widget_small);
+            v.setOnClickPendingIntent(R.id.w_root, pi);
+            v.setTextViewText(R.id.w_day, String.valueOf(d));
+            v.setTextViewText(R.id.w_weekday, weekday);
+            v.setTextViewText(R.id.w_month, "Tháng " + m + ", " + y);
+            v.setTextViewText(R.id.w_lunar, "Âm lịch " + lunar);
+            text(v, R.id.w_weekday, st.headText, 1f, 14, st.scale);
+            text(v, R.id.w_day, st.headText, 1f, 44, st.scale);
+            text(v, R.id.w_month, st.headText, 0.93f, 12, st.scale);
+            text(v, R.id.w_lunar, st.headText, 1f, 12, st.scale);
+            show(v, R.id.w_weekday, st.shows("weekday"));
+            show(v, R.id.w_day, st.shows("day"));
+            show(v, R.id.w_month, st.shows("month"));
+            show(v, R.id.w_lunar, st.shows("lunar"));
+            v.setImageViewBitmap(R.id.w_head_img, gradient(wDp, hDp, dens, st.head1, st.head2, true, true));
             return v;
         }
 
-        float headDp = 20 + 70 * st.scale;
-        v.setImageViewBitmap(R.id.w_head_img, gradient(wDp, headDp, dens, st.head1, st.head2, false));
+        RemoteViews v = new RemoteViews(pkg, R.layout.widget_large);
+        v.setOnClickPendingIntent(R.id.w_root, pi);
         v.setInt(R.id.w_bg_img, "setColorFilter", st.bg | 0xFF000000);
         v.setInt(R.id.w_bg_img, "setImageAlpha", Color.alpha(st.bg));
-        text(v, R.id.w_canchi, st.headText, 0.8f, 12, st.scale);
-        text(v, R.id.w_hol, st.hol, 1f, 13, st.scale);
-        text(v, R.id.w_sec, st.muted, 1f, 11, st.scale);
-        text(v, R.id.w_empty, st.muted, 1f, 12, st.scale);
+        v.removeAllViews(R.id.w_parts);
 
-        v.setTextViewText(R.id.w_canchi, "Ngày " + LunarCalc.dayCanChi(d, m, y));
         String today = String.format(Locale.US, "%04d-%02d-%02d", y, m, d);
         String nowHm = String.format(Locale.US, "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+        int pad = st.compact ? 1 : 3;
 
         // Ngày lễ hôm nay
         String hol = "";
@@ -154,18 +150,77 @@ public class LichWidget extends AppWidgetProvider {
                 hol = sb.toString();
             }
         }
-        v.setTextViewText(R.id.w_hol, hol);
-        v.setViewVisibility(R.id.w_hol, hol.isEmpty() ? View.GONE : View.VISIBLE);
 
-        // Việc sắp tới: từ hôm nay trở đi, việc lặp chỉ lấy lần gần nhất chưa qua giờ.
-        int max = Math.min(ROWS, st.rows);
-        v.setViewVisibility(R.id.w_sec, max > 0 ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.w_list, max > 0 ? View.VISIBLE : View.GONE);
+        // Các phần sẽ hiện, theo thứ tự đã chọn (để biết phần đầu nằm ở trên / dưới cùng mà bo góc).
+        List<String> parts = new ArrayList<>();
+        for (String p : st.order) {
+            if (!st.shows(p)) continue;
+            if (p.equals("hol") && hol.isEmpty()) continue;
+            if (p.equals("list") && st.rows == 0) continue;
+            parts.add(p);
+        }
+
+        for (int pi2 = 0; pi2 < parts.size(); pi2++) {
+            String part = parts.get(pi2);
+            if (part.equals("head")) {
+                boolean top = st.dayPos.equals("top");
+                RemoteViews hv = new RemoteViews(pkg, top ? R.layout.widget_part_head_top : R.layout.widget_part_head);
+                boolean right = st.dayPos.equals("right");
+                int dayId = right ? R.id.w_day_end : R.id.w_day;
+                hv.setTextViewText(dayId, String.valueOf(d));
+                hv.setTextViewText(R.id.w_weekday, weekday);
+                hv.setTextViewText(R.id.w_month, "Tháng " + m + ", " + y);
+                hv.setTextViewText(R.id.w_lunar, "Âm lịch: " + lunar);
+                hv.setTextViewText(R.id.w_canchi, "Ngày " + LunarCalc.dayCanChi(d, m, y));
+                text(hv, dayId, st.headText, 1f, top ? 34 : 40, st.scale);
+                text(hv, R.id.w_weekday, st.headText, 1f, 15, st.scale);
+                text(hv, R.id.w_month, st.headText, 0.93f, 12, st.scale);
+                text(hv, R.id.w_lunar, st.headText, 1f, 12, st.scale);
+                text(hv, R.id.w_canchi, st.headText, 0.8f, 12, st.scale);
+                if (!top) {
+                    show(hv, R.id.w_day, !right && st.shows("day"));
+                    show(hv, R.id.w_day_end, right && st.shows("day"));
+                    if (right) {
+                        hv.setInt(R.id.w_date_col, "setGravity", Gravity.END);
+                        for (int id : new int[]{R.id.w_weekday, R.id.w_month, R.id.w_lunar, R.id.w_canchi}) hv.setInt(id, "setGravity", Gravity.END);
+                    }
+                } else show(hv, R.id.w_day, st.shows("day"));
+                show(hv, R.id.w_weekday, st.shows("weekday"));
+                show(hv, R.id.w_month, st.shows("month"));
+                show(hv, R.id.w_lunar, st.shows("lunar"));
+                show(hv, R.id.w_canchi, st.shows("canchi"));
+                int vp = st.compact ? 7 : 10;
+                int px14 = Math.round(14 * ctx.getResources().getDisplayMetrics().density);
+                int pxv = Math.round(vp * ctx.getResources().getDisplayMetrics().density);
+                hv.setViewPadding(R.id.w_head_box, px14, pxv, px14, pxv);
+                float headDp = headHeightDp(st, top);
+                hv.setImageViewBitmap(R.id.w_head_img, gradient(wDp, headDp, dens, st.head1, st.head2, pi2 == 0, pi2 == parts.size() - 1));
+                v.addView(R.id.w_parts, hv);
+            } else if (part.equals("hol")) {
+                RemoteViews hv = new RemoteViews(pkg, R.layout.widget_part_hol);
+                hv.setTextViewText(R.id.w_hol, hol);
+                text(hv, R.id.w_hol, st.hol, 1f, 13, st.scale);
+                v.addView(R.id.w_parts, hv);
+            } else {
+                addList(ctx, v, st, payload, today, nowHm, now, pad);
+            }
+        }
+        return v;
+    }
+
+    /** Tiêu đề + các dòng việc sắp tới: từ hôm nay trở đi, việc lặp chỉ lấy lần gần nhất chưa qua giờ. */
+    private static void addList(Context ctx, RemoteViews v, Style st, JSONObject payload, String today, String nowHm, Calendar now, int padDp) {
+        String pkg = ctx.getPackageName();
+        if (st.shows("title")) {
+            RemoteViews t = new RemoteViews(pkg, R.layout.widget_part_title);
+            text(t, R.id.w_sec, st.muted, 1f, 11, st.scale);
+            v.addView(R.id.w_parts, t);
+        }
         List<JSONObject> rows = new ArrayList<>();
         if (payload != null) {
             JSONArray items = payload.optJSONArray("items");
             Set<String> seen = new HashSet<>();
-            for (int i = 0; items != null && i < items.length() && rows.size() < max; i++) {
+            for (int i = 0; items != null && i < items.length() && rows.size() < Math.min(ROWS, st.rows); i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null) continue;
                 String date = it.optString("date");
@@ -177,25 +232,48 @@ public class LichWidget extends AppWidgetProvider {
                 rows.add(it);
             }
         }
-        v.setViewVisibility(R.id.w_empty, rows.isEmpty() ? View.VISIBLE : View.GONE);
-        for (int i = 0; i < ROWS; i++) {
-            if (i >= rows.size()) { v.setViewVisibility(ROW_IDS[i], View.GONE); continue; }
-            JSONObject it = rows.get(i);
-            v.setViewVisibility(ROW_IDS[i], View.VISIBLE);
+        if (rows.isEmpty()) {
+            RemoteViews e = new RemoteViews(pkg, R.layout.widget_part_empty);
+            text(e, R.id.w_empty, st.muted, 1f, 12, st.scale);
+            v.addView(R.id.w_parts, e);
+        }
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int px14 = Math.round(14 * density), pv = Math.round(padDp * density);
+        for (JSONObject it : rows) {
+            RemoteViews r = new RemoteViews(pkg, R.layout.widget_part_row);
+            r.setViewPadding(R.id.w_row, px14, pv, px14, pv);
             String date = it.optString("date");
-            v.setTextViewText(WHEN_IDS[i], whenLabel(date, today, now));
-            text(v, WHEN_IDS[i], date.equals(today) ? st.accent : st.muted, 1f, 12, st.scale);
-            if (Build.VERSION.SDK_INT >= 31) v.setViewLayoutWidth(WHEN_IDS[i], 62 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
+            r.setTextViewText(R.id.w_when, whenLabel(date, today, now));
+            text(r, R.id.w_when, date.equals(today) ? st.accent : st.muted, 1f, 12, st.scale);
+            if (Build.VERSION.SDK_INT >= 31) r.setViewLayoutWidth(R.id.w_when, 62 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
+            show(r, R.id.w_when, st.shows("when"));
             String kind = it.optString("kind");
-            text(v, DOT_IDS[i], "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note, 1f, 10, st.scale);
-            v.setTextViewText(LABEL_IDS[i], it.optString("label"));
-            text(v, LABEL_IDS[i], st.text, 1f, 14, st.scale);
+            text(r, R.id.w_dot, "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note, 1f, 10, st.scale);
+            show(r, R.id.w_dot, st.shows("icon"));
+            r.setTextViewText(R.id.w_label, it.optString("label"));
+            text(r, R.id.w_label, st.text, 1f, 14, st.scale);
             String extra = it.optString("time", "");
             if (extra.isEmpty() && it.has("lunar")) extra = it.optString("lunar") + " âm";
-            v.setTextViewText(TIME_IDS[i], extra);
-            text(v, TIME_IDS[i], st.muted, 1f, 12, st.scale);
+            r.setTextViewText(R.id.w_time, extra);
+            text(r, R.id.w_time, st.muted, 1f, 12, st.scale);
+            show(r, R.id.w_time, st.shows("time") && !extra.isEmpty());
+            v.addView(R.id.w_parts, r);
         }
-        return v;
+        v.addView(R.id.w_parts, new RemoteViews(pkg, R.layout.widget_part_space));
+    }
+
+    private static void show(RemoteViews v, int id, boolean on) {
+        v.setViewVisibility(id, on ? View.VISIBLE : View.GONE);
+    }
+
+    /** Ước lượng chiều cao phần đầu (dp) để vẽ ảnh nền đúng tỉ lệ. */
+    private static float headHeightDp(Style st, boolean top) {
+        float lines = 0;
+        if (st.shows("weekday")) lines += 20;
+        for (String k : new String[]{"month", "lunar", "canchi"}) if (st.shows(k)) lines += 16;
+        float day = st.shows("day") ? (top ? 40 : 47) : 0;
+        float pad = st.compact ? 14 : 20;
+        return pad + (top ? day + lines : Math.max(day, lines)) * st.scale;
     }
 
     /** Màu (nhân thêm độ đậm) và cỡ chữ (sp, nhân tỉ lệ) cho một TextView. */
@@ -205,20 +283,20 @@ public class LichWidget extends AppWidgetProvider {
         v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * scale);
     }
 
-    /** Ảnh nền chuyển màu bo góc 18dp; vẽ theo kích thước khung để góc không bị méo khi giãn. */
-    private static Bitmap gradient(float wDp, float hDp, float dens, int c1, int c2, boolean allCorners) {
+    /** Ảnh nền chuyển màu bo góc 18dp (trên / dưới tùy vị trí); vẽ theo kích thước khung để góc không bị méo khi giãn. */
+    private static Bitmap gradient(float wDp, float hDp, float dens, int c1, int c2, boolean roundTop, boolean roundBottom) {
         int w = Math.max(8, Math.round(wDp * dens)), h = Math.max(8, Math.round(hDp * dens));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new LinearGradient(0, 0, w, allCorners ? h : h * 0.4f, c1, c2, Shader.TileMode.CLAMP));
+        boolean all = roundTop && roundBottom;
+        p.setShader(new LinearGradient(0, 0, w, all ? h : h * 0.4f, c1, c2, Shader.TileMode.CLAMP));
         float r = 18 * dens;
         cv.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
-        if (!allCorners) {
-            // Chỉ bo hai góc trên: tô lại nửa dưới thành góc vuông (dùng chế độ SRC để không cộng dồn độ đậm).
-            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));
-            cv.drawRect(0, h / 2f, w, h, p);
-        }
+        // Tô lại thành góc vuông ở phía không bo (chế độ SRC để không cộng dồn độ đậm).
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));
+        if (!roundTop) cv.drawRect(0, 0, w, h / 2f, p);
+        if (!roundBottom) cv.drawRect(0, h / 2f, w, h, p);
         return b;
     }
 
@@ -227,6 +305,12 @@ public class LichWidget extends AppWidgetProvider {
         int bg, head1, head2, headText, text, muted, accent, event, hol, note;
         float scale = 1f;
         int rows = 5;
+        String[] order = {"head", "hol", "list"};
+        Set<String> hide = new HashSet<>();
+        String dayPos = "left";
+        boolean compact;
+
+        boolean shows(String k) { return !hide.contains(k); }
 
         static Style of(Context ctx, JSONObject payload) {
             Resources r = ctx.getResources();
@@ -261,6 +345,15 @@ public class LichWidget extends AppWidgetProvider {
             }
             s.scale = (float) Math.max(0.8, Math.min(1.5, o.optDouble("scale", 1)));
             s.rows = Math.max(0, Math.min(ROWS, o.optInt("rows", 5)));
+            JSONObject lay = o.optJSONObject("layout");
+            if (lay != null) {
+                JSONArray ord = lay.optJSONArray("order");
+                if (ord != null && ord.length() == 3) s.order = new String[]{ord.optString(0), ord.optString(1), ord.optString(2)};
+                JSONArray hd = lay.optJSONArray("hide");
+                for (int i = 0; hd != null && i < hd.length(); i++) s.hide.add(hd.optString(i));
+                s.dayPos = lay.optString("dayPos", "left");
+                s.compact = lay.optBoolean("compact", false);
+            }
             return s;
         }
 

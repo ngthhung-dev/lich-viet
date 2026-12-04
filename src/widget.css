@@ -98,3 +98,19 @@ body.embedded .w-list { cursor: default; }
   -webkit-app-region: no-drag; border: 0; border-radius: 8px; padding: 4px 12px;
   background: #1f1300; color: #fff; font: inherit; cursor: pointer;
 }
+
+/* Bố trí: số ngày bên phải / ở trên, kiểu gọn */
+.w-head.day-right { flex-direction: row-reverse; }
+.w-head.day-right .w-date { text-align: right; }
+.w-head.day-right .w-open { order: 3; }
+.w-head.day-top { flex-direction: column; gap: 2px; position: relative; text-align: center; }
+.w-head.day-top .w-date { align-items: center; }
+.w-head.day-top .w-open { position: absolute; top: 10px; right: 10px; }
+.w-card > .w-part-list:first-child .w-sec, .w-card > .w-hol:first-child { padding-top: 10px; }
+body.compact .w-head { padding: 8px 12px; gap: 10px; }
+body.compact .w-day { font-size: 36px; min-width: 44px; }
+body.compact .w-hol { padding: 5px 12px; }
+body.compact .w-sec { padding: 6px 12px 0; }
+body.compact .w-list { padding: 0 6px 6px; }
+body.compact .w-item { padding: 2px 6px; }
+.w-blank { padding: 4px 0; }

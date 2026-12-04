@@ -23,6 +23,7 @@ import { dateInput, closeDatePop } from './datepicker.ts';
 import { CloudSync, viError, type SyncStatus } from './sync.ts';
 import { applyAppColors, widgetSize, SIZE_LIMITS, type ThemeMode } from './theme.ts';
 import { colorCard } from './color-editor.ts';
+import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
 import { updateAndroidWidget } from './android-widget.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 
@@ -96,6 +97,7 @@ function applyTheme() {
 let lookTimer: number | undefined;
 function lookChanged() {
   persist();
+  refreshWidgetPreviews();
   cloud?.localChanged();
   window.clearTimeout(lookTimer);
   lookTimer = window.setTimeout(() => updateAndroidWidget(data), 400);
@@ -1190,8 +1192,9 @@ function renderSettingsView() {
           h('option', { value: 'dark', selected: s.theme === 'dark' }, 'Tối'))),
       desktop ? h('label', { class: 'check' }, autoStart, 'Chạy cùng Windows (ẩn dưới khay hệ thống để nhắc)') : null,
     ),
-    colorCard({ settings: s, mode: themeMode, onChange: (t) => { if (t === 'app') applyTheme(); lookChanged(); } }),
+    colorCard({ settings: s, mode: themeMode, widgetKind: widgetKind(), onChange: (t) => { if (t === 'app') applyTheme(); lookChanged(); } }),
     renderWidgetCard(),
+    widgetKind() ? layoutCard({ data: () => data, mode: themeMode, kind: widgetKind()!, onChange: lookChanged }) : null,
     h('section', { class: 'card' },
       h('h3', null, 'Danh sách ngày lễ'),
       h('p', { class: 'muted' }, 'Bỏ chọn để tắt nhắc riêng ngày lễ đó. ',
@@ -1271,6 +1274,13 @@ function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
         p.moving ? 'Xong, gắn lại' : 'Đổi vị trí'),
       p.moving ? h('span', { class: 'muted' }, 'Kéo phần đầu widget tới chỗ mới rồi bấm "Xong".') : null),
   );
+}
+
+/** Nền tảng có widget: Windows (desktop), Android (mobile); bản web chỉ hiện khi chạy dev để thử. */
+function widgetKind(): 'desktop' | 'mobile' | null {
+  if (platformName === 'android') return 'mobile';
+  if (desktop?.widgetGet) return 'desktop';
+  return import.meta.env.DEV && !isNative ? 'desktop' : null;
 }
 
 /** Thanh kéo kích thước (phóng to) và số dòng việc sắp tới của widget. */

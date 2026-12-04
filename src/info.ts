@@ -149,6 +149,7 @@ export function renderHelp(onClose?: () => void) {
       ul(
         ['Cài đặt → Hiển thị: chọn giao diện ', b('Sáng / Tối / Theo hệ thống'), ', tuần bắt đầu từ thứ Hai hoặc Chủ nhật.'],
         ['Cài đặt → ', b('Màu sắc'), ': đổi màu và độ trong suốt từng thành phần của ', b('Ứng dụng'), ' hoặc ', b('Widget'), '. Mỗi chế độ Sáng / Tối có bộ màu riêng; bấm ', b('Bộ màu nhanh'), ' để đổi nhanh, nút ↺ để trả về màu mặc định. Màu được đồng bộ theo tài khoản.'],
+        ['Cài đặt → ', b('Bố trí widget'), ': đổi thứ tự các phần (ngày hôm nay, ngày lễ, danh sách sắp tới), ẩn / hiện từng thành phần, đặt số ngày bên trái, bên phải hoặc ở trên, chọn kiểu gọn; có khung xem trước ngay bên dưới.'],
       )),
 
     h('p', { class: 'muted center' }, `${APP_NAME} by ${APP_AUTHOR} · ${APP_COPYRIGHT}`),

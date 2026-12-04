@@ -1,5 +1,6 @@
 // Thẻ "Màu sắc" trong Cài đặt: chỉnh màu + độ trong suốt từng thành phần của app và widget.
 import { h, icon } from './dom.ts';
+import { widgetPreview } from './layout-editor.ts';
 import type { Settings } from './model.ts';
 import {
   APP_TOKENS, WIDGET_TOKENS, PRESETS, resolveColors, splitColor, toHex8, cssColor, isColor,
@@ -8,6 +9,8 @@ import {
 
 interface Opts {
   settings: Settings;
+  /** Có widget trên nền tảng này: 'desktop' / 'mobile' (để xem trước); null nếu không có. */
+  widgetKind: 'desktop' | 'mobile' | null;
   /** Chế độ đang hiển thị (Sáng / Tối). */
   mode(): ThemeMode;
   /** Gọi sau mỗi lần đổi màu (áp dụng ngay, lưu, đồng bộ). */
@@ -96,6 +99,7 @@ export function colorCard(o: Opts): HTMLElement {
           class: 'ce-preset', title: p.name, onclick: () => applyPreset(p.c),
           style: `background:linear-gradient(120deg, ${p.c[0]}, ${p.c[1]}, ${p.c[2]})`,
         }))),
+      target === 'widget' && o.widgetKind ? widgetPreview(o.widgetKind) : null,
       ...[...groups].map(([g, list]) => h('div', { class: 'ce-group' }, h('div', { class: 'ce-gtitle' }, g), list.map(row))),
       h('div', { class: 'day-actions' },
         h('button', { class: 'btn outline', disabled: !changedCount, onclick: () => { write({}); draw(); } },

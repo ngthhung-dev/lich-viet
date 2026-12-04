@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Danh sách trống. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_empty"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+    android:text="Không có ngày nhớ hay ghi chú nào sắp tới. Mở app để cập nhật."
+    android:textColor="@color/w_muted" android:textSize="12sp" />

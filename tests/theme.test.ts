@@ -36,3 +36,15 @@ test('gói widget Android có màu và kích thước; màu được đồng b�
   d.settings.colors = {};
   assert.deepEqual(pickSettings(d.settings).colors, {});
 });
+
+test('bố trí widget: chuẩn hóa thứ tự, bỏ khóa lạ, đưa vào gói Android', async () => {
+  const { widgetLayout } = await import('../src/theme.ts');
+  const l = widgetLayout({ order: ['list', 'list', 'xx' as never], hide: ['canchi', 'bad'], dayPos: 'top', compact: true });
+  assert.deepEqual(l.order, ['list', 'head', 'hol']);
+  assert.deepEqual(l.hide, ['canchi']);
+  assert.equal(l.dayPos, 'top');
+  assert.deepEqual(widgetLayout(undefined), { order: ['head', 'hol', 'list'], hide: [], dayPos: 'left', compact: false });
+  const d = emptyData();
+  d.settings.widgetLayout = { order: ['hol', 'head', 'list'], hide: ['icon'], dayPos: 'right', compact: false };
+  assert.equal(JSON.parse(androidWidgetPayload(d)).style.layout.dayPos, 'right');
+});
