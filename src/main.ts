@@ -134,21 +134,33 @@ function toast(msg: string) {
   }, 2600);
 }
 
+/** Chế độ Sáng / Tối thật của app (theo cài đặt hoặc theo hệ thống). */
 function themeMode(): ThemeMode {
   const t = data.settings.theme;
   return t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
 }
 
+/** Đang chỉnh bộ màu của chế độ còn lại trong thẻ Màu sắc: xem tạm app ở chế độ đó (chỉ trong trang Cài đặt). */
+let themePreview: ThemeMode | null = null;
+
 function applyTheme() {
-  const mode = themeMode();
+  const mode = themePreview ?? themeMode();
   document.documentElement.dataset.theme = mode;
   applyAppColors(document.documentElement, data.settings.colors, mode);
 }
 
 /** Đổi màu / kích thước widget: lưu, đồng bộ, cập nhật widget mà không vẽ lại trang (giữ thanh kéo đang kéo). */
 let lookTimer: number | undefined;
+let lookSaveAt = 0;
+let lookSaveTimer: number | undefined;
 function lookChanged() {
-  persist();
+  // Lưu dồn tối đa ~8 lần/giây (thay vì chờ ngừng tay) để widget trên màn hình nền đổi theo ngay khi đang kéo màu.
+  window.clearTimeout(saveTimer);
+  window.clearTimeout(lookSaveTimer);
+  lookSaveTimer = window.setTimeout(() => {
+    lookSaveAt = Date.now();
+    saveData(data).catch((e) => toast('Lỗi lưu dữ liệu: ' + e));
+  }, Math.max(0, 120 - (Date.now() - lookSaveAt)));
   refreshWidgetPreviews();
   cloud?.localChanged();
   window.clearTimeout(lookTimer);
@@ -158,6 +170,7 @@ function lookChanged() {
 // ================= Khung chính =================
 
 function render() {
+  if (themePreview && view !== 'settings') { themePreview = null; applyTheme(); }
   const scrollEl = root.querySelector('.content');
   const scroll = scrollEl ? scrollEl.scrollTop : 0;
   root.replaceChildren(
@@ -1244,9 +1257,10 @@ function renderSettingsView() {
           h('option', { value: 'dark', selected: s.theme === 'dark' }, 'Tối'))),
       desktop ? h('label', { class: 'check' }, autoStart, 'Chạy cùng Windows (ẩn dưới khay hệ thống để nhắc)') : null,
     ),
-    colorCard({ settings: s, mode: themeMode, widgetKind: widgetKind(), onChange: (t) => { if (t === 'app') applyTheme(); lookChanged(); } }),
+    colorCard({ settings: s, mode: themeMode, widgetKind: widgetKind(), onChange: (t) => { if (t === 'app') applyTheme(); lookChanged(); },
+      previewMode: (m) => { themePreview = m; applyTheme(); refreshWidgetPreviews(); } }),
     renderWidgetCard(),
-    widgetKind() ? layoutCard({ data: () => data, mode: themeMode, kind: widgetKind()!, onChange: lookChanged }) : null,
+    widgetKind() ? layoutCard({ data: () => data, mode: () => themePreview ?? themeMode(), kind: widgetKind()!, onChange: lookChanged }) : null,
     h('section', { class: 'card' },
       h('h3', null, 'Danh sách ngày lễ'),
       h('p', { class: 'muted' }, 'Bỏ chọn để tắt nhắc riêng ngày lễ đó. ',

@@ -1,6 +1,7 @@
 // Thẻ "Màu sắc" trong Cài đặt: chỉnh màu + độ trong suốt từng thành phần của app và widget.
 import { h, icon } from './dom.ts';
 import { widgetPreview } from './layout-editor.ts';
+import { openColorPicker, closeColorPicker } from './colorpicker.ts';
 import type { Settings } from './model.ts';
 import {
   APP_TOKENS, WIDGET_TOKENS, PRESETS, resolveColors, splitColor, toHex8, cssColor, isColor,
@@ -15,6 +16,8 @@ interface Opts {
   mode(): ThemeMode;
   /** Gọi sau mỗi lần đổi màu (áp dụng ngay, lưu, đồng bộ). */
   onChange(target: 'app' | 'widget'): void;
+  /** Xem tạm app ở chế độ đang chỉnh (Sáng / Tối); null = trở về chế độ thật. */
+  previewMode?(m: ThemeMode | null): void;
 }
 
 type Target = 'app' | 'widget';
@@ -48,7 +51,13 @@ export function colorCard(o: Opts): HTMLElement {
     const { rgb, alpha } = splitColor(cur);
     const sw = h('span', { class: 'ce-sw' }, h('i', { style: `background:${cssColor(cur)}` }));
     const pct = h('span', { class: 'ce-pct' }, `${Math.round(alpha * 100)}%`);
-    const color = h('input', { type: 'color', value: rgb, title: 'Chọn màu' });
+    let curRgb = rgb;
+    const color = h('button', { type: 'button', class: 'ce-pick', title: 'Chọn màu', style: `background:${rgb}` });
+    color.addEventListener('click', () => openColorPicker(color, curRgb, (c) => {
+      curRgb = c;
+      color.style.background = c;
+      update();
+    }));
     const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(alpha * 100), class: 'ce-alpha', title: 'Độ đậm (100% = không trong suốt)' });
     const changed = isColor(own()[t.key]);
     const reset = h('button', { class: 'icon-btn ce-reset', title: 'Về màu mặc định', disabled: !changed, onclick: () => {
@@ -58,13 +67,12 @@ export function colorCard(o: Opts): HTMLElement {
       draw();
     } }, icon('undo', 15));
     const update = () => {
-      const v = toHex8(color.value, +range.value / 100);
+      const v = toHex8(curRgb, +range.value / 100);
       (sw.firstChild as HTMLElement).style.background = cssColor(v);
       pct.textContent = `${range.value}%`;
       reset.disabled = false;
       write({ ...own(), [t.key]: v });
     };
-    color.addEventListener('input', update);
     range.addEventListener('input', update);
     return h('div', { class: 'ce-row' + (changed ? ' changed' : '') },
       sw, h('span', { class: 'ce-label' }, t.label), color, range, pct, reset);
@@ -86,14 +94,15 @@ export function colorCard(o: Opts): HTMLElement {
   }
 
   function draw() {
+    closeColorPicker();
     const groups = new Map<string, ColorToken[]>();
     for (const t of tokens()) groups.set(t.group, [...(groups.get(t.group) ?? []), t]);
     const changedCount = Object.keys(own()).length;
     body.replaceChildren(...[
       h('div', { class: 'ce-bar' },
         seg(target, [['app', 'Ứng dụng'], ['widget', 'Widget']], (v) => { target = v; }),
-        seg(mode, [['light', 'Sáng'], ['dark', 'Tối']], (v) => { mode = v; })),
-      mode !== o.mode() ? h('p', { class: 'muted small' }, `Đang chỉnh bộ màu ${mode === 'dark' ? 'Tối' : 'Sáng'}; bộ này hiện ra khi app ở chế độ ${mode === 'dark' ? 'Tối' : 'Sáng'}.`) : null,
+        seg(mode, [['light', 'Sáng'], ['dark', 'Tối']], (v) => { mode = v; o.previewMode?.(v === o.mode() ? null : v); })),
+      mode !== o.mode() ? h('p', { class: 'muted small' }, `Đang xem tạm bộ màu ${mode === 'dark' ? 'Tối' : 'Sáng'} để chỉnh; rời trang Cài đặt là app trở về chế độ ${o.mode() === 'dark' ? 'Tối' : 'Sáng'}.`) : null,
       h('div', { class: 'ce-presets' }, h('span', { class: 'muted' }, 'Bộ màu nhanh'),
         PRESETS.map((p) => h('button', {
           class: 'ce-preset', title: p.name, onclick: () => applyPreset(p.c),
