@@ -27,7 +27,7 @@ function applyTheme() {
 function itemRow(it: WidgetItem, show: (k: string) => boolean) {
   const ico = it.kind === 'event' ? icon('star', 13) : it.kind === 'holiday' ? icon('flag', 13) : icon(it.time ? 'bell' : 'note', 13);
   const extra = it.time ?? (it.lunar ? it.lunar + ' âm' : '');
-  return h('li', { 'data-id': it.id, class: `w-item ${it.kind}` + (it.important ? ' important' : '') + (it.offset === 0 ? ' today' : '') }, ...[
+  return h('li', { 'data-id': it.id, 'data-key': `${it.id}@${it.date}`, class: `w-item ${it.kind}` + (it.important ? ' important' : '') + (it.offset === 0 ? ' today' : '') }, ...[
     show('when') ? h('span', { class: 'w-when' }, widgetWhen(it)) : null,
     show('icon') ? h('span', { class: 'w-ico' }, ico) : null,
     h('span', { class: 'w-label', title: it.label }, it.label),
@@ -102,7 +102,7 @@ function render() {
   if (list) list.scrollTop = keepScroll;
   scrollHints();
   // Vẽ lại giữ chữ chạy ở dòng đang rê chuột.
-  if (hoverId) { const id = hoverId; hoverId = null; hoverItem(root.querySelector<HTMLElement>(`.w-item[data-id="${CSS.escape(id)}"]`)); }
+  if (hoverId) { const id = hoverId; hoverId = null; hoverItem(root.querySelector<HTMLElement>(`.w-item[data-key="${CSS.escape(id)}"]`)); }
   // Báo kích thước để cửa sổ widget ôm vừa nội dung.
   // setTimeout thay cho requestAnimationFrame: widget nằm dưới cửa sổ khác thì khung hình không được vẽ.
   setTimeout(() => {
@@ -131,7 +131,7 @@ function stopMarquee() {
 
 /** Rê chuột tới dòng `li` (null: rời khỏi danh sách). */
 function hoverItem(li: HTMLElement | null) {
-  const id = li?.dataset.id ?? null;
+  const id = li?.dataset.key ?? null; // một việc lặp có thể hiện nhiều dòng cùng id: phân biệt theo ngày
   if (id === hoverId && (!li || li.classList.contains('hover'))) return;
   stopMarquee();
   hoverId = id;

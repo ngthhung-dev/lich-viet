@@ -39,6 +39,7 @@ function load() {
       api.GetAsyncKeyState = u.func('short __stdcall GetAsyncKeyState(int key)');
       api.GetWindowThreadProcessId = u.func('uint __stdcall GetWindowThreadProcessId(intptr hwnd, _Out_ uint *pid)');
       api.GetModuleHandleW = k32.func('intptr __stdcall GetModuleHandleW(str16 name)');
+      api.GetCursorPos = u.func('bool __stdcall GetCursorPos(_Out_ POINTL2 *pt)');
     } catch (err) {
       console.error('Không dựng được bắt chuột', err);
     }
@@ -139,6 +140,15 @@ function className(a, hwnd) {
 }
 
 let hook = null;
+let hoverPoll = null;
+
+/** Điểm (pixel thật) thuộc màn hình nền: cửa sổ cấp cao nhất tại đó là Progman (24H2+) hoặc WorkerW (cấu trúc cũ). */
+function pointOnDesktop(a, x, y) {
+  const w = a.WindowFromPoint({ x, y });
+  const root = w ? a.GetAncestor(w, 2 /* GA_ROOT */) : 0;
+  const cls = root ? className(a, root) : '';
+  return cls === 'Progman' || cls === 'WorkerW';
+}
 /** Đang mở menu: bấm chuột ở cửa sổ không thuộc app (màn hình nền, app khác) thì gọi hàm này để đóng menu. */
 let outsideClick = null;
 let outsideOwn = [];
@@ -154,24 +164,26 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
   const a = load();
   if (!a || !a.SetWindowsHookExW || hook) return false;
   let swallowing = false;
-  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A, WM_MOUSEMOVE = 0x200;
-  let inside = false, lastHover = 0, pendingHover = null, hoverTimer = null;
-  const flushHover = () => {
-    hoverTimer = null;
-    const q = pendingHover;
-    pendingHover = null;
-    lastHover = Date.now();
-    if (!q || win.isDestroyed()) return;
-    const ok = onDesktop(q.x, q.y);
-    if (ok || inside) { inside = ok; onHover(ok ? q : null); }
-  };
-  const onDesktop = (x, y) => {
-    let w = a.WindowFromPoint({ x, y });
-    // Lên tới cửa sổ cấp cao nhất: Progman (24H2+) hoặc WorkerW (cấu trúc cũ) là màn hình nền.
-    const root = w ? a.GetAncestor(w, 2 /* GA_ROOT */) : 0;
-    const cls = root ? className(a, root) : '';
-    return cls === 'Progman' || cls === 'WorkerW';
-  };
+  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
+  const onDesktop = (x, y) => pointOnDesktop(a, x, y);
+  // Rê chuột: KHÔNG bắt WM_MOUSEMOVE trong hook (mỗi lần di chuột trên toàn màn hình đều gọi vào JS; app bận
+  // quá thời hạn là Windows lặng lẽ gỡ hook, chữ chạy kẹt ở dòng đầu). Đọc vị trí con trỏ định kỳ thay thế.
+  let inside = false, last = '';
+  clearInterval(hoverPoll);
+  hoverPoll = onHover ? setInterval(() => {
+    try {
+      if (win.isDestroyed()) { clearInterval(hoverPoll); hoverPoll = null; return; }
+      const p = {};
+      if (!a.GetCursorPos(p)) return;
+      const key = p.x + ',' + p.y;
+      if (key === last) return; // chuột đứng yên: không cần tính lại
+      last = key;
+      const c = isEmbedded(win) && win.isVisible() ? getCard() : null;
+      const ok = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom && onDesktop(p.x, p.y);
+      if (ok) { inside = true; onHover({ x: p.x, y: p.y }); }
+      else if (inside) { inside = false; onHover(null); }
+    } catch (err) { console.error(err); }
+  }, 60) : null;
   const proc = a.koffi.register((code, wParam, info) => {
     try {
       // Menu của widget gắn nền không tự đóng (widget không bao giờ là cửa sổ đang hoạt động): tự đóng khi bấm ra ngoài.
@@ -183,22 +195,6 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
         const root = w ? a.GetAncestor(w, 2 /* GA_ROOT */) : 0;
         const ownHit = outsideOwn.some((bw) => !bw.isDestroyed() && hwndOf(bw) === root);
         if (!w || pid[0] !== process.pid || ownHit) { const cb = outsideClick; outsideClick = null; setImmediate(cb); }
-      }
-      // Rê chuột trên thẻ widget gắn nền: báo vị trí (không chặn chuột), tối đa ~25 lần/giây.
-      // Luôn báo vị trí cuối cùng (kéo nhanh rồi dừng vẫn trúng đúng dòng đang trỏ).
-      if (code >= 0 && wParam === WM_MOUSEMOVE && onHover && !win.isDestroyed()) {
-        const p = a.koffi.decode(info, 'MSLLHOOK');
-        const c = isEmbedded(win) ? getCard() : null;
-        const inCard = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom;
-        if (inCard) {
-          pendingHover = { x: p.x, y: p.y };
-          if (!hoverTimer) hoverTimer = setTimeout(flushHover, Math.max(0, 40 - (Date.now() - lastHover)));
-        } else if (inside || hoverTimer) {
-          clearTimeout(hoverTimer);
-          hoverTimer = null;
-          pendingHover = null;
-          if (inside) { inside = false; setImmediate(() => onHover(null)); }
-        }
       }
       // Con lăn trên thẻ widget gắn nền: cuộn danh sách của widget (không cho Explorer nhận).
       if (code >= 0 && wParam === WM_MOUSEWHEEL && onWheel && !win.isDestroyed() && isEmbedded(win)) {
@@ -235,6 +231,8 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
 
 function unhookRightClick() {
   const a = load();
+  clearInterval(hoverPoll);
+  hoverPoll = null;
   if (!a || !hook) return;
   a.UnhookWindowsHookEx(hook.h);
   a.koffi.unregister(hook.proc);
@@ -249,4 +247,4 @@ function windowRect(win) {
   return a.GetWindowRect(hwndOf(win), r) ? r : null;
 }
 
-module.exports = { embed, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load() };
+module.exports = { embed, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load(), _api: load };
