@@ -5,7 +5,7 @@ import { loadData, desktop, type WidgetPrefs } from './platform.ts';
 import { widgetToday, widgetItems, widgetWhen, type WidgetItem } from './widget-data.ts';
 import type { AppData } from './model.ts';
 import { applyWidgetColors, widgetSize, widgetLayout, SIZE_LIMITS, type ThemeMode, type WidgetPart, type WidgetLayout } from './theme.ts';
-import { menuShown, type MenuSpec, type WidgetAction } from './widget-menu.ts';
+import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction } from './widget-menu.ts';
 import { isRepeating } from './reminders.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
 
@@ -200,6 +200,42 @@ function noteWhen(n: Note, now: Date): string {
 
 const cut = (t: string, n = 42) => { const s = t.split('\n')[0].trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
+type ItemFn = (label: string, icon: MenuIcon, run: () => void, extra?: Partial<MenuSpec>) => MenuSpec;
+
+/** Ảnh PNG của icon menu theo các tỉ lệ màn hình 1; 1.25; 1.5; 2 (vẽ SVG lên canvas, lưu đệm). */
+const ICON_SCALES = [1, 1.25, 1.5, 2];
+const iconCache = new Map<string, string[]>();
+async function iconPngs(name: MenuIcon, dark: boolean): Promise<string[]> {
+  const key = name + (dark ? 'd' : 'l');
+  const hit = iconCache.get(key);
+  if (hit) return hit;
+  const ic = MENU_ICONS[name];
+  const color = ic.color === 'text' ? (dark ? '#e8e8e8' : '#2b2b2b') : ic.color;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" color="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic.d}</svg>`;
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const out = ICON_SCALES.map((sc) => {
+    const px = Math.round(16 * sc);
+    const c = document.createElement('canvas');
+    c.width = c.height = px;
+    c.getContext('2d')!.drawImage(img, 0, 0, px, px);
+    return c.toDataURL('image/png');
+  });
+  iconCache.set(key, out);
+  return out;
+}
+
+/** Đổi tên icon trong menu thành ảnh PNG để tiến trình chính gắn vào menu gốc. */
+async function withIcons(spec: MenuSpec[], dark: boolean): Promise<MenuSpec[]> {
+  return Promise.all(spec.map(async (m) => {
+    const out: MenuSpec = { ...m };
+    if (m.icon) { out.icons = await iconPngs(m.icon, dark).catch(() => undefined); delete out.icon; }
+    if (m.submenu) out.submenu = await withIcons(m.submenu, dark);
+    return out;
+  }));
+}
+
 /** Mở menu chuột phải; target: phần tử dưới con trỏ, all: giữ Shift (hiện mọi mục, kể cả mục đã ẩn). */
 async function openMenu(target: Element | null, all: boolean) {
   if (preview || !desktop?.widgetMenu || !data) return;
@@ -209,10 +245,13 @@ async function openMenu(target: Element | null, all: boolean) {
   const note = rid.startsWith('n') ? data.notes.find((n) => n.id === rid.slice(1)) : undefined;
   const event = rid.startsWith('e') ? data.events.find((e) => e.id === rid.slice(1)) : undefined;
   const runs = new Map<string, () => void>();
-  const item = (label: string, run: () => void, extra: Partial<MenuSpec> = {}): MenuSpec => {
+  const item: ItemFn = (label, icon, run, extra = {}) => {
     const id = 'm' + runs.size;
     runs.set(id, run);
-    return { id, label, ...extra };
+    // Ô chọn / nút chọn: vẽ trạng thái bằng icon (cùng cột với icon các mục khác, không lệch hàng).
+    const ic = extra.type === 'checkbox' ? (extra.checked ? 'checkOn' : 'checkOff')
+      : extra.type === 'radio' ? (extra.checked ? 'radioOn' : 'radioOff') : icon;
+    return { id, label, ...extra, type: 'normal', checked: undefined, icon: ic };
   };
   const act = (a: WidgetAction) => () => desktop!.widgetAction?.(a);
   const sep: MenuSpec = { type: 'separator' };
@@ -228,65 +267,68 @@ async function openMenu(target: Element | null, all: boolean) {
   if (note) {
     const rep = isRepeating(note);
     const acts = [
-      on('done') ? item(rep ? '✓  Xong lần này' : '✓  Hoàn thành', act({ type: 'done', id: note.id })) : null,
-      on('postpone') && !rep ? item('Dời sang ngày mai', act({ type: 'postpone', id: note.id })) : null,
-      on('edit') ? item('Sửa…', act({ type: 'editNote', id: note.id })) : null,
+      on('done') ? item(rep ? 'Xong lần này' : 'Hoàn thành', 'done', act({ type: 'done', id: note.id })) : null,
+      on('postpone') && !rep ? item('Dời sang ngày mai', 'postpone', act({ type: 'postpone', id: note.id })) : null,
+      on('edit') ? item('Sửa…', 'edit', act({ type: 'editNote', id: note.id })) : null,
     ];
-    if (acts.some(Boolean)) group([{ label: cut(note.text), enabled: false }, ...acts]);
+    if (acts.some(Boolean)) group([{ label: cut(note.text), icon: 'note', enabled: false }, ...acts]);
   } else if (event && on('edit')) {
-    group([{ label: cut(event.title), enabled: false }, item('Sửa ngày nhớ…', act({ type: 'editEvent', id: event.id }))]);
+    group([{ label: cut(event.title), icon: 'star', enabled: false }, item('Sửa ngày nhớ…', 'edit', act({ type: 'editEvent', id: event.id }))]);
   }
 
   if (on('quickDone')) {
     const list = openNotes(now);
     group([{
       label: `Hoàn thành nhanh${list.length ? ` (${list.length})` : ''}`,
+      icon: 'checklist',
       submenu: list.length
         ? list.map((n) => {
           const w = noteWhen(n, now);
-          return item(`${w ? w + '  ·  ' : ''}${cut(n.text, 38)}${isRepeating(n) ? '  (lần này)' : ''}`, act({ type: 'done', id: n.id }));
+          return item(`${w ? w + '  ·  ' : ''}${cut(n.text, 38)}${isRepeating(n) ? '  (lần này)' : ''}`, 'done', act({ type: 'done', id: n.id }));
         })
         : [{ label: 'Không có việc nào chưa xong', enabled: false }],
     }]);
   }
   group([
-    on('newNote') ? item('Thêm ghi chú…', act({ type: 'newNote' })) : null,
-    on('newReminder') ? item('Thêm nhắc nhở…', act({ type: 'newReminder' })) : null,
+    on('newNote') ? item('Thêm ghi chú…', 'addNote', act({ type: 'newNote' })) : null,
+    on('newReminder') ? item('Thêm nhắc nhở…', 'addBell', act({ type: 'newReminder' })) : null,
   ]);
   group([
-    on('openApp') ? item('Mở Lịch Việt', () => desktop!.widgetOpenApp?.()) : null,
-    on('openNotes') ? item('Mở danh sách ghi chú', act({ type: 'openNotes' })) : null,
-    on('openEvents') ? item('Mở danh sách ngày nhớ', act({ type: 'openEvents' })) : null,
-    on('copyDate') ? item('Sao chép ngày hôm nay', () => {
+    on('openApp') ? item('Mở Lịch Việt', 'open', () => desktop!.widgetOpenApp?.()) : null,
+    on('openNotes') ? item('Mở danh sách ghi chú', 'list', act({ type: 'openNotes' })) : null,
+    on('openEvents') ? item('Mở danh sách ngày nhớ', 'star', act({ type: 'openEvents' })) : null,
+    on('copyDate') ? item('Sao chép ngày hôm nay', 'copy', () => {
       const t = widgetToday(now);
       desktop!.copyText?.(`${t.weekday}, ${t.day}/${t.month}/${t.year} (Âm lịch: ${t.lunarText}, ${t.canChi})`);
     }) : null,
   ]);
   group([
-    on('custom') ? { label: 'Tùy chỉnh widget', submenu: customMenu(item) } : null,
-    on('mode') && prefs ? { label: 'Kiểu widget', submenu: [
-      item('Gắn vào màn hình nền', () => desktop!.widgetSet?.({ mode: 'desktop' }), { type: 'radio', checked: prefs.mode === 'desktop', enabled: prefs.embedSupported }),
-      item('Cửa sổ nổi', () => desktop!.widgetSet?.({ mode: 'float' }), { type: 'radio', checked: prefs.mode === 'float' }),
+    on('custom') ? { label: 'Tùy chỉnh widget', icon: 'sliders', submenu: customMenu(item) } : null,
+    on('mode') && prefs ? { label: 'Kiểu widget', icon: 'layers', submenu: [
+      item('Gắn vào màn hình nền', 'layers', () => desktop!.widgetSet?.({ mode: 'desktop' }), { type: 'radio', checked: prefs.mode === 'desktop', enabled: prefs.embedSupported }),
+      item('Cửa sổ nổi', 'layers', () => desktop!.widgetSet?.({ mode: 'float' }), { type: 'radio', checked: prefs.mode === 'float' }),
       sep,
-      item('Luôn nằm trên các cửa sổ khác', () => desktop!.widgetSet?.({ onTop: !prefs!.onTop }), { type: 'checkbox', checked: prefs.onTop, enabled: prefs.mode === 'float' }),
+      item('Luôn nằm trên các cửa sổ khác', 'layers', () => desktop!.widgetSet?.({ onTop: !prefs!.onTop }), { type: 'checkbox', checked: prefs.onTop, enabled: prefs.mode === 'float' }),
     ] } : null,
-    on('move') && prefs ? item(prefs.moving ? 'Xong đổi vị trí' : 'Đổi vị trí, đổi cỡ', () => desktop!.widgetSet?.({ moving: !prefs!.moving })) : null,
-    on('settings') ? item('Cài đặt widget…', act({ type: 'openWidgetSettings' })) : null,
-    on('hide') ? item('Ẩn widget', () => desktop!.widgetSet?.({ enabled: false })) : null,
+    on('move') && prefs ? item(prefs.moving ? 'Xong đổi vị trí' : 'Đổi vị trí, đổi cỡ', 'move', () => desktop!.widgetSet?.({ moving: !prefs!.moving })) : null,
+    on('settings') ? item('Cài đặt widget…', 'gear', act({ type: 'openWidgetSettings' })) : null,
+    on('hide') ? item('Ẩn widget', 'hide', () => desktop!.widgetSet?.({ enabled: false })) : null,
   ]);
-  if (!spec.length) spec.push(item('Mở Lịch Việt', () => desktop!.widgetOpenApp?.()));
+  if (!spec.length) spec.push(item('Mở Lịch Việt', 'open', () => desktop!.widgetOpenApp?.()));
 
-  const picked = await desktop.widgetMenu(spec).catch(() => null);
+  // Menu của Windows theo chế độ Sáng / Tối của hệ thống: icon màu chữ đổi theo.
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const picked = await desktop.widgetMenu(await withIcons(spec, dark)).catch(() => null);
   if (picked) runs.get(picked)?.();
 }
 
 /** Menu con "Tùy chỉnh widget": ẩn/hiện phần, kiểu gọn, vị trí số ngày, cỡ chữ, số dòng, khung. */
-function customMenu(item: (label: string, run: () => void, extra?: Partial<MenuSpec>) => MenuSpec): MenuSpec[] {
+function customMenu(item: ItemFn): MenuSpec[] {
   const lay = widgetLayout(data.settings.widgetLayout);
   const size = widgetSize(data.settings.widgetDesktop, 'desktop');
   const setLay = (c: Partial<WidgetLayout>) => desktop!.widgetAction?.({ type: 'look', widgetLayout: { ...lay, ...c } });
   const setSize = (c: Partial<typeof size>) => desktop!.widgetAction?.({ type: 'look', widgetDesktop: { ...data.settings.widgetDesktop, ...c } });
-  const toggle = (key: string, label: string) => item(label, () => setLay({
+  const toggle = (key: string, label: string) => item(label, 'checkOn', () => setLay({
     hide: lay.hide.includes(key) ? lay.hide.filter((k) => k !== key) : [...lay.hide, key],
   }), { type: 'checkbox', checked: !lay.hide.includes(key) });
   const [lo, hi] = SIZE_LIMITS.desktop.scale;
@@ -294,21 +336,23 @@ function customMenu(item: (label: string, run: () => void, extra?: Partial<MenuS
   const fixedH = !!prefs?.h;
   return [
     toggle('head', 'Ngày hôm nay'),
-    toggle('lunar', '   Ngày âm lịch'),
-    toggle('canchi', '   Can chi của ngày'),
-    toggle('open', '   Nút mở app'),
-    toggle('hol', 'Ngày lễ hôm nay'),
-    toggle('list', 'Danh sách sắp tới'),
-    toggle('title', '   Tiêu đề "Sắp tới"'),
+    toggle('lunar', 'Ngày âm lịch'),
+    toggle('canchi', 'Can chi của ngày'),
+    toggle('open', 'Nút mở app'),
     { type: 'separator' },
-    item('Kiểu gọn', () => setLay({ compact: !lay.compact }), { type: 'checkbox', checked: lay.compact }),
-    { label: 'Vị trí số ngày', submenu: ([['left', 'Bên trái'], ['right', 'Bên phải'], ['top', 'Ở trên']] as const).map(([v, l]) =>
-      item(l, () => setLay({ dayPos: v }), { type: 'radio', checked: lay.dayPos === v })) },
-    { label: 'Cỡ chữ', submenu: scales.map((v) =>
-      item(`${Math.round(v * 100)}%`, () => setSize({ scale: v }), { type: 'radio', checked: Math.abs(size.scale - v) < 0.01 })) },
-    { label: 'Số dòng sắp tới', enabled: !fixedH, submenu: [0, 3, 5, 7, 10, 15].map((v) =>
-      item(v ? `${v} dòng` : 'Không hiện', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
-    ...(prefs?.w || prefs?.h ? [item('Khung tự vừa nội dung', () => desktop!.widgetSet?.({ w: null, h: null }))] : []),
+    toggle('hol', 'Ngày lễ hôm nay'),
+    { type: 'separator' },
+    toggle('list', 'Danh sách sắp tới'),
+    toggle('title', 'Tiêu đề "Sắp tới"'),
+    { type: 'separator' },
+    item('Kiểu gọn', 'checkOn', () => setLay({ compact: !lay.compact }), { type: 'checkbox', checked: lay.compact }),
+    { label: 'Vị trí số ngày', icon: 'dayPos', submenu: ([['left', 'Bên trái'], ['right', 'Bên phải'], ['top', 'Ở trên']] as const).map(([v, l]) =>
+      item(l, 'radioOn', () => setLay({ dayPos: v }), { type: 'radio', checked: lay.dayPos === v })) },
+    { label: 'Cỡ chữ', icon: 'textSize', submenu: scales.map((v) =>
+      item(`${Math.round(v * 100)}%`, 'radioOn', () => setSize({ scale: v }), { type: 'radio', checked: Math.abs(size.scale - v) < 0.01 })) },
+    { label: 'Số dòng sắp tới', icon: 'rows', enabled: !fixedH, submenu: [0, 3, 5, 7, 10, 15].map((v) =>
+      item(v ? `${v} dòng` : 'Không hiện', 'radioOn', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
+    ...(prefs?.w || prefs?.h ? [item('Khung tự vừa nội dung', 'fit', () => desktop!.widgetSet?.({ w: null, h: null }))] : []),
   ];
 }
 

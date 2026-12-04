@@ -338,6 +338,19 @@ ipcMain.on('widget:resize', (e, height, width, inset) => {
 ipcMain.on('widget:open-app', () => showWindow());
 
 // ---------- Menu chuột phải của widget ----------
+/** Icon mục menu: ảnh PNG do widget vẽ ở các tỉ lệ màn hình 1; 1.25; 1.5; 2. */
+const MENU_ICON_SCALES = [1, 1.25, 1.5, 2];
+function menuIcon(list) {
+  if (!Array.isArray(list)) return undefined;
+  const img = nativeImage.createEmpty();
+  list.slice(0, MENU_ICON_SCALES.length).forEach((url, i) => {
+    if (typeof url === 'string' && url.startsWith('data:image/png;base64,') && url.length < 40000) {
+      img.addRepresentation({ scaleFactor: MENU_ICON_SCALES[i], dataURL: url });
+    }
+  });
+  return img.isEmpty() ? undefined : img;
+}
+
 /** Dựng menu gốc từ mô tả của widget (giới hạn độ sâu / số mục, chỉ nhận các kiểu đã biết). */
 function menuFromSpec(spec, pick, depth = 0) {
   if (!Array.isArray(spec) || depth > 2) return [];
@@ -345,10 +358,11 @@ function menuFromSpec(spec, pick, depth = 0) {
     if (!it || typeof it !== 'object') return null;
     if (it.type === 'separator') return { type: 'separator' };
     const label = String(it.label ?? '').slice(0, 120);
-    if (Array.isArray(it.submenu)) return { label, enabled: it.enabled !== false, submenu: menuFromSpec(it.submenu, pick, depth + 1) };
+    const icon = menuIcon(it.icons);
+    if (Array.isArray(it.submenu)) return { label, icon, enabled: it.enabled !== false, submenu: menuFromSpec(it.submenu, pick, depth + 1) };
     const type = it.type === 'checkbox' || it.type === 'radio' ? it.type : 'normal';
     const id = String(it.id ?? '');
-    return { label, type, checked: !!it.checked, enabled: it.enabled !== false, click: () => pick(id) };
+    return { label, icon, type, checked: !!it.checked, enabled: it.enabled !== false, click: () => pick(id) };
   }).filter(Boolean);
 }
 
@@ -360,7 +374,17 @@ ipcMain.handle('widget:menu', (e, spec) => new Promise((resolve) => {
   const testFile = !app.isPackaged && process.env.LICH_TEST_MENU;
   if (testFile) {
     fs.writeFileSync(testFile + '.spec.json', JSON.stringify(spec, null, 1));
-    const want = fs.existsSync(testFile) ? fs.readFileSync(testFile, 'utf8').trim().split('>') : [];
+    const raw = fs.existsSync(testFile) ? fs.readFileSync(testFile, 'utf8').trim() : '';
+    if (raw.startsWith('!show')) {
+      // Hiện menu thật (hoặc menu con: "!show>Tên") ở góc widget vài giây rồi tự đóng (để chụp màn hình kiểm tra).
+      let part = spec;
+      for (const name of raw.split('>').slice(1)) part = (part.find((x) => x && x.label && x.label.includes(name)) || {}).submenu || part;
+      const m = Menu.buildFromTemplate(menuFromSpec(part, () => {}));
+      m.popup({ window: widget, x: 40, y: 150 });
+      setTimeout(() => m.closePopup(widget), 4000);
+      return resolve(null);
+    }
+    const want = raw ? raw.split('>') : [];
     let list = spec;
     for (const part of want) {
       const it = (list || []).find((x) => x && x.label && x.label.includes(part));
