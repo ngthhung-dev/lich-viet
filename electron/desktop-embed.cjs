@@ -37,6 +37,7 @@ function load() {
       api.WindowFromPoint = u.func('intptr __stdcall WindowFromPoint(POINTL2 pt)');
       api.GetClassNameW = u.func('int __stdcall GetClassNameW(intptr hwnd, _Out_ uint16 *buf, int n)');
       api.GetAsyncKeyState = u.func('short __stdcall GetAsyncKeyState(int key)');
+      api.GetWindowThreadProcessId = u.func('uint __stdcall GetWindowThreadProcessId(intptr hwnd, _Out_ uint *pid)');
       api.GetModuleHandleW = k32.func('intptr __stdcall GetModuleHandleW(str16 name)');
     } catch (err) {
       console.error('Không dựng được bắt chuột', err);
@@ -138,6 +139,11 @@ function className(a, hwnd) {
 }
 
 let hook = null;
+/** Đang mở menu: bấm chuột ở cửa sổ không thuộc app (màn hình nền, app khác) thì gọi hàm này để đóng menu. */
+let outsideClick = null;
+let outsideOwn = [];
+/** cb: gọi khi bấm ra ngoài menu; own: các cửa sổ của app mà bấm vào cũng tính là ra ngoài (cửa sổ chính, widget). */
+function onOutsideClick(cb, own = []) { outsideClick = cb; outsideOwn = own; }
 
 /**
  * Bắt chuột phải trong vùng thẻ của widget đang gắn nền (chỉ khi điểm bấm thuộc màn hình nền, không bị cửa sổ khác che).
@@ -168,6 +174,16 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
   };
   const proc = a.koffi.register((code, wParam, info) => {
     try {
+      // Menu của widget gắn nền không tự đóng (widget không bao giờ là cửa sổ đang hoạt động): tự đóng khi bấm ra ngoài.
+      if (code >= 0 && outsideClick && (wParam === 0x201 || wParam === 0x204 || wParam === 0x207)) {
+        const p = a.koffi.decode(info, 'MSLLHOOK');
+        const w = a.WindowFromPoint({ x: p.x, y: p.y });
+        const pid = [0];
+        if (w) a.GetWindowThreadProcessId(w, pid);
+        const root = w ? a.GetAncestor(w, 2 /* GA_ROOT */) : 0;
+        const ownHit = outsideOwn.some((bw) => !bw.isDestroyed() && hwndOf(bw) === root);
+        if (!w || pid[0] !== process.pid || ownHit) { const cb = outsideClick; outsideClick = null; setImmediate(cb); }
+      }
       // Rê chuột trên thẻ widget gắn nền: báo vị trí (không chặn chuột), tối đa ~25 lần/giây.
       // Luôn báo vị trí cuối cùng (kéo nhanh rồi dừng vẫn trúng đúng dòng đang trỏ).
       if (code >= 0 && wParam === WM_MOUSEMOVE && onHover && !win.isDestroyed()) {
@@ -233,4 +249,4 @@ function windowRect(win) {
   return a.GetWindowRect(hwndOf(win), r) ? r : null;
 }
 
-module.exports = { embed, unembed, isEmbedded, hookRightClick, unhookRightClick, windowRect, available: () => !!load() };
+module.exports = { embed, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load() };

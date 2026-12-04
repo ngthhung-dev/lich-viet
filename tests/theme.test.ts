@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toHex8, splitColor, cssColor, resolveColors, widgetSize, WIDGET_TOKENS } from '../src/theme.ts';
+import { toHex8, splitColor, cssColor, resolveColors, widgetSize, migrateZeroRows, WIDGET_TOKENS } from '../src/theme.ts';
 import { androidWidgetPayload } from '../src/widget-data.ts';
 import { emptyData } from '../src/model.ts';
 import { pickSettings } from '../src/sync-engine.ts';
@@ -21,7 +21,7 @@ test('màu tùy chỉnh ghi đè mặc định theo chế độ, bỏ qua giá t
 });
 
 test('kích thước widget bị giới hạn', () => {
-  assert.deepEqual(widgetSize({ scale: 9, rows: -3 }, 'mobile'), { scale: 1.5, rows: 0 });
+  assert.deepEqual(widgetSize({ scale: 9, rows: -3 }, 'mobile'), { scale: 1.5, rows: 1 });
   assert.deepEqual(widgetSize(undefined, 'desktop'), { scale: 1, rows: 7 });
 });
 
@@ -47,4 +47,13 @@ test('bố trí widget: chuẩn hóa thứ tự, bỏ khóa lạ, đưa vào gó
   const d = emptyData();
   d.settings.widgetLayout = { order: ['hol', 'head', 'list'], hide: ['icon'], dayPos: 'right', compact: false };
   assert.equal(JSON.parse(androidWidgetPayload(d)).style.layout.dayPos, 'right');
+});
+
+test('migrateZeroRows: 0 dòng chuyển thành ẩn danh sách, số dòng về mặc định', () => {
+  const s: Parameters<typeof migrateZeroRows>[0] = { widgetDesktop: { scale: 1.2, rows: 0 }, widgetLayout: { hide: ['canchi'] } };
+  assert.equal(migrateZeroRows(s), true);
+  assert.deepEqual(s.widgetDesktop, { scale: 1.2 });
+  assert.ok(s.widgetLayout!.hide!.includes('list') && s.widgetLayout!.hide!.includes('canchi'));
+  assert.equal(migrateZeroRows(s), false);
+  assert.equal(widgetSize({ rows: 0 }, 'desktop').rows, 1);
 });

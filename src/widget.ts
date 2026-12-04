@@ -415,8 +415,8 @@ function customMenu(item: ItemFn): MenuSpec[] {
       item(l, 'radioOn', () => setLay({ dayPos: v }), { type: 'radio', checked: lay.dayPos === v })) },
     { label: 'Cỡ chữ', icon: 'textSize', submenu: scales.map((v) =>
       item(`${Math.round(v * 100)}%`, 'radioOn', () => setSize({ scale: v }), { type: 'radio', checked: Math.abs(size.scale - v) < 0.01 })) },
-    { label: 'Số dòng sắp tới', icon: 'rows', enabled: !fixedH, submenu: [0, 3, 5, 7, 10, 15].map((v) =>
-      item(v ? `${v} dòng` : 'Không hiện', 'radioOn', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
+    { label: 'Số dòng sắp tới', icon: 'rows', enabled: !fixedH, submenu: [3, 5, 7, 10, 15].map((v) =>
+      item(`${v} dòng`, 'radioOn', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
     ...(prefs?.w || prefs?.h ? [item('Khung tự vừa nội dung', 'fit', () => desktop!.widgetSet?.({ w: null, h: null }))] : []),
   ];
 }

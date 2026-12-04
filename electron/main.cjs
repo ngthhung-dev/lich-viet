@@ -373,6 +373,9 @@ function menuFromSpec(spec, pick, depth = 0) {
   }).filter(Boolean);
 }
 
+/** Menu chuột phải đang mở (để đóng khi bấm ra ngoài hoặc khi mở menu mới). */
+let openMenu = null;
+
 ipcMain.handle('widget:menu', (e, spec) => new Promise((resolve) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return resolve(null);
   let done = false;
@@ -402,7 +405,14 @@ ipcMain.handle('widget:menu', (e, spec) => new Promise((resolve) => {
   }
   const menu = Menu.buildFromTemplate(menuFromSpec(spec, pick));
   // Mục được bấm báo sau khi menu đóng: chờ một chút rồi mới coi là bỏ qua.
-  menu.popup({ window: widget, callback: () => setTimeout(() => pick(null), 300) });
+  // Menu đang mở trước đó (bấm chuột phải lần nữa): đóng lại trước khi mở menu mới.
+  if (openMenu) { try { openMenu.closePopup(widget); } catch { /* đã đóng */ } }
+  openMenu = menu;
+  embedder.onOutsideClick(() => { if (openMenu === menu && !widget.isDestroyed()) menu.closePopup(widget); }, [win, widget].filter(Boolean));
+  menu.popup({ window: widget, callback: () => {
+    if (openMenu === menu) { openMenu = null; embedder.onOutsideClick(null); }
+    setTimeout(() => pick(null), 300);
+  } });
 }));
 
 /** Việc widget nhờ cửa sổ chính làm (dữ liệu, đồng bộ nằm ở cửa sổ chính). Mở hộp thoại thì hiện cửa sổ trước. */

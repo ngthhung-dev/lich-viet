@@ -21,7 +21,7 @@ import { quoteOfDay } from './content/quotes.ts';
 import { timeInput, closePop } from './timepicker.ts';
 import { dateInput, closeDatePop } from './datepicker.ts';
 import { CloudSync, viError, type SyncStatus } from './sync.ts';
-import { applyAppColors, widgetSize, widgetLayout, SIZE_LIMITS, type ThemeMode, type WidgetLayout, type WidgetSize } from './theme.ts';
+import { applyAppColors, widgetSize, widgetLayout, migrateZeroRows, SIZE_LIMITS, type ThemeMode, type WidgetLayout, type WidgetSize } from './theme.ts';
 import { colorCard } from './color-editor.ts';
 import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
 import { updateAndroidWidget } from './android-widget.ts';
@@ -1393,7 +1393,7 @@ function widgetSizeEditor(kind: 'desktop' | 'mobile', fixedHeight = false) {
   };
   return h('div', null,
     slider('Cỡ chữ', lim.scale[0] * 100, lim.scale[1] * 100, 5, Math.round(cur.scale * 100), (v) => `${v}%`, (v) => save({ scale: v / 100 })),
-    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => (v ? String(v) : 'Ẩn'), (v) => save({ rows: v }), fixedHeight),
+    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => String(v), (v) => save({ rows: v }), fixedHeight),
     fixedHeight ? h('p', { class: 'muted small-note' }, 'Đang dùng chiều cao đã kéo: nhiều việc hơn chỗ hiện thì lăn chuột trên danh sách để cuộn (có mũi tên báo còn nội dung).') : null,
   );
 }
@@ -1677,13 +1677,14 @@ function confirmDialog(msg: string, onYes: () => void) {
 
 async function boot() {
   data = await loadData();
+  if (migrateZeroRows(data.settings)) persist();
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   scheduler = new Scheduler(() => data, persist);
   cloud = new CloudSync({
     getData: () => data,
     persist,
-    onRemoteChange: () => { scheduler.refresh(); render(); },
+    onRemoteChange: () => { if (migrateZeroRows(data.settings)) persist(); scheduler.refresh(); render(); },
     onStatus: () => refreshSyncCard(),
   });
   cloud.init().catch((err) => console.warn('sync init', err));

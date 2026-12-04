@@ -125,8 +125,8 @@ export interface WidgetSize { scale: number; rows: number }
 export const WIDGET_SIZE_DESKTOP: WidgetSize = { scale: 1, rows: 7 };
 export const WIDGET_SIZE_MOBILE: WidgetSize = { scale: 1, rows: 5 };
 export const SIZE_LIMITS = {
-  desktop: { scale: [0.7, 1.8], rows: [0, 15] },
-  mobile: { scale: [0.8, 1.5], rows: [0, 8] },
+  desktop: { scale: [0.7, 1.8], rows: [1, 15] },
+  mobile: { scale: [0.8, 1.5], rows: [1, 8] },
 } as const;
 
 export function widgetSize(v: Partial<WidgetSize> | undefined, kind: 'desktop' | 'mobile'): WidgetSize {
@@ -176,4 +176,21 @@ export function widgetLayout(v: Partial<WidgetLayout> | undefined): WidgetLayout
     dayPos: v?.dayPos === 'right' || v?.dayPos === 'top' ? v.dayPos : 'left',
     compact: v?.compact === true,
   };
+}
+
+/**
+ * Bản cũ cho chọn "0 dòng" để ẩn danh sách, trùng với việc bỏ "Danh sách sắp tới" trong Bố trí.
+ * Đổi sang cách mới: ẩn danh sách trong bố trí, số dòng về mặc định. Trả về true nếu có đổi.
+ */
+export function migrateZeroRows(s: { widgetDesktop?: Partial<WidgetSize>; widgetMobile?: Partial<WidgetSize>; widgetLayout?: Partial<WidgetLayout> }): boolean {
+  let changed = false;
+  for (const k of ['widgetDesktop', 'widgetMobile'] as const) {
+    if (s[k]?.rows !== 0) continue;
+    const { rows: _r, ...rest } = s[k]!;
+    s[k] = rest;
+    const lay = widgetLayout(s.widgetLayout);
+    if (!lay.hide.includes('list')) s.widgetLayout = { ...lay, hide: [...lay.hide, 'list'] };
+    changed = true;
+  }
+  return changed;
 }
