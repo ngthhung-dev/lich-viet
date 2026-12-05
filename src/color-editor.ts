@@ -28,7 +28,7 @@ export function colorCard(o: Opts): HTMLElement {
   const body = h('div', { class: 'ce' });
   const card = h('section', { class: 'card' },
     h('h3', null, 'Màu sắc'),
-    h('p', { class: 'muted' }, 'Đổi màu và độ trong suốt của từng thành phần. Mỗi chế độ Sáng / Tối có bộ màu riêng; màu được đồng bộ cùng tài khoản.'),
+    h('p', { class: 'muted' }, 'Đổi màu và độ trong suốt của từng thành phần (màu chữ luôn đục để không chìm vào nền). Mỗi chế độ Sáng / Tối có bộ màu riêng; màu được đồng bộ cùng tài khoản.'),
     body);
 
   const key = (): 'colors' | 'widgetColors' => (target === 'app' ? 'colors' : 'widgetColors');
@@ -59,6 +59,7 @@ export function colorCard(o: Opts): HTMLElement {
       update();
     }));
     const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(alpha * 100), class: 'ce-alpha', title: 'Độ đậm (100% = không trong suốt)' });
+    if (t.solid) pct.textContent = '';
     const changed = isColor(own()[t.key]);
     const reset = h('button', { class: 'icon-btn ce-reset', title: 'Về màu mặc định', disabled: !changed, onclick: () => {
       const m = { ...own() };
@@ -67,15 +68,17 @@ export function colorCard(o: Opts): HTMLElement {
       draw();
     } }, icon('undo', 15));
     const update = () => {
-      const v = toHex8(curRgb, +range.value / 100);
+      const v = toHex8(curRgb, t.solid ? 1 : +range.value / 100);
       (sw.firstChild as HTMLElement).style.background = cssColor(v);
-      pct.textContent = `${range.value}%`;
+      if (!t.solid) pct.textContent = `${range.value}%`;
       reset.disabled = false;
       write({ ...own(), [t.key]: v });
     };
     range.addEventListener('input', update);
-    return h('div', { class: 'ce-row' + (changed ? ' changed' : '') },
-      sw, h('span', { class: 'ce-label' }, t.label), color, range, pct, reset);
+    return h('div', { class: 'ce-row' + (changed ? ' changed' : '') + (t.solid ? ' solid' : '') },
+      sw, h('span', { class: 'ce-label' }, t.label), color,
+      // Màu chữ luôn đục: không có thanh độ đậm.
+      t.solid ? h('span', { class: 'ce-alpha ce-solid' }) : range, pct, reset);
   }
 
   function applyPreset(c: [string, string, string]) {

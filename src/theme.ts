@@ -12,7 +12,13 @@ export interface ColorToken {
   css?: string;
   light: string;
   dark: string;
+  /** Màu dùng cho chữ: luôn đục (bỏ qua độ trong suốt đã lưu), không có thanh kéo độ đậm. */
+  solid?: boolean;
 }
+
+// Màu chữ mà trong suốt thì chữ chìm vào nền (đã gặp: vuốt cuộn trên điện thoại chạm trúng thanh độ đậm).
+const SOLID_APP = new Set(['text', 'muted', 'topText', 'accent', 'onAccent', 'accent2', 'red', 'sat', 'gold']);
+const SOLID_WIDGET = new Set(['headText', 'text', 'muted', 'accent', 'event', 'hol', 'note']);
 
 export const APP_TOKENS: ColorToken[] = [
   { group: 'Nền và chữ', key: 'bg', label: 'Nền trang', css: '--bg', light: '#f4f7fcff', dark: '#0b1120ff' },
@@ -91,16 +97,20 @@ export function cssColor(c: string): string {
 export function resolveColors(tokens: ColorToken[], sets: ColorSets | undefined, mode: ThemeMode): ColorMap {
   const own = sets?.[mode] ?? {};
   const out: ColorMap = {};
-  for (const t of tokens) out[t.key] = isColor(own[t.key]) ? own[t.key] : t[mode];
+  for (const t of tokens) {
+    const c = isColor(own[t.key]) ? own[t.key] : t[mode];
+    out[t.key] = t.solid ? toHex8(splitColor(c).rgb, 1) : c;
+  }
   return out;
 }
 
 /** Đặt biến CSS cho những màu đã đổi (các màu khác giữ theo file CSS). */
 function applyVars(el: HTMLElement, tokens: ColorToken[], sets: ColorSets | undefined, mode: ThemeMode) {
   const own = sets?.[mode] ?? {};
+  const c = resolveColors(tokens, sets, mode);
   for (const t of tokens) {
     if (!t.css) continue;
-    if (isColor(own[t.key])) el.style.setProperty(t.css, cssColor(own[t.key]));
+    if (isColor(own[t.key])) el.style.setProperty(t.css, cssColor(c[t.key]));
     else el.style.removeProperty(t.css);
   }
 }
@@ -193,3 +203,6 @@ export function migrateZeroRows(s: { widgetDesktop?: Partial<WidgetSize>; widget
   }
   return changed;
 }
+
+for (const t of APP_TOKENS) if (SOLID_APP.has(t.key)) t.solid = true;
+for (const t of WIDGET_TOKENS) if (SOLID_WIDGET.has(t.key)) t.solid = true;
