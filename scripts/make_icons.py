@@ -1,6 +1,6 @@
 """Tạo biểu tượng app (Windows, Android, iOS, web) bằng Pillow.
 
-Icon: hoa sen, tờ lịch cam đỏ ghi LỊCH / số năm / VIỆT, huy hiệu ÂM/DƯƠNG (hình vẽ ở scripts/icon_art.py).
+Icon: hình gốc của người dùng (assets/icon/lich_viet_icon_base.png), số năm viết lại theo từng năm (scripts/icon_art.py).
 App tự đổi sang icon của năm hiện tại (Windows, Android, web), nên script vẽ sẵn các năm FIRST_YEAR..LAST_YEAR.
 
 Chạy: PYTHONIOENCODING=utf-8 python scripts/make_icons.py
@@ -15,13 +15,18 @@ ROOT = Path(__file__).resolve().parent.parent
 FIRST_YEAR, LAST_YEAR = 2026, 2045
 YEAR = max(FIRST_YEAR, min(LAST_YEAR, datetime.date.today().year))
 # Nền adaptive icon Android = màu kem của ô icon.
-ADAPTIVE_BG = '#FBF6F1'
+ADAPTIVE_BG = '#FAF3EB'
 ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
 
 
-def icon(year: int, size: int, **kw) -> Image.Image:
-    """Icon trong suốt cỡ size; cỡ nhỏ (< 48) dùng bản đơn giản chỉ có số năm cho dễ đọc."""
-    return draw_art(year, detail=size >= 48, **kw).resize((size, size), Image.LANCZOS)
+_art: dict[int, Image.Image] = {}
+
+
+def icon(year: int, size: int) -> Image.Image:
+    """Icon nền trong suốt cỡ size."""
+    if year not in _art:
+        _art[year] = draw_art(year)
+    return _art[year].resize((size, size), Image.LANCZOS)
 
 
 def save_ico(year: int, path: Path) -> None:
@@ -32,7 +37,7 @@ def save_ico(year: int, path: Path) -> None:
 def adaptive_fg(year: int, px: int) -> Image.Image:
     """Tiền cảnh adaptive icon: hình nằm trong vùng an toàn (~66% giữa)."""
     fg = Image.new('RGBA', (px, px), (0, 0, 0, 0))
-    inner = icon(year, int(px * 0.68))
+    inner = icon(year, int(px * 0.80))
     o = (px - inner.width) // 2
     fg.paste(inner, (o, o), inner)
     return fg
@@ -105,7 +110,9 @@ def main():
     ios = ROOT / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'AppIcon.appiconset'
     if ios.exists():
         # iOS: không trong suốt, ô vuông kín (hệ thống tự bo góc).
-        flat = draw_art(YEAR, tile='square').convert('RGB')
+        flat = Image.new('RGBA', (1024, 1024), (250, 243, 235, 255))
+        flat.alpha_composite(icon(YEAR, 1024))
+        flat = flat.convert('RGB')
         for f in ios.glob('*.png'):
             flat.resize(Image.open(f).size, Image.LANCZOS).save(f)
         for f in (ROOT / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'Splash.imageset').glob('*.png'):
