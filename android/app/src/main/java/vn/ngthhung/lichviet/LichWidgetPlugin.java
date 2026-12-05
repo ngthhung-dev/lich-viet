@@ -1,11 +1,20 @@
 package vn.ngthhung.lichviet;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** App gửi danh sách việc sắp tới cho widget. */
+/** App gửi danh sách việc sắp tới cho widget; ghim widget ra màn hình chính từ trong app. */
 @CapacitorPlugin(name = "LichWidget")
 public class LichWidgetPlugin extends Plugin {
     @PluginMethod
@@ -15,9 +24,62 @@ public class LichWidgetPlugin extends Plugin {
             call.reject("Dữ liệu widget không hợp lệ");
             return;
         }
-        getContext().getSharedPreferences(LichWidget.PREFS, android.content.Context.MODE_PRIVATE)
+        getContext().getSharedPreferences(LichWidget.PREFS, Context.MODE_PRIVATE)
             .edit().putString(LichWidget.KEY, json).apply();
         LichWidget.updateAll(getContext());
+        call.resolve();
+    }
+
+    /** Launcher có cho app tự ghim widget không (Android 8+). */
+    @PluginMethod
+    public void canPin(PluginCall call) {
+        boolean ok = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            AppWidgetManager m = AppWidgetManager.getInstance(getContext());
+            ok = m != null && m.isRequestPinAppWidgetSupported();
+        }
+        JSObject r = new JSObject();
+        r.put("supported", ok);
+        call.resolve(r);
+    }
+
+    /** Hiện hộp thoại "Thêm vào màn hình chính" của launcher. size: "large" | "small". */
+    @PluginMethod
+    public void pin(PluginCall call) {
+        JSObject r = new JSObject();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            r.put("requested", false);
+            call.resolve(r);
+            return;
+        }
+        Context ctx = getContext();
+        Class<?> cls = "small".equals(call.getString("size")) ? LichWidgetSmall.class : LichWidget.class;
+        boolean ok;
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+            ok = m != null && m.isRequestPinAppWidgetSupported()
+                && m.requestPinAppWidget(new ComponentName(ctx, cls), null, null);
+        } catch (Exception e) {
+            ok = false;
+        }
+        r.put("requested", ok);
+        call.resolve(r);
+    }
+
+    /** Mở trang quyền của app (Xiaomi: màn hình quyền MIUI/HyperOS có mục "Lối tắt màn hình chính"). */
+    @PluginMethod
+    public void openPermissions(PluginCall call) {
+        Context ctx = getContext();
+        Intent xiaomi = new Intent("miui.intent.action.APP_PERM_EDITOR")
+            .putExtra("extra_pkgname", ctx.getPackageName())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(xiaomi);
+        } catch (Exception e) {
+            Intent std = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { ctx.startActivity(std); } catch (Exception ignored) { }
+        }
         call.resolve();
     }
 }
