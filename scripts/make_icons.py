@@ -29,9 +29,39 @@ def icon(year: int, size: int) -> Image.Image:
     return _art[year].resize((size, size), Image.LANCZOS)
 
 
+def png8(img: Image.Image) -> Image.Image:
+    """Giảm còn 256 màu (giữ độ trong suốt) để file PNG nhỏ hơn nhiều, mắt gần như không thấy khác."""
+    return img.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
+
+
+def save_png(img: Image.Image, path: Path) -> None:
+    png8(img).save(path, optimize=True)
+
+
+def save_webp(img: Image.Image, path: Path, quality: int = 88) -> None:
+    """Ảnh Android / web: WebP nén mất mát nhẹ (có kênh trong suốt). Xoá bản .png cùng tên nếu còn."""
+    img.save(path.with_suffix('.webp'), 'WEBP', quality=quality, method=6)
+    png = path.with_suffix('.png')
+    if png.exists():
+        png.unlink()
+
+
 def save_ico(year: int, path: Path) -> None:
-    imgs = {s: icon(year, s) for s in ICO_SIZES}
-    imgs[256].save(path, sizes=[(s, s) for s in ICO_SIZES], append_images=[imgs[s] for s in ICO_SIZES if s != 256])
+    """File .ico tự ghép: mỗi cỡ là một ảnh PNG (Windows Vista trở lên đọc được)."""
+    import io
+    import struct
+    blobs = []
+    for s in ICO_SIZES:
+        b = io.BytesIO()
+        # Windows chỉ chắc chắn đọc đúng PNG 32-bit trong .ico: giảm màu rồi đổi lại RGBA.
+        png8(icon(year, s)).convert('RGBA').save(b, 'PNG', optimize=True)
+        blobs.append((s, b.getvalue()))
+    out = struct.pack('<HHH', 0, 1, len(blobs))
+    off = 6 + 16 * len(blobs)
+    for s, data in blobs:
+        out += struct.pack('<BBBBHHII', s % 256, s % 256, 0, 0, 1, 32, len(data), off)
+        off += len(data)
+    path.write_bytes(out + b''.join(d for _, d in blobs))
 
 
 def adaptive_fg(year: int, px: int) -> Image.Image:
@@ -60,15 +90,15 @@ def year_icons() -> None:
     res = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
     for y in range(FIRST_YEAR, LAST_YEAR + 1):
         save_ico(y, years / f'icon-{y}.ico')
-        icon(y, 256).save(years / f'icon-{y}.png')
-        icon(y, 32).save(years / f'tray-{y}.png')
-        icon(y, 64).save(years / f'tray-{y}@2x.png')
-        icon(y, 192).save(web / f'icon-{y}.png')
+        save_png(icon(y, 256), years / f'icon-{y}.png')
+        save_png(icon(y, 32), years / f'tray-{y}.png')
+        save_png(icon(y, 64), years / f'tray-{y}@2x.png')
+        save_webp(icon(y, 192), web / f'icon-{y}.png')
         if res.exists():
             # Một cỡ xxxhdpi là đủ: Android tự thu nhỏ cho màn hình mật độ thấp hơn.
             folder = res / 'mipmap-xxxhdpi'
-            icon(y, 192).save(folder / f'ic_launcher_y{y}.png')
-            adaptive_fg(y, 432).save(folder / f'ic_launcher_y{y}_fg.png')
+            save_webp(icon(y, 192), folder / f'ic_launcher_y{y}.png')
+            save_webp(adaptive_fg(y, 432), folder / f'ic_launcher_y{y}_fg.png')
             (res / 'mipmap-anydpi-v26' / f'ic_launcher_y{y}.xml').write_text(
                 '<?xml version="1.0" encoding="utf-8"?>\n'
                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
@@ -83,11 +113,11 @@ def main():
     year_icons()
     # Icon mặc định (năm lúc build): file exe, bộ cài, favicon dự phòng.
     save_ico(YEAR, build / 'icon.ico')
-    icon(YEAR, 512).save(build / 'icon.png')
-    icon(YEAR, 32).save(build / 'tray.png')
-    icon(YEAR, 64).save(build / 'tray@2x.png')
+    save_png(icon(YEAR, 512), build / 'icon.png')
+    save_png(icon(YEAR, 32), build / 'tray.png')
+    save_png(icon(YEAR, 64), build / 'tray@2x.png')
     (ROOT / 'public').mkdir(exist_ok=True)
-    icon(YEAR, 192).save(ROOT / 'public' / 'icon.png')
+    save_png(icon(YEAR, 192), ROOT / 'public' / 'icon.png')
 
     res = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
     if res.exists():
@@ -96,11 +126,11 @@ def main():
             folder = res / f'mipmap-{name}'
             folder.mkdir(exist_ok=True)
             legacy = icon(YEAR, int(48 * k))
-            legacy.save(folder / 'ic_launcher.png')
-            legacy.save(folder / 'ic_launcher_round.png')
-            adaptive_fg(YEAR, int(108 * k)).save(folder / 'ic_launcher_foreground.png')
-        for f in res.glob('drawable*/splash.png'):
-            make_splash(Image.open(f).size).save(f)
+            save_webp(legacy, folder / 'ic_launcher.png')
+            save_webp(legacy, folder / 'ic_launcher_round.png')
+            save_webp(adaptive_fg(YEAR, int(108 * k)), folder / 'ic_launcher_foreground.png')
+        for f in [*res.glob('drawable*/splash.png'), *res.glob('drawable*/splash.webp')]:
+            save_webp(make_splash(Image.open(f).size), f, quality=85)
         bg = res / 'values' / 'ic_launcher_background.xml'
         if bg.exists():
             bg.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
@@ -114,9 +144,9 @@ def main():
         flat.alpha_composite(icon(YEAR, 1024))
         flat = flat.convert('RGB')
         for f in ios.glob('*.png'):
-            flat.resize(Image.open(f).size, Image.LANCZOS).save(f)
+            flat.resize(Image.open(f).size, Image.LANCZOS).save(f, optimize=True)
         for f in (ROOT / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'Splash.imageset').glob('*.png'):
-            make_splash(Image.open(f).size).save(f)
+            save_png(make_splash(Image.open(f).size), f)
         print('Đã tạo icon iOS')
     print('Xong')
 
