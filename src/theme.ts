@@ -27,12 +27,12 @@ export const APP_TOKENS: ColorToken[] = [
   { group: 'Nền và chữ', key: 'muted', label: 'Chữ phụ', css: '--muted', light: '#64748bff', dark: '#94a3b8ff' },
   { group: 'Nền và chữ', key: 'line', label: 'Đường viền, kẻ ô', css: '--line', light: '#e3e9f2ff', dark: '#243049ff' },
   { group: 'Nền và chữ', key: 'backdrop', label: 'Lớp mờ sau hộp thoại', css: '--backdrop', light: '#0f172a73', dark: '#00000099' },
-  { group: 'Thanh trên cùng', key: 'top1', label: 'Màu đầu (trái)', light: '#2563ebff', dark: '#1e3a8aff' },
-  { group: 'Thanh trên cùng', key: 'top2', label: 'Màu giữa', light: '#4f46e5ff', dark: '#312e81ff' },
-  { group: 'Thanh trên cùng', key: 'top3', label: 'Màu cuối (phải)', light: '#7c3aedff', dark: '#4c1d95ff' },
+  { group: 'Thanh trên cùng', key: 'top1', label: 'Màu đầu (trái)', light: '#f77f48ff', dark: '#8a2e14ff' },
+  { group: 'Thanh trên cùng', key: 'top2', label: 'Màu giữa', light: '#ee5a33ff', dark: '#9b2c1aff' },
+  { group: 'Thanh trên cùng', key: 'top3', label: 'Màu cuối (phải)', light: '#d9342aff', dark: '#7f1d1dff' },
   { group: 'Thanh trên cùng', key: 'topText', label: 'Chữ và biểu tượng', css: '--top-text', light: '#ffffffff', dark: '#ffffffff' },
-  { group: 'Màu nhấn', key: 'accent', label: 'Nút, ngày đang chọn', css: '--accent', light: '#2563ebff', dark: '#6ea8ffff' },
-  { group: 'Màu nhấn', key: 'accentSoft', label: 'Nền nhạt (hôm nay, mục chọn)', css: '--accent-soft', light: '#eaf1ffff', dark: '#1a2a4aff' },
+  { group: 'Màu nhấn', key: 'accent', label: 'Nút, ngày đang chọn', css: '--accent', light: '#dc4426ff', dark: '#ff8a63ff' },
+  { group: 'Màu nhấn', key: 'accentSoft', label: 'Nền nhạt (hôm nay, mục chọn)', css: '--accent-soft', light: '#fff0eaff', dark: '#3a1a12ff' },
   { group: 'Màu nhấn', key: 'onAccent', label: 'Chữ trên nút nhấn', css: '--on-accent', light: '#ffffffff', dark: '#0b1120ff' },
   { group: 'Màu nhấn', key: 'accent2', label: 'Nhắc nhở, đồng bộ', css: '--accent-2', light: '#0d9488ff', dark: '#2dd4bfff' },
   { group: 'Màu nhấn', key: 'accent2Soft', label: 'Nền nhạt nhắc nhở', css: '--accent-2-soft', light: '#e3f6f3ff', dark: '#10302eff' },
@@ -46,19 +46,20 @@ export const APP_TOKENS: ColorToken[] = [
 export const WIDGET_TOKENS: ColorToken[] = [
   { group: 'Khung', key: 'bg', label: 'Nền widget', css: '--w-bg', light: '#ffffffff', dark: '#141b2dff' },
   { group: 'Khung', key: 'line', label: 'Viền, nền khi rê chuột', css: '--w-line', light: '#0f172a14', dark: '#ffffff14' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'head1', label: 'Màu đầu (trái)', light: '#2563ebff', dark: '#1e3a8aff' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'head2', label: 'Màu cuối (phải)', light: '#7c3aedff', dark: '#4c1d95ff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'head1', label: 'Màu đầu (trái)', light: '#f77f48ff', dark: '#8a2e14ff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'head2', label: 'Màu cuối (phải)', light: '#d9342aff', dark: '#7f1d1dff' },
   { group: 'Phần đầu (ngày hôm nay)', key: 'headText', label: 'Chữ phần đầu', css: '--w-head-text', light: '#ffffffff', dark: '#ffffffff' },
   { group: 'Danh sách', key: 'text', label: 'Chữ chính', css: '--w-text', light: '#0f172aff', dark: '#e8edf7ff' },
   { group: 'Danh sách', key: 'muted', label: 'Chữ phụ (ngày, giờ)', css: '--w-muted', light: '#64748bff', dark: '#94a3b8ff' },
-  { group: 'Danh sách', key: 'accent', label: 'Việc hôm nay', css: '--w-accent', light: '#2563ebff', dark: '#6ea8ffff' },
+  { group: 'Danh sách', key: 'accent', label: 'Việc hôm nay', css: '--w-accent', light: '#dc4426ff', dark: '#ff8a63ff' },
   { group: 'Danh sách', key: 'event', label: 'Ngày nhớ', css: '--w-event', light: '#7c3aedff', dark: '#c4b5fdff' },
   { group: 'Danh sách', key: 'hol', label: 'Ngày lễ', css: '--w-hol', light: '#e11d48ff', dark: '#fb7185ff' },
   { group: 'Danh sách', key: 'note', label: 'Nhắc nhở', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
 ];
 
 /** Bộ màu nhanh: đổi màu nhấn và thanh trên / phần đầu widget. */
-export const PRESETS: { name: string; c: [string, string, string] }[] = [
+export const PRESETS: { name: string; c: [string, string, string]; isDefault?: boolean }[] = [
+  { name: 'Cam đỏ (mặc định)', c: ['#f77f48', '#ee5a33', '#d9342a'], isDefault: true },
   { name: 'Xanh dương', c: ['#2563eb', '#4f46e5', '#7c3aed'] },
   { name: 'Xanh lá', c: ['#059669', '#0d9488', '#0891b2'] },
   { name: 'Hồng', c: ['#db2777', '#e11d48', '#f97316'] },

@@ -81,9 +81,12 @@ export function colorCard(o: Opts): HTMLElement {
       t.solid ? h('span', { class: 'ce-alpha ce-solid' }) : range, pct, reset);
   }
 
-  function applyPreset(c: [string, string, string]) {
+  function applyPreset(c: [string, string, string], isDefault = false) {
     const m = { ...own() };
-    if (target === 'app') {
+    if (isDefault) {
+      // Bộ màu mặc định (cam đỏ như icon): bỏ các màu đã đổi để về đúng màu gốc của từng chế độ Sáng / Tối.
+      for (const k of target === 'app' ? ['top1', 'top2', 'top3', 'accent', 'accentSoft'] : ['head1', 'head2', 'accent']) delete m[k];
+    } else if (target === 'app') {
       m.top1 = toHex8(c[0], 1); m.top2 = toHex8(c[1], 1); m.top3 = toHex8(c[2], 1);
       m.accent = toHex8(mode === 'dark' ? c[2] : c[0], 1);
       m.accentSoft = toHex8(c[0], mode === 'dark' ? 0.22 : 0.1);
@@ -108,7 +111,7 @@ export function colorCard(o: Opts): HTMLElement {
       mode !== o.mode() ? h('p', { class: 'muted small' }, `Đang xem tạm bộ màu ${mode === 'dark' ? 'Tối' : 'Sáng'} để chỉnh; rời trang Cài đặt là app trở về chế độ ${o.mode() === 'dark' ? 'Tối' : 'Sáng'}.`) : null,
       h('div', { class: 'ce-presets' }, h('span', { class: 'muted' }, 'Bộ màu nhanh'),
         PRESETS.map((p) => h('button', {
-          class: 'ce-preset', title: p.name, onclick: () => applyPreset(p.c),
+          class: 'ce-preset', title: p.name, onclick: () => applyPreset(p.c, !!p.isDefault),
           style: `background:linear-gradient(120deg, ${p.c[0]}, ${p.c[1]}, ${p.c[2]})`,
         }))),
       target === 'widget' && o.widgetKind ? widgetPreview(o.widgetKind) : null,

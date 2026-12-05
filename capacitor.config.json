@@ -5,7 +5,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_lich",
-      "iconColor": "#2563EB"
+      "iconColor": "#DC4426"
     }
   }
 }
