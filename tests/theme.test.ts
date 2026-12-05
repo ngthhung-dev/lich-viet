@@ -39,9 +39,9 @@ test('gói widget Android có màu và kích thước; màu được đồng b�
 
 test('bố trí widget: chuẩn hóa thứ tự, bỏ khóa lạ, đưa vào gói Android', async () => {
   const { widgetLayout } = await import('../src/theme.ts');
-  const l = widgetLayout({ order: ['list', 'list', 'xx' as never], hide: ['canchi', 'bad'], dayPos: 'top', compact: true });
+  const l = widgetLayout({ order: ['list', 'list', 'xx' as never], hide: ['lunar', 'bad'], dayPos: 'top', compact: true });
   assert.deepEqual(l.order, ['list', 'head', 'hol']);
-  assert.deepEqual(l.hide, ['canchi']);
+  assert.deepEqual(l.hide, ['lunar']);
   assert.equal(l.dayPos, 'top');
   assert.deepEqual(widgetLayout(undefined), { order: ['head', 'hol', 'list'], hide: [], dayPos: 'left', compact: false });
   const d = emptyData();
@@ -50,10 +50,10 @@ test('bố trí widget: chuẩn hóa thứ tự, bỏ khóa lạ, đưa vào gó
 });
 
 test('migrateZeroRows: 0 dòng chuyển thành ẩn danh sách, số dòng về mặc định', () => {
-  const s: Parameters<typeof migrateZeroRows>[0] = { widgetDesktop: { scale: 1.2, rows: 0 }, widgetLayout: { hide: ['canchi'] } };
+  const s: Parameters<typeof migrateZeroRows>[0] = { widgetDesktop: { scale: 1.2, rows: 0 }, widgetLayout: { hide: ['lunar'] } };
   assert.equal(migrateZeroRows(s), true);
   assert.deepEqual(s.widgetDesktop, { scale: 1.2 });
-  assert.ok(s.widgetLayout!.hide!.includes('list') && s.widgetLayout!.hide!.includes('canchi'));
+  assert.ok(s.widgetLayout!.hide!.includes('list') && s.widgetLayout!.hide!.includes('lunar'));
   assert.equal(migrateZeroRows(s), false);
   assert.equal(widgetSize({ rows: 0 }, 'desktop').rows, 1);
 });
