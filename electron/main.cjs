@@ -538,6 +538,7 @@ ipcMain.handle('app:version', () => app.getVersion());
 
 // ---------- Cập nhật ----------
 const updater = require('./updater.cjs');
+if (app.isPackaged) setTimeout(() => updater.cleanupOldInstallers(), 60000);
 ipcMain.handle('update:latest', () => updater.latestRelease());
 ipcMain.handle('update:install', async (e, url) => {
   quitting = true;
@@ -556,7 +557,18 @@ app.whenReady().then(() => {
   createWindow(!startHidden);
   if (widgetPrefs().enabled) createWidget();
   // Chạy cùng Windows: Explorer có thể chưa dựng xong màn hình nền, gắn lại widget vài lần sau đó.
-  if (startHidden) for (const ms of [5000, 15000, 40000]) setTimeout(() => { if (widget && !widget.isDestroyed()) placeWidget(); }, ms);
+  // Canh widget gắn nền: Explorer dựng lại lớp icon / hình nền muộn lúc mới đăng nhập (hoặc khi Explorer
+  // khởi động lại) làm widget bị che hay bị tách ra. Kiểm tra dày lúc đầu, sau đó thưa (chỉ đọc vài thuộc tính cửa sổ).
+  const guardWidget = () => {
+    if (!widget || widget.isDestroyed() || widgetMoving || widgetPrefs().mode !== 'desktop') return;
+    if (embedder.embedBroken(widget)) placeWidget();
+  };
+  const started = Date.now();
+  const guardTick = () => {
+    guardWidget();
+    setTimeout(guardTick, Date.now() - started < 3 * 60000 ? 3000 : 20000);
+  };
+  setTimeout(guardTick, 3000);
   // Lần chạy đầu sau khi cài: bật chạy cùng Windows theo cài đặt mặc định.
   const flag = path.join(app.getPath('userData'), '.autostart-init');
   if (app.isPackaged && !fs.existsSync(flag)) {

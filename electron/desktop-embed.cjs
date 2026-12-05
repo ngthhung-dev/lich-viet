@@ -24,6 +24,8 @@ function load() {
       GetDesktopWindow: u.func('intptr __stdcall GetDesktopWindow()'),
       SetWindowPos: u.func('bool __stdcall SetWindowPos(intptr hwnd, intptr after, int x, int y, int cx, int cy, uint flags)'),
       GetWindowRect: u.func('bool __stdcall GetWindowRect(intptr hwnd, _Out_ RECT *rect)'),
+      GetWindow: u.func('intptr __stdcall GetWindow(intptr hwnd, uint cmd)'),
+      IsWindowVisible: u.func('bool __stdcall IsWindowVisible(intptr hwnd)'),
     };
     // Bắt chuột phải trên widget đang gắn nền (lớp icon của Explorer nằm trên nên widget không tự nhận chuột).
     try {
@@ -254,4 +256,32 @@ function windowRect(win) {
   return a.GetWindowRect(hwndOf(win), r) ? r : null;
 }
 
-module.exports = { embed, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load(), _api: load };
+/**
+ * Widget đang gắn nền có còn đúng chỗ không. Lúc mới đăng nhập Explorer dựng lại lớp icon / hình nền khá muộn
+ * (có khi hơn 1 phút), hoặc Explorer khởi động lại: widget bị tách ra, bị hình nền đè, hoặc lớp icon tự vẽ
+ * hình nền che mất. Trả về true nếu cần gắn lại. Chỉ đọc trạng thái, không gửi lệnh gì cho Explorer.
+ */
+function embedBroken(win) {
+  const a = load();
+  if (!a) return false;
+  const hwnd = hwndOf(win);
+  const progman = a.FindWindowW('Progman', null);
+  if (!progman) return false; // Explorer chưa chạy: chờ lần kiểm tra sau
+  const parent = a.GetAncestor(hwnd, 1 /* GA_PARENT */);
+  if (!parent || parent === a.GetDesktopWindow()) return true; // bị tách khỏi nền
+  const defView = a.FindWindowExW(progman, 0, 'SHELLDLL_DefView', null);
+  if (!defView) {
+    // Cấu trúc cũ: cha phải là WorkerW còn hiện, không phải cửa sổ chứa lớp icon.
+    return !a.IsWindowVisible(parent) || className(a, parent) !== 'WorkerW' || !!a.FindWindowExW(parent, 0, 'SHELLDLL_DefView', null);
+  }
+  // Windows 11 24H2+: Progman > [lớp icon, widget, ..., hình nền WorkerW].
+  if (parent !== progman) return true;
+  if (!a.FindWindowExW(progman, 0, 'WorkerW', null)) return true; // chưa có lớp hình nền: icon vẽ nền đè widget
+  // Lớp hình nền phải nằm dưới widget.
+  for (let w = a.GetWindow(hwnd, 3 /* GW_HWNDPREV */); w; w = a.GetWindow(w, 3)) {
+    if (className(a, w) === 'WorkerW') return true;
+  }
+  return false;
+}
+
+module.exports = { embed, embedBroken, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load(), _api: load };

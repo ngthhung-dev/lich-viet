@@ -58,4 +58,19 @@ async function downloadAndInstall(url, onProgress) {
   setTimeout(() => app.quit(), 300);
 }
 
-module.exports = { latestRelease, downloadAndInstall };
+/** Xoá bộ cài các lần cập nhật trước (mỗi bộ ~120 MB nằm lại trong thư mục tạm). Bỏ qua thư mục mới tạo. */
+function cleanupOldInstallers() {
+  const tmp = os.tmpdir();
+  let names = [];
+  try { names = fs.readdirSync(tmp); } catch { return; }
+  for (const n of names) {
+    if (!n.startsWith('lichviet-update-')) continue;
+    const p = path.join(tmp, n);
+    try {
+      if (Date.now() - fs.statSync(p).mtimeMs < 10 * 60000) continue; // có thể đang cài
+      fs.rmSync(p, { recursive: true, force: true });
+    } catch { /* đang bị khoá thì để lần sau */ }
+  }
+}
+
+module.exports = { latestRelease, downloadAndInstall, cleanupOldInstallers };
