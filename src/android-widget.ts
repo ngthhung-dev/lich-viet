@@ -6,7 +6,7 @@ import type { AppData } from './model.ts';
 interface LichWidgetPlugin {
   update(o: { json: string }): Promise<void>;
   canPin(): Promise<{ supported: boolean }>;
-  pin(o: { size: 'large' | 'small' }): Promise<{ requested: boolean }>;
+  pin(): Promise<{ requested: boolean }>;
   openPermissions(): Promise<void>;
 }
 
@@ -29,8 +29,8 @@ export async function canPinAndroidWidget(): Promise<boolean> {
 }
 
 /** Nhờ launcher thêm widget ra màn hình chính; false khi launcher từ chối. */
-export async function pinAndroidWidget(size: 'large' | 'small'): Promise<boolean> {
-  try { return (await LichWidget.pin({ size })).requested; } catch { return false; }
+export async function pinAndroidWidget(): Promise<boolean> {
+  try { return (await LichWidget.pin()).requested; } catch { return false; }
 }
 
 export function openAndroidAppPermissions() {

@@ -66,7 +66,6 @@ public class LichWidget extends AppWidgetProvider {
     static void updateAll(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, LichWidget.class))) mgr.updateAppWidget(id, build(ctx, true, mgr.getAppWidgetOptions(id)));
-        for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, LichWidgetSmall.class))) mgr.updateAppWidget(id, build(ctx, false, mgr.getAppWidgetOptions(id)));
         scheduleMidnight(ctx);
     }
 
@@ -111,29 +110,6 @@ public class LichWidget extends AppWidgetProvider {
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        if (!large) {
-            RemoteViews v = new RemoteViews(pkg, R.layout.widget_small);
-            v.setOnClickPendingIntent(R.id.w_root, pi);
-            v.setTextViewText(R.id.w_day, String.valueOf(d));
-            v.setTextViewText(R.id.w_weekday, weekday);
-            v.setTextViewText(R.id.w_month, "Tháng " + m + ", " + y);
-            v.setTextViewText(R.id.w_lunar, "Âm lịch " + lunar);
-            // Thu nhỏ chữ theo khung; khung thấp (1 hàng) chỉ giữ ngày và âm lịch, khung rất nhỏ chỉ giữ số ngày.
-            float k = Math.max(0.5f, Math.min(1f, Math.min(wDp, hDp) / 140f));
-            float sc = st.scale * k;
-            boolean tiny = wDp < 90 && hDp < 90, low = hDp < 95;
-            text(v, R.id.w_weekday, st.headText, 1f, 14, sc);
-            text(v, R.id.w_day, st.headText, 1f, 44, sc);
-            text(v, R.id.w_month, st.headText, 0.93f, 12, sc);
-            text(v, R.id.w_lunar, st.headText, 1f, 12, sc);
-            show(v, R.id.w_weekday, st.shows("weekday") && !low);
-            show(v, R.id.w_day, st.shows("day"));
-            show(v, R.id.w_month, st.shows("month") && !low);
-            show(v, R.id.w_lunar, st.shows("lunar") && !tiny);
-            v.setImageViewBitmap(R.id.w_head_img, gradient(wDp, hDp, dens, st.head1, st.head2, true, true));
-            return v;
-        }
-
         RemoteViews v = new RemoteViews(pkg, R.layout.widget_large);
         v.setOnClickPendingIntent(R.id.w_root, pi);
         v.setInt(R.id.w_bg_img, "setColorFilter", st.bg | 0xFF000000);
@@ -167,35 +143,41 @@ public class LichWidget extends AppWidgetProvider {
         for (int pi2 = 0; pi2 < parts.size(); pi2++) {
             String part = parts.get(pi2);
             if (part.equals("head")) {
-                boolean top = st.dayPos.equals("top");
-                RemoteViews hv = new RemoteViews(pkg, top ? R.layout.widget_part_head_top : R.layout.widget_part_head);
-                boolean right = st.dayPos.equals("right");
-                int dayId = right ? R.id.w_day_end : R.id.w_day;
-                hv.setTextViewText(dayId, String.valueOf(d));
-                hv.setTextViewText(R.id.w_weekday, weekday);
-                hv.setTextViewText(R.id.w_month, "Tháng " + m + ", " + y);
-                hv.setTextViewText(R.id.w_lunar, "Âm lịch: " + lunar);
+                // Giống widget Windows: trái dương lịch (thứ · Hôm nay, số ngày lớn, tháng năm), vạch đứt,
+                // phải âm lịch (số ngày âm vàng, tháng âm, năm can chi, can chi tháng, can chi ngày).
+                boolean top = st.dayPos.equals("top"), right = st.dayPos.equals("right");
+                RemoteViews hv = new RemoteViews(pkg, top ? R.layout.widget_part_head_top : right ? R.layout.widget_part_head_r : R.layout.widget_part_head);
+                hv.setTextViewText(R.id.w_weekday, weekday + " · Hôm nay");
+                hv.setTextViewText(R.id.w_day, String.valueOf(d));
+                hv.setTextViewText(R.id.w_month, "Tháng " + m + " năm " + y);
+                hv.setTextViewText(R.id.w_lnum, String.valueOf(l[0]));
+                hv.setTextViewText(R.id.w_lmonth, "Tháng " + LunarCalc.MONTHS[l[1] - 1] + (l[3] == 1 ? " nhuận" : ""));
+                hv.setTextViewText(R.id.w_lyear, "Năm " + LunarCalc.yearCanChi(l[2]));
+                hv.setTextViewText(R.id.w_mcc, "Tháng " + LunarCalc.monthCanChi(l[1], l[2]));
                 hv.setTextViewText(R.id.w_canchi, "Ngày " + LunarCalc.dayCanChi(d, m, y));
-                text(hv, dayId, st.headText, 1f, top ? 34 : 40, st.scale);
-                text(hv, R.id.w_weekday, st.headText, 1f, 15, st.scale);
-                text(hv, R.id.w_month, st.headText, 0.93f, 12, st.scale);
-                text(hv, R.id.w_lunar, st.headText, 1f, 12, st.scale);
-                text(hv, R.id.w_canchi, st.headText, 0.8f, 12, st.scale);
-                if (!top) {
-                    show(hv, R.id.w_day, !right && st.shows("day"));
-                    show(hv, R.id.w_day_end, right && st.shows("day"));
-                    if (right) {
-                        hv.setInt(R.id.w_date_col, "setGravity", Gravity.END);
-                        for (int id : new int[]{R.id.w_weekday, R.id.w_month, R.id.w_lunar, R.id.w_canchi}) hv.setInt(id, "setGravity", Gravity.END);
-                    }
-                } else show(hv, R.id.w_day, st.shows("day"));
+                text(hv, R.id.w_weekday, st.headText, 1f, 12.5f, st.scale);
+                text(hv, R.id.w_day, st.headText, 1f, 46, st.scale);
+                text(hv, R.id.w_month, st.headText, 1f, 13, st.scale);
+                text(hv, R.id.w_lnum, 0xFFFCD34D, 1f, top ? 22 : 36, st.scale);
+                text(hv, R.id.w_lmonth, st.headText, 1f, 13, st.scale);
+                text(hv, R.id.w_lyear, st.headText, 1f, 12, st.scale);
+                text(hv, R.id.w_mcc, st.headText, 1f, 11.5f, st.scale);
+                text(hv, R.id.w_canchi, st.headText, 1f, 11.5f, st.scale);
+                boolean solar = st.shows("weekday") || st.shows("day") || st.shows("month");
+                boolean lunarOn = st.shows("lunar"), cc = st.shows("canchi");
                 show(hv, R.id.w_weekday, st.shows("weekday"));
+                show(hv, R.id.w_day, st.shows("day"));
                 show(hv, R.id.w_month, st.shows("month"));
-                show(hv, R.id.w_lunar, st.shows("lunar"));
-                show(hv, R.id.w_canchi, st.shows("canchi"));
-                int vp = st.compact ? 7 : 10;
-                int px14 = Math.round(14 * ctx.getResources().getDisplayMetrics().density);
-                int pxv = Math.round(vp * ctx.getResources().getDisplayMetrics().density);
+                for (int id : new int[]{R.id.w_lnum, R.id.w_lmonth, R.id.w_lyear}) show(hv, id, lunarOn);
+                show(hv, R.id.w_mcc, cc);
+                show(hv, R.id.w_canchi, cc);
+                show(hv, R.id.w_date_col, solar);
+                show(hv, R.id.w_lunar_col, lunarOn || cc);
+                show(hv, R.id.w_divider, solar && (lunarOn || cc));
+                hv.setInt(R.id.w_divider, "setColorFilter", st.headText | 0xFF000000);
+                int vp = st.compact ? 8 : 12;
+                float den = ctx.getResources().getDisplayMetrics().density;
+                int px14 = Math.round((st.compact ? 12 : 14) * den), pxv = Math.round(vp * den);
                 hv.setViewPadding(R.id.w_head_box, px14, pxv, px14, pxv);
                 float headDp = headHeightDp(st, top);
                 hv.setImageViewBitmap(R.id.w_head_img, gradient(wDp, headDp, dens, st.head1, st.head2, pi2 == 0, pi2 == parts.size() - 1));
@@ -326,12 +308,11 @@ public class LichWidget extends AppWidgetProvider {
 
     /** Ước lượng chiều cao phần đầu (dp) để vẽ ảnh nền đúng tỉ lệ. */
     private static float headHeightDp(Style st, boolean top) {
-        float lines = 0;
-        if (st.shows("weekday")) lines += 20;
-        for (String k : new String[]{"month", "lunar", "canchi"}) if (st.shows(k)) lines += 16;
-        float day = st.shows("day") ? (top ? 40 : 47) : 0;
-        float pad = st.compact ? 14 : 20;
-        return pad + (top ? day + lines : Math.max(day, lines)) * st.scale;
+        float solar = (st.shows("weekday") ? 18 : 0) + (st.shows("day") ? 52 : 0) + (st.shows("month") ? 18 : 0);
+        float lunar = st.shows("lunar") ? (top ? 30 : 36 + 23 + 17) : 0;
+        if (st.shows("canchi")) lunar += top ? 16 : 32;
+        float pad = st.compact ? 16 : 24;
+        return pad + (top ? solar + (lunar > 0 ? 7 + lunar : 0) : Math.max(solar, lunar)) * st.scale;
     }
 
     /** Màu (nhân thêm độ đậm) và cỡ chữ (sp, nhân tỉ lệ) cho một TextView. */

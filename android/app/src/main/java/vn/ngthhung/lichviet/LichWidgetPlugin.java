@@ -43,7 +43,7 @@ public class LichWidgetPlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** Hiện hộp thoại "Thêm vào màn hình chính" của launcher. size: "large" | "small". */
+    /** Hiện hộp thoại "Thêm vào màn hình chính" của launcher cho widget Lịch Việt. */
     @PluginMethod
     public void pin(PluginCall call) {
         JSObject r = new JSObject();
@@ -53,12 +53,11 @@ public class LichWidgetPlugin extends Plugin {
             return;
         }
         Context ctx = getContext();
-        Class<?> cls = "small".equals(call.getString("size")) ? LichWidgetSmall.class : LichWidget.class;
         boolean ok;
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(ctx);
             ok = m != null && m.isRequestPinAppWidgetSupported()
-                && m.requestPinAppWidget(new ComponentName(ctx, cls), null, null);
+                && m.requestPinAppWidget(new ComponentName(ctx, LichWidget.class), null, null);
         } catch (Exception e) {
             ok = false;
         }

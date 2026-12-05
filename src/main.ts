@@ -1311,13 +1311,12 @@ function backupJson(): string {
 
 function androidPinRow(): HTMLElement {
   const note = h('p', { class: 'muted' });
-  const pin = async (size: 'large' | 'small') => {
-    if (await pinAndroidWidget(size)) note.textContent = 'Đã gửi yêu cầu: bấm Thêm trên hộp thoại của màn hình chính.';
+  const pin = async () => {
+    if (await pinAndroidWidget()) note.textContent = 'Đã gửi yêu cầu: bấm Thêm trên hộp thoại của màn hình chính.';
     else { note.textContent = 'Màn hình chính không cho thêm tự động. Mở quyền của app hoặc thêm tay như hướng dẫn dưới.'; }
   };
   const row = h('div', { class: 'day-actions' },
-    h('button', { class: 'btn', onclick: () => pin('large') }, 'Thêm widget lớn'),
-    h('button', { class: 'btn outline', onclick: () => pin('small') }, 'Thêm widget nhỏ'),
+    h('button', { class: 'btn', onclick: () => pin() }, 'Thêm widget'),
     h('button', { class: 'btn outline', onclick: openAndroidAppPermissions }, 'Quyền của app'));
   canPinAndroidWidget().then((ok) => { if (!ok) note.textContent = 'Màn hình chính này không hỗ trợ thêm tự động, hãy thêm tay như hướng dẫn dưới.'; });
   return h('div', null, row, note);
@@ -1330,7 +1329,7 @@ function renderWidgetCard(): HTMLElement | null {
       h('p', { class: 'muted' }, intro),
       androidPinRow(),
       h('p', null, 'Hoặc thêm tay: giữ ngón tay trên chỗ trống của màn hình chính → ', h('b', null, 'Tiện ích (Widget)'),
-        ' → gõ ', h('b', null, 'Lịch'), ' vào ô tìm kiếm (hoặc cuộn xuống cuối danh sách) → kéo ra màn hình. Có cỡ nhỏ (chỉ ngày) và cỡ lớn (kèm việc sắp tới).'),
+        ' → gõ ', h('b', null, 'Lịch'), ' vào ô tìm kiếm (hoặc cuộn xuống cuối danh sách) → kéo ra màn hình.'),
       h('p', { class: 'muted' }, 'Máy Xiaomi (HyperOS/MIUI): nếu bấm nút mà không thấy hỏi, mở ', h('b', null, 'Quyền của app'),
         ' và bật ', h('b', null, 'Lối tắt màn hình chính'), ', rồi bấm lại. Vẫn không thấy trong danh sách tiện ích thì vào Cài đặt → Ứng dụng → Màn hình chính hệ thống → Xóa bộ nhớ đệm.'),
       h('p', { class: 'muted' }, 'Đổi khung widget: giữ ngón tay trên widget rồi kéo các nút ở viền. Cỡ chữ và số dòng chỉnh bên dưới; màu chỉnh ở thẻ Màu sắc → Widget.'),

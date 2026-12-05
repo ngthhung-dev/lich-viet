@@ -1,6 +1,6 @@
 // Dữ liệu cho widget (Windows và Android): hôm nay + các việc sắp tới (ngày nhớ, ghi chú, ngày lễ).
 import { resolveColors, widgetSize, widgetLayout, WIDGET_TOKENS } from './theme.ts';
-import { solarToLunar, yearCanChi, dayCanChi, jdFromDate, jdToDate, lunarMonthName } from './lunar.ts';
+import { solarToLunar, yearCanChi, monthCanChi, dayCanChi, jdFromDate, jdToDate, lunarMonthName } from './lunar.ts';
 import { holidaysOn } from './holidays.ts';
 import { dayInfo, eventOccursOn, eventAge, noteOccursOn, isRepeating } from './reminders.ts';
 import { isoDate, noteTimes, pad, type AppData } from './model.ts';
@@ -37,6 +37,8 @@ export interface WidgetToday {
   lunarMonthText: string;
   /** "Năm Bính Ngọ" */
   lunarYearText: string;
+  /** "Tháng Kỷ Hợi" */
+  monthCanChi: string;
   canChi: string;
   holidays: string[];
 }
@@ -53,6 +55,7 @@ export function widgetToday(now = new Date()): WidgetToday {
     lunarText: `${l.day} tháng ${lunarMonthName(l.month, l.leap)} năm ${yearCanChi(l.year)}`,
     lunarMonthText: `Tháng ${lunarMonthName(l.month, l.leap)}`,
     lunarYearText: `Năm ${yearCanChi(l.year)}`,
+    monthCanChi: `Tháng ${monthCanChi(l.month, l.year)}`,
     canChi: `Ngày ${dayCanChi(d, m, y)}`,
     holidays: holidaysOn(d, m, y).map((h) => h.name),
   };

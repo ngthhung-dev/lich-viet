@@ -66,13 +66,14 @@ function render() {
     show('day') ? h('div', { class: 'w-day' }, String(t.day)) : null,
     show('month') ? h('div', { class: 'w-my' }, `Tháng ${t.month} năm ${t.year}`) : null,
   ]);
-  // Can chi của ngày tính theo âm lịch: nằm chung bên ngày âm.
+  // Can chi của tháng và ngày tính theo âm lịch: nằm chung bên ngày âm.
   const lunar = keep([
     ...(show('lunar') ? [
       h('div', { class: 'w-lnum' }, String(t.lunarDay)),
       h('div', { class: 'w-lmonth' }, t.lunarMonthText),
       h('div', { class: 'w-lyear' }, t.lunarYearText),
     ] : []),
+    show('canchi') ? h('div', { class: 'w-lcc' }, t.monthCanChi) : null,
     show('canchi') ? h('div', { class: 'w-lcc' }, t.canChi) : null,
   ]);
   const parts: Record<WidgetPart, HTMLElement | null> = {
@@ -451,7 +452,7 @@ function customMenu(item: ItemFn): MenuSpec[] {
   return [
     toggle('head', 'Ngày hôm nay'),
     toggle('lunar', 'Ngày âm lịch'),
-    toggle('canchi', 'Can chi của ngày'),
+    toggle('canchi', 'Can chi của tháng, ngày'),
     toggle('open', 'Nút mở app'),
     { type: 'separator' },
     toggle('hol', 'Ngày lễ hôm nay'),

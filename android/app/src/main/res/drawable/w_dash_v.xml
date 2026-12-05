@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vạch đứt dọc ngăn dương / âm lịch (giống widget Windows). -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/w_dash_v_px" android:tileModeY="repeat" android:tileModeX="clamp" />

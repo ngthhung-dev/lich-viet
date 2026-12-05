@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vạch đứt ngang (bố cục số ngày ở trên). -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/w_dash_h_px" android:tileModeX="repeat" android:tileModeY="clamp" />
