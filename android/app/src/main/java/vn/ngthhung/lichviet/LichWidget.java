@@ -118,14 +118,18 @@ public class LichWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_weekday, weekday);
             v.setTextViewText(R.id.w_month, "Tháng " + m + ", " + y);
             v.setTextViewText(R.id.w_lunar, "Âm lịch " + lunar);
-            text(v, R.id.w_weekday, st.headText, 1f, 14, st.scale);
-            text(v, R.id.w_day, st.headText, 1f, 44, st.scale);
-            text(v, R.id.w_month, st.headText, 0.93f, 12, st.scale);
-            text(v, R.id.w_lunar, st.headText, 1f, 12, st.scale);
-            show(v, R.id.w_weekday, st.shows("weekday"));
+            // Thu nhỏ chữ theo khung; khung thấp (1 hàng) chỉ giữ ngày và âm lịch, khung rất nhỏ chỉ giữ số ngày.
+            float k = Math.max(0.5f, Math.min(1f, Math.min(wDp, hDp) / 140f));
+            float sc = st.scale * k;
+            boolean tiny = wDp < 90 && hDp < 90, low = hDp < 95;
+            text(v, R.id.w_weekday, st.headText, 1f, 14, sc);
+            text(v, R.id.w_day, st.headText, 1f, 44, sc);
+            text(v, R.id.w_month, st.headText, 0.93f, 12, sc);
+            text(v, R.id.w_lunar, st.headText, 1f, 12, sc);
+            show(v, R.id.w_weekday, st.shows("weekday") && !low);
             show(v, R.id.w_day, st.shows("day"));
-            show(v, R.id.w_month, st.shows("month"));
-            show(v, R.id.w_lunar, st.shows("lunar"));
+            show(v, R.id.w_month, st.shows("month") && !low);
+            show(v, R.id.w_lunar, st.shows("lunar") && !tiny);
             v.setImageViewBitmap(R.id.w_head_img, gradient(wDp, hDp, dens, st.head1, st.head2, true, true));
             return v;
         }
