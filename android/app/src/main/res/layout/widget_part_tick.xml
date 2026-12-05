@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Một khung của chữ chạy: một dòng, không dấu "…", phần thừa bị cắt. -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_tick"
-    android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="none" />
+<!-- Một khung chữ chạy: dòng chữ (lặp 2 lần) rộng hơn khung, lùi sang trái bằng lề âm; phần thừa bị cắt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="true">
+    <TextView android:id="@+id/w_tick" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:singleLine="true" android:ellipsize="none" />
+</FrameLayout>

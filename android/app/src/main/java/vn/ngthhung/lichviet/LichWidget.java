@@ -246,12 +246,14 @@ public class LichWidget extends AppWidgetProvider {
         float density = ctx.getResources().getDisplayMetrics().density;
         int px14 = Math.round(14 * density), pv = Math.round(padDp * density);
         for (JSONObject it : rows) {
-            RemoteViews r = new RemoteViews(pkg, R.layout.widget_part_row);
+            // Widget hẹp: tách 2 dòng để nội dung có đủ chỗ (chữ chạy không bị bó trong 1–2 chữ).
+            boolean narrow = wDp < 230;
+            RemoteViews r = new RemoteViews(pkg, narrow ? R.layout.widget_part_row2 : R.layout.widget_part_row);
             r.setViewPadding(R.id.w_row, px14, pv, px14, pv);
             String date = it.optString("date");
             r.setTextViewText(R.id.w_when, whenLabel(date, today, now));
             text(r, R.id.w_when, date.equals(today) ? st.accent : st.muted, 1f, 12, st.scale);
-            if (Build.VERSION.SDK_INT >= 31) r.setViewLayoutWidth(R.id.w_when, 62 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
+            if (Build.VERSION.SDK_INT >= 31 && !narrow) r.setViewLayoutWidth(R.id.w_when, 62 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
             show(r, R.id.w_when, st.shows("when"));
             String kind = it.optString("kind");
             text(r, R.id.w_dot, "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note, 1f, 10, st.scale);
@@ -265,9 +267,11 @@ public class LichWidget extends AppWidgetProvider {
             show(r, R.id.w_time, st.shows("time") && !extra.isEmpty());
             // Bề rộng còn lại cho nội dung (px), trừ lề, cột ngày, chấm và giờ.
             float avail = (wDp - 28) * density;
+            if (!narrow) {
             if (st.shows("when")) avail -= 62 * st.scale * density;
             if (st.shows("icon")) avail -= textWidth(ctx, "●", 10 * st.scale, false) + 6 * density;
             if (st.shows("time") && !extra.isEmpty()) avail -= textWidth(ctx, extra, 12 * st.scale, false) + 6 * density;
+            }
             ticker(ctx, r, R.id.w_label, R.id.w_label_flip, R.layout.widget_part_tick, it.optString("label"), 14 * st.scale, st.text, false, avail);
             v.addView(R.id.w_parts, r);
         }
@@ -283,35 +287,35 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /**
-     * Chữ chạy cho dòng dài hơn khung (giống widget Windows): widget Android không cho chạy chữ kiểu marquee
-     * nên dùng ViewFlipper lật qua các khung, mỗi khung bớt dần ký tự đầu; dừng một nhịp ở đầu và cuối rồi lặp lại.
+     * Chữ chạy cho dòng dài hơn khung, giống widget Windows: trôi đều ~45dp/giây, nghỉ ngắn ở đầu mỗi vòng, lặp liên tục.
+     * Widget Android không cho marquee nên dùng ViewFlipper lật nhanh qua các khung; khung thứ k là dòng chữ (lặp 2 lần)
+     * lùi sang trái k bước nhỏ bằng lề âm. Cần Android 12+ (đặt lề/bề rộng từ xa); máy cũ giữ dấu "…".
      */
     private static void ticker(Context ctx, RemoteViews v, int textId, int flipId, int frameLayout, String s, float sp, int color, boolean bold, float availPx) {
+        if (Build.VERSION.SDK_INT < 31) return;
         s = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFC);
-        availPx -= 2 * ctx.getResources().getDisplayMetrics().density;
+        float dens = ctx.getResources().getDisplayMetrics().density;
+        availPx -= 2 * dens;
         if (availPx <= 0 || textWidth(ctx, s, sp, bold) <= availPx) return;
-        List<Integer> starts = new ArrayList<>();
-        for (int i = 0; i < s.length(); i = s.offsetByCodePoints(i, 1)) {
-            starts.add(i);
-            if (textWidth(ctx, s.substring(i), sp, bold) <= availPx) break;
-        }
-        int step = Math.max(1, (int) Math.ceil(starts.size() / 70.0));
-        List<String> frames = new ArrayList<>();
-        for (int k = 0; k < 6; k++) frames.add(s);
-        for (int k = step; k < starts.size(); k += step) {
-            String f = s.substring(starts.get(k)).replaceFirst("^\\s+", "");
-            if (!f.equals(frames.get(frames.size() - 1))) frames.add(f);
-        }
-        String tail = s.substring(starts.get(starts.size() - 1)).replaceFirst("^\\s+", "");
-        for (int k = 0; k < 6; k++) frames.add(tail);
+        String gap = "   ";
+        float period = textWidth(ctx, s + gap, sp, bold);
+        String loop = s + gap + s;
+        float full = textWidth(ctx, loop, sp, bold) + 4 * dens;
+        // Bước 4dp, tối đa 90 khung mỗi dòng (dòng rất dài thì bước lớn hơn); thời gian mỗi khung giữ tốc độ ~45dp/giây.
+        int n = Math.max(2, Math.min(90, Math.round(period / (4 * dens))));
+        float step = period / n;
+        int ms = Math.max(60, Math.round(step / dens / 45f * 1000));
         String pkg = ctx.getPackageName();
-        for (String f : frames) {
+        int pause = Math.max(1, 800 / ms);
+        for (int k = -pause + 1; k < n; k++) {
             RemoteViews t = new RemoteViews(pkg, frameLayout);
-            t.setTextViewText(R.id.w_tick, f);
+            t.setTextViewText(R.id.w_tick, loop);
             text(t, R.id.w_tick, color, 1f, sp, 1f);
+            t.setViewLayoutWidth(R.id.w_tick, full, TypedValue.COMPLEX_UNIT_PX);
+            t.setViewLayoutMargin(R.id.w_tick, RemoteViews.MARGIN_LEFT, -Math.max(0, k) * step, TypedValue.COMPLEX_UNIT_PX);
             v.addView(flipId, t);
         }
-        v.setInt(flipId, "setFlipInterval", step > 1 ? 260 : 200);
+        v.setInt(flipId, "setFlipInterval", ms);
         show(v, textId, false);
         show(v, flipId, true);
     }
