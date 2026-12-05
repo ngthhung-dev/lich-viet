@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ngày lễ hôm nay. -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_hol"
+<!-- Ngày lễ hôm nay; tên dài thì chạy chữ (w_hol_flip). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="6dp" android:paddingBottom="2dp"
-    android:textColor="@color/w_hol" android:textSize="13sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="6dp" android:paddingBottom="2dp">
+    <TextView android:id="@+id/w_hol" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/w_hol" android:textSize="13sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+    <ViewFlipper android:id="@+id/w_hol_flip" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:autoStart="true" android:flipInterval="200" android:visibility="gone" />
+</FrameLayout>

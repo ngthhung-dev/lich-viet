@@ -204,16 +204,18 @@ public class LichWidget extends AppWidgetProvider {
                 RemoteViews hv = new RemoteViews(pkg, R.layout.widget_part_hol);
                 hv.setTextViewText(R.id.w_hol, hol);
                 text(hv, R.id.w_hol, st.hol, 1f, 13, st.scale);
+                ticker(ctx, hv, R.id.w_hol, R.id.w_hol_flip, R.layout.widget_part_tick_bold, hol, 13 * st.scale, st.hol, true,
+                    (wDp - 28) * ctx.getResources().getDisplayMetrics().density);
                 v.addView(R.id.w_parts, hv);
             } else {
-                addList(ctx, v, st, payload, today, nowHm, now, pad);
+                addList(ctx, v, st, payload, today, nowHm, now, pad, wDp);
             }
         }
         return v;
     }
 
     /** Tiêu đề + các dòng việc sắp tới: từ hôm nay trở đi, việc lặp chỉ lấy lần gần nhất chưa qua giờ. */
-    private static void addList(Context ctx, RemoteViews v, Style st, JSONObject payload, String today, String nowHm, Calendar now, int padDp) {
+    private static void addList(Context ctx, RemoteViews v, Style st, JSONObject payload, String today, String nowHm, Calendar now, int padDp, float wDp) {
         String pkg = ctx.getPackageName();
         if (st.shows("title")) {
             RemoteViews t = new RemoteViews(pkg, R.layout.widget_part_title);
@@ -261,9 +263,57 @@ public class LichWidget extends AppWidgetProvider {
             r.setTextViewText(R.id.w_time, extra);
             text(r, R.id.w_time, st.muted, 1f, 12, st.scale);
             show(r, R.id.w_time, st.shows("time") && !extra.isEmpty());
+            // Bề rộng còn lại cho nội dung (px), trừ lề, cột ngày, chấm và giờ.
+            float avail = (wDp - 28) * density;
+            if (st.shows("when")) avail -= 62 * st.scale * density;
+            if (st.shows("icon")) avail -= textWidth(ctx, "●", 10 * st.scale, false) + 6 * density;
+            if (st.shows("time") && !extra.isEmpty()) avail -= textWidth(ctx, extra, 12 * st.scale, false) + 6 * density;
+            ticker(ctx, r, R.id.w_label, R.id.w_label_flip, R.layout.widget_part_tick, it.optString("label"), 14 * st.scale, st.text, false, avail);
             v.addView(R.id.w_parts, r);
         }
         v.addView(R.id.w_parts, new RemoteViews(pkg, R.layout.widget_part_space));
+    }
+
+    /** Bề rộng (px) của chữ ở cỡ sp. */
+    private static float textWidth(Context ctx, String s, float sp, boolean bold) {
+        android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, ctx.getResources().getDisplayMetrics()));
+        if (bold) p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        return p.measureText(s);
+    }
+
+    /**
+     * Chữ chạy cho dòng dài hơn khung (giống widget Windows): widget Android không cho chạy chữ kiểu marquee
+     * nên dùng ViewFlipper lật qua các khung, mỗi khung bớt dần ký tự đầu; dừng một nhịp ở đầu và cuối rồi lặp lại.
+     */
+    private static void ticker(Context ctx, RemoteViews v, int textId, int flipId, int frameLayout, String s, float sp, int color, boolean bold, float availPx) {
+        s = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFC);
+        availPx -= 2 * ctx.getResources().getDisplayMetrics().density;
+        if (availPx <= 0 || textWidth(ctx, s, sp, bold) <= availPx) return;
+        List<Integer> starts = new ArrayList<>();
+        for (int i = 0; i < s.length(); i = s.offsetByCodePoints(i, 1)) {
+            starts.add(i);
+            if (textWidth(ctx, s.substring(i), sp, bold) <= availPx) break;
+        }
+        int step = Math.max(1, (int) Math.ceil(starts.size() / 70.0));
+        List<String> frames = new ArrayList<>();
+        for (int k = 0; k < 6; k++) frames.add(s);
+        for (int k = step; k < starts.size(); k += step) {
+            String f = s.substring(starts.get(k)).replaceFirst("^\\s+", "");
+            if (!f.equals(frames.get(frames.size() - 1))) frames.add(f);
+        }
+        String tail = s.substring(starts.get(starts.size() - 1)).replaceFirst("^\\s+", "");
+        for (int k = 0; k < 6; k++) frames.add(tail);
+        String pkg = ctx.getPackageName();
+        for (String f : frames) {
+            RemoteViews t = new RemoteViews(pkg, frameLayout);
+            t.setTextViewText(R.id.w_tick, f);
+            text(t, R.id.w_tick, color, 1f, sp, 1f);
+            v.addView(flipId, t);
+        }
+        v.setInt(flipId, "setFlipInterval", step > 1 ? 260 : 200);
+        show(v, textId, false);
+        show(v, flipId, true);
     }
 
     private static void show(RemoteViews v, int id, boolean on) {

@@ -10,6 +10,8 @@
         android:text="●" android:textSize="10sp" android:layout_marginEnd="6dp" android:textColor="@color/w_note" />
     <TextView android:id="@+id/w_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:textColor="@color/w_text" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+    <ViewFlipper android:id="@+id/w_label_flip" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:autoStart="true" android:flipInterval="200" android:visibility="gone" />
     <TextView android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:textColor="@color/w_muted" android:textSize="12sp" android:layout_marginStart="6dp" android:maxLines="1" />
 </LinearLayout>
