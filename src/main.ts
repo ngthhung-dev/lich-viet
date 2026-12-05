@@ -369,7 +369,7 @@ function renderDayDetail() {
   const rel = diff === 0 ? 'Hôm nay' : diff === 1 ? 'Ngày mai' : diff === -1 ? 'Hôm qua' : diff > 0 ? `${diff} ngày nữa` : `${-diff} ngày trước`;
 
   // Số ngày lớn căn giữa dòng ngắn hơn (thứ ở trên / tháng năm ở dưới).
-  const dhWd = h('div', { class: 'dh-wd' }, `${WEEKDAYS[wd]} · ${rel}`), dhNum = h('div', { class: 'dh-num' }, d.day), dhMy = h('div', { class: 'dh-my' }, `Tháng ${d.month} năm ${d.year}`);
+  const dhWd = h('div', { class: 'dh-wd' }, `${WEEKDAYS[wd]} · ${rel}`), dhNum = h('div', { class: 'dh-num' }, d.day), dhMy = h('div', { class: 'dh-my' }, `Tháng ${d.month} Năm ${d.year}`);
   const dhLeft = h('div', { class: 'dh-left' }, dhWd, dhNum, dhMy);
   centerBigNumber(dhLeft, dhNum, [dhWd, dhMy]);
   return h('section', { class: 'card day' },

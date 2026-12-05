@@ -64,7 +64,7 @@ function render() {
   const solar = keep([
     show('weekday') ? h('div', { class: 'w-wd' }, `${t.weekday} · Hôm nay`) : null,
     show('day') ? h('div', { class: 'w-day' }, String(t.day)) : null,
-    show('month') ? h('div', { class: 'w-my' }, `Tháng ${t.month} năm ${t.year}`) : null,
+    show('month') ? h('div', { class: 'w-my' }, `Tháng ${t.month} Năm ${t.year}`) : null,
   ]);
   const lunar = keep([
     ...(show('lunar') ? [

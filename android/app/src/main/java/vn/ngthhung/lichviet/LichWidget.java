@@ -149,7 +149,7 @@ public class LichWidget extends AppWidgetProvider {
                 RemoteViews hv = new RemoteViews(pkg, top ? R.layout.widget_part_head_top : right ? R.layout.widget_part_head_r : R.layout.widget_part_head);
                 hv.setTextViewText(R.id.w_weekday, weekday + " · Hôm nay");
                 hv.setTextViewText(R.id.w_day, String.valueOf(d));
-                hv.setTextViewText(R.id.w_month, "Tháng " + m + " năm " + y);
+                hv.setTextViewText(R.id.w_month, "Tháng " + m + " Năm " + y);
                 hv.setTextViewText(R.id.w_lnum, String.valueOf(l[0]));
                 hv.setTextViewText(R.id.w_lmonth, "Tháng " + LunarCalc.MONTHS[l[1] - 1] + (l[3] == 1 ? " nhuận" : ""));
                 hv.setTextViewText(R.id.w_lyear, "Năm " + LunarCalc.yearCanChi(l[2]));
@@ -163,7 +163,7 @@ public class LichWidget extends AppWidgetProvider {
                 if (!top) {
                     List<Float> ws = new ArrayList<>();
                     if (st.shows("weekday")) ws.add(textWidth(ctx, weekday + " · Hôm nay", 12.5f * st.scale, true));
-                    if (st.shows("month")) ws.add(textWidth(ctx, "Tháng " + m + " năm " + y, 13 * st.scale, true));
+                    if (st.shows("month")) ws.add(textWidth(ctx, "Tháng " + m + " Năm " + y, 13 * st.scale, true));
                     if (!ws.isEmpty()) {
                         float off = Math.max(0, (java.util.Collections.min(ws) - textWidth(ctx, String.valueOf(d), 46 * st.scale, true)) / 2);
                         int o = Math.round(off);

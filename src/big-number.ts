@@ -1,5 +1,5 @@
 // Căn số ngày dương (số lớn) vào giữa dòng ngắn hơn trong hai dòng kề nó ("Thứ Bảy · Hôm nay" ở trên,
-// "Tháng 12 năm 2026" ở dưới). Dùng cho thẻ Hôm nay của app và phần đầu widget. Khối canh trái (hoặc
+// "Tháng 12 Năm 2026" ở dưới). Dùng cho thẻ Hôm nay của app và phần đầu widget. Khối canh trái (hoặc
 // phải khi đổi bên) nên chỉ cần đẩy số vào một khoảng = (bề rộng dòng ngắn hơn - bề rộng số) / 2.
 
 const observed = new WeakSet<HTMLElement>();
