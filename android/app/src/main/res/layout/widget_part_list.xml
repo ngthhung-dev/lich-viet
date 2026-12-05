@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Danh sách việc sắp tới cuộn được (Android 12+): chiếm hết phần chiều cao còn lại của widget. -->
+<ListView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_list"
+    android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+    android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"
+    android:scrollbarStyle="insideOverlay" android:fadeScrollbars="true" android:requiresFadingEdge="vertical" android:fadingEdgeLength="10dp" />

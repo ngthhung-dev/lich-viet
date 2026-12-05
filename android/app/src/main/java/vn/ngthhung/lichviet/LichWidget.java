@@ -215,11 +215,13 @@ public class LichWidget extends AppWidgetProvider {
             text(t, R.id.w_sec, st.muted, 1f, 11, st.scale);
             v.addView(R.id.w_parts, t);
         }
+        // Android 12+: danh sách cuộn được trong khung widget (như widget Windows khi khung cố định): tối đa 30 việc.
+        boolean scroll = Build.VERSION.SDK_INT >= 31;
         List<JSONObject> rows = new ArrayList<>();
         if (payload != null) {
             JSONArray items = payload.optJSONArray("items");
             Set<String> seen = new HashSet<>();
-            for (int i = 0; items != null && i < items.length() && rows.size() < Math.min(ROWS, st.rows); i++) {
+            for (int i = 0; items != null && i < items.length() && rows.size() < (scroll ? 30 : Math.min(ROWS, st.rows)); i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null) continue;
                 String date = it.optString("date");
@@ -238,6 +240,7 @@ public class LichWidget extends AppWidgetProvider {
         }
         float density = ctx.getResources().getDisplayMetrics().density;
         int px14 = Math.round(14 * density), pv = Math.round(padDp * density);
+        List<RemoteViews> built = new ArrayList<>();
         for (JSONObject it : rows) {
             // Widget hẹp: tách 2 dòng để nội dung có đủ chỗ (chữ chạy không bị bó trong 1–2 chữ).
             boolean narrow = wDp < 230;
@@ -266,8 +269,27 @@ public class LichWidget extends AppWidgetProvider {
             if (st.shows("time") && !extra.isEmpty()) avail -= textWidth(ctx, extra, 12 * st.scale, false) + 6 * density;
             }
             ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, it.optString("label"), 14 * st.scale, st.text, avail);
-            v.addView(R.id.w_parts, r);
+            built.add(r);
         }
+        if (scroll && !built.isEmpty()) {
+            RemoteViews lv = new RemoteViews(pkg, R.layout.widget_part_list);
+            RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(3);
+            long n = 0;
+            for (RemoteViews r : built) {
+                r.setOnClickFillInIntent(R.id.w_row, new Intent());
+                b.addItem(n++, r);
+            }
+            b.addItem(n, new RemoteViews(pkg, R.layout.widget_part_space));
+            RemoteViews.RemoteCollectionItems items = b.build();
+            // Bấm một dòng thì mở app (mẫu intent phải cho phép điền thêm).
+            Intent open = new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            v.addView(R.id.w_parts, lv);
+            // Adapter phải gắn ở RemoteViews gốc (gắn trong view lồng sẽ báo "chỉ dùng cho AppWidget").
+            v.setRemoteAdapter(R.id.w_list, items);
+            v.setPendingIntentTemplate(R.id.w_list, PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+            return;
+        }
+        for (RemoteViews r : built) v.addView(R.id.w_parts, r);
         v.addView(R.id.w_parts, new RemoteViews(pkg, R.layout.widget_part_space));
     }
 
