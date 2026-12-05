@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Đứng yên 1s đầu vòng rồi trôi đều. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android" android:pathData="M0,0 L0.1250,0 L1,1" />

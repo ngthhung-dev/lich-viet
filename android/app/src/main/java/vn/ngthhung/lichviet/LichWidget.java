@@ -163,6 +163,17 @@ public class LichWidget extends AppWidgetProvider {
                 text(hv, R.id.w_lyear, st.headText, 1f, 12, st.scale);
                 text(hv, R.id.w_mcc, st.headText, 1f, 11.5f, st.scale);
                 text(hv, R.id.w_canchi, st.headText, 1f, 11.5f, st.scale);
+                // Số ngày dương lớn căn giữa dòng ngắn hơn trong hai dòng kề nó (như widget Windows).
+                if (!top) {
+                    List<Float> ws = new ArrayList<>();
+                    if (st.shows("weekday")) ws.add(textWidth(ctx, weekday + " · Hôm nay", 12.5f * st.scale, true));
+                    if (st.shows("month")) ws.add(textWidth(ctx, "Tháng " + m + " năm " + y, 13 * st.scale, true));
+                    if (!ws.isEmpty()) {
+                        float off = Math.max(0, (java.util.Collections.min(ws) - textWidth(ctx, String.valueOf(d), 46 * st.scale, true)) / 2);
+                        int o = Math.round(off);
+                        hv.setViewPadding(R.id.w_day, right ? 0 : o, 0, right ? o : 0, 0);
+                    }
+                }
                 boolean solar = st.shows("weekday") || st.shows("day") || st.shows("month");
                 boolean lunarOn = st.shows("lunar"), cc = st.shows("canchi");
                 show(hv, R.id.w_weekday, st.shows("weekday"));
@@ -186,7 +197,7 @@ public class LichWidget extends AppWidgetProvider {
                 RemoteViews hv = new RemoteViews(pkg, R.layout.widget_part_hol);
                 hv.setTextViewText(R.id.w_hol, hol);
                 text(hv, R.id.w_hol, st.hol, 1f, 13, st.scale);
-                ticker(ctx, hv, R.id.w_hol, R.id.w_hol_flip, R.layout.widget_part_tick_bold, hol, 13 * st.scale, st.hol, true,
+                ticker(ctx, hv, R.id.w_hol, R.id.w_hol_mq, true, hol, 13 * st.scale, st.hol,
                     (wDp - 28) * ctx.getResources().getDisplayMetrics().density);
                 v.addView(R.id.w_parts, hv);
             } else {
@@ -254,7 +265,7 @@ public class LichWidget extends AppWidgetProvider {
             if (st.shows("icon")) avail -= textWidth(ctx, "●", 10 * st.scale, false) + 6 * density;
             if (st.shows("time") && !extra.isEmpty()) avail -= textWidth(ctx, extra, 12 * st.scale, false) + 6 * density;
             }
-            ticker(ctx, r, R.id.w_label, R.id.w_label_flip, R.layout.widget_part_tick, it.optString("label"), 14 * st.scale, st.text, false, avail);
+            ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, it.optString("label"), 14 * st.scale, st.text, avail);
             v.addView(R.id.w_parts, r);
         }
         v.addView(R.id.w_parts, new RemoteViews(pkg, R.layout.widget_part_space));
@@ -268,12 +279,18 @@ public class LichWidget extends AppWidgetProvider {
         return p.measureText(s);
     }
 
+    /** Các mức thời gian một vòng chữ chạy (giây), khớp res/anim/w_mq_*.xml và layout widget_mq_*. */
+    private static final int[] MQ_SEC = {3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 21, 24, 28, 32, 37, 43, 50};
+    private static final int[] MQ_N = {R.layout.widget_mq_n0, R.layout.widget_mq_n1, R.layout.widget_mq_n2, R.layout.widget_mq_n3, R.layout.widget_mq_n4, R.layout.widget_mq_n5, R.layout.widget_mq_n6, R.layout.widget_mq_n7, R.layout.widget_mq_n8, R.layout.widget_mq_n9, R.layout.widget_mq_n10, R.layout.widget_mq_n11, R.layout.widget_mq_n12, R.layout.widget_mq_n13, R.layout.widget_mq_n14, R.layout.widget_mq_n15, R.layout.widget_mq_n16, R.layout.widget_mq_n17, R.layout.widget_mq_n18};
+    private static final int[] MQ_B = {R.layout.widget_mq_b0, R.layout.widget_mq_b1, R.layout.widget_mq_b2, R.layout.widget_mq_b3, R.layout.widget_mq_b4, R.layout.widget_mq_b5, R.layout.widget_mq_b6, R.layout.widget_mq_b7, R.layout.widget_mq_b8, R.layout.widget_mq_b9, R.layout.widget_mq_b10, R.layout.widget_mq_b11, R.layout.widget_mq_b12, R.layout.widget_mq_b13, R.layout.widget_mq_b14, R.layout.widget_mq_b15, R.layout.widget_mq_b16, R.layout.widget_mq_b17, R.layout.widget_mq_b18};
+
     /**
-     * Chữ chạy cho dòng dài hơn khung, giống widget Windows: trôi đều ~28dp/giây, nghỉ ngắn ở đầu mỗi vòng, lặp liên tục.
-     * Widget Android không cho marquee nên dùng ViewFlipper lật nhanh qua các khung; khung thứ k là dòng chữ (lặp 2 lần)
-     * lùi sang trái k bước nhỏ bằng lề âm. Cần Android 12+ (đặt lề/bề rộng từ xa); máy cũ giữ dấu "…".
+     * Chữ chạy cho dòng dài hơn khung, giống widget Windows: trôi mượt ~28dp/giây, đứng 1 giây đầu vòng, lặp mãi.
+     * Widget Android không cho marquee; dùng layoutAnimation lặp vô hạn trượt khung w_mq_box sang trái đúng
+     * -100% bề rộng của nó (= chữ + khoảng cách), nên vòng sau nối liền vòng trước. Hệ thống tự vẽ từng khung hình.
+     * Tốc độ chọn theo mức thời gian gần nhất. Cần Android 12+ (đặt bề rộng từ xa); máy cũ giữ dấu "…".
      */
-    private static void ticker(Context ctx, RemoteViews v, int textId, int flipId, int frameLayout, String s, float sp, int color, boolean bold, float availPx) {
+    private static void ticker(Context ctx, RemoteViews v, int textId, int boxId, boolean bold, String s, float sp, int color, float availPx) {
         if (Build.VERSION.SDK_INT < 31) return;
         s = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFC);
         float dens = ctx.getResources().getDisplayMetrics().density;
@@ -281,25 +298,18 @@ public class LichWidget extends AppWidgetProvider {
         if (availPx <= 0 || textWidth(ctx, s, sp, bold) <= availPx) return;
         String gap = "   ";
         float period = textWidth(ctx, s + gap, sp, bold);
-        String loop = s + gap + s;
-        float full = textWidth(ctx, loop, sp, bold) + 4 * dens;
-        // Bước 3dp, tối đa 120 khung mỗi dòng (dòng rất dài thì bước lớn hơn); thời gian mỗi khung giữ tốc độ ~28dp/giây.
-        int n = Math.max(2, Math.min(120, Math.round(period / (3 * dens))));
-        float step = period / n;
-        int ms = Math.max(60, Math.round(step / dens / 28f * 1000));
-        String pkg = ctx.getPackageName();
-        int pause = Math.max(1, 1000 / ms);
-        for (int k = -pause + 1; k < n; k++) {
-            RemoteViews t = new RemoteViews(pkg, frameLayout);
-            t.setTextViewText(R.id.w_tick, loop);
-            text(t, R.id.w_tick, color, 1f, sp, 1f);
-            t.setViewLayoutWidth(R.id.w_tick, full, TypedValue.COMPLEX_UNIT_PX);
-            t.setViewLayoutMargin(R.id.w_tick, RemoteViews.MARGIN_LEFT, -Math.max(0, k) * step, TypedValue.COMPLEX_UNIT_PX);
-            v.addView(flipId, t);
-        }
-        v.setInt(flipId, "setFlipInterval", ms);
+        float full = textWidth(ctx, s + gap + s, sp, bold) + 4 * dens;
+        float sec = period / dens / 28f;
+        int k = 0;
+        for (int i = 1; i < MQ_SEC.length; i++) if (Math.abs(MQ_SEC[i] - sec) < Math.abs(MQ_SEC[k] - sec)) k = i;
+        RemoteViews t = new RemoteViews(ctx.getPackageName(), bold ? MQ_B[k] : MQ_N[k]);
+        t.setTextViewText(R.id.w_tick, s + gap + s);
+        text(t, R.id.w_tick, color, 1f, sp, 1f);
+        t.setViewLayoutWidth(R.id.w_mq_box, period, TypedValue.COMPLEX_UNIT_PX);
+        t.setViewLayoutWidth(R.id.w_tick, full, TypedValue.COMPLEX_UNIT_PX);
+        v.addView(boxId, t);
         show(v, textId, false);
-        show(v, flipId, true);
+        show(v, boxId, true);
     }
 
     private static void show(RemoteViews v, int id, boolean on) {

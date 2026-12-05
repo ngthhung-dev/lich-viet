@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Khung chữ chạy (vòng 24s, chữ đậm): w_mq_box rộng đúng một vòng, trượt bằng layoutAnimation lặp mãi. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:clipChildren="false" android:layoutAnimation="@anim/w_mq_la_13">
+    <FrameLayout android:id="@+id/w_mq_box" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false">
+        <TextView android:id="@+id/w_tick" android:layout_width="wrap_content" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="none" android:textStyle="bold" />
+    </FrameLayout>
+</FrameLayout>

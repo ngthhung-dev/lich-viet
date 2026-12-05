@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chữ chạy: trôi sang trái đúng một vòng (bề rộng khung = chữ + khoảng cách) rồi lặp mãi, vòng 4s. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android" android:fromXDelta="0" android:toXDelta="-100%"
+    android:duration="5000" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@anim/w_mq_ip_1" />
