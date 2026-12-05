@@ -10,6 +10,12 @@ let tray = null;
 let widget = null;
 let quitting = false;
 
+// Cho nhẹ: app chỉ vẽ chữ và khối màu, không cần GPU. Tắt tăng tốc phần cứng bỏ được tiến trình GPU (~100 MB RAM).
+// Đặt LICH_GPU=1 để bật lại khi cần so sánh.
+if (!process.env.LICH_GPU) app.disableHardwareAcceleration();
+// Không dùng kiểm tra chính tả, phím media, ... -> bớt dịch vụ chạy nền của Chromium.
+app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,MediaSessionService,SpareRendererForSitePerProcess');
+
 // Bản dev dùng thư mục dữ liệu riêng, không đụng vào dữ liệu của app đã cài.
 if (!app.isPackaged) app.setPath('userData', process.env.LICH_USER_DATA || app.getPath('userData') + ' Dev');
 
@@ -85,6 +91,7 @@ function createWindow(show) {
       sandbox: true,
       // Giữ đồng hồ nhắc chạy đúng giờ khi cửa sổ ẩn dưới khay.
       backgroundThrottling: false,
+      spellcheck: false,
     },
   });
   win.setMenuBarVisibility(false);
@@ -215,7 +222,7 @@ function createWidget() {
     frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
     skipTaskbar: true, show: false, hasShadow: false, focusable: p.mode === 'float',
     title: 'Lịch Việt - Widget',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false },
   });
   if (process.env.VITE_DEV_URL) widget.loadURL(process.env.VITE_DEV_URL.replace(/\/?$/, '/') + 'widget.html');
   else widget.loadFile(path.join(__dirname, '..', 'dist', 'widget.html'));

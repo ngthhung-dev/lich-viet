@@ -1725,9 +1725,10 @@ async function boot() {
   // Đồng hồ + tự chuyển sang ngày mới lúc nửa đêm.
   let lastDay = todayInfo();
   setInterval(() => {
-    const c = document.getElementById('clock');
+    // Cửa sổ ẩn dưới khay: không vẽ lại đồng hồ (chỉ còn kiểm tra qua ngày mới).
+    const c = document.hidden ? null : document.getElementById('clock');
     if (c) c.textContent = clockText();
-    const cc = document.getElementById('clock-cc');
+    const cc = c && document.getElementById('clock-cc');
     if (cc) cc.textContent = clockCanChi();
     const t = todayInfo();
     if (!sameDay(t, lastDay)) {
