@@ -15,5 +15,5 @@
     <TextView android:id="@+id/w_label" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="@color/w_text" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
     <ViewFlipper android:id="@+id/w_label_flip" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:autoStart="true" android:flipInterval="90" android:visibility="gone" />
+        android:autoStart="true" android:flipInterval="107" android:visibility="gone" />
 </LinearLayout>

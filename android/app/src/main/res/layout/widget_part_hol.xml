@@ -6,5 +6,5 @@
     <TextView android:id="@+id/w_hol" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="@color/w_hol" android:textSize="13sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
     <ViewFlipper android:id="@+id/w_hol_flip" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:autoStart="true" android:flipInterval="90" android:visibility="gone" />
+        android:autoStart="true" android:flipInterval="107" android:visibility="gone" />
 </FrameLayout>

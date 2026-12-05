@@ -287,7 +287,7 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /**
-     * Chữ chạy cho dòng dài hơn khung, giống widget Windows: trôi đều ~45dp/giây, nghỉ ngắn ở đầu mỗi vòng, lặp liên tục.
+     * Chữ chạy cho dòng dài hơn khung, giống widget Windows: trôi đều ~28dp/giây, nghỉ ngắn ở đầu mỗi vòng, lặp liên tục.
      * Widget Android không cho marquee nên dùng ViewFlipper lật nhanh qua các khung; khung thứ k là dòng chữ (lặp 2 lần)
      * lùi sang trái k bước nhỏ bằng lề âm. Cần Android 12+ (đặt lề/bề rộng từ xa); máy cũ giữ dấu "…".
      */
@@ -301,12 +301,12 @@ public class LichWidget extends AppWidgetProvider {
         float period = textWidth(ctx, s + gap, sp, bold);
         String loop = s + gap + s;
         float full = textWidth(ctx, loop, sp, bold) + 4 * dens;
-        // Bước 4dp, tối đa 90 khung mỗi dòng (dòng rất dài thì bước lớn hơn); thời gian mỗi khung giữ tốc độ ~45dp/giây.
-        int n = Math.max(2, Math.min(90, Math.round(period / (4 * dens))));
+        // Bước 3dp, tối đa 120 khung mỗi dòng (dòng rất dài thì bước lớn hơn); thời gian mỗi khung giữ tốc độ ~28dp/giây.
+        int n = Math.max(2, Math.min(120, Math.round(period / (3 * dens))));
         float step = period / n;
-        int ms = Math.max(60, Math.round(step / dens / 45f * 1000));
+        int ms = Math.max(60, Math.round(step / dens / 28f * 1000));
         String pkg = ctx.getPackageName();
-        int pause = Math.max(1, 800 / ms);
+        int pause = Math.max(1, 1000 / ms);
         for (int k = -pause + 1; k < n; k++) {
             RemoteViews t = new RemoteViews(pkg, frameLayout);
             t.setTextViewText(R.id.w_tick, loop);
