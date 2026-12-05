@@ -23,8 +23,6 @@
             <TextView android:id="@+id/w_lnum" android:text="27" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="36sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textColor="#FCD34D" android:includeFontPadding="false"/>
             <TextView android:id="@+id/w_lmonth" android:text="Tháng Mười" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="5dp"/>
             <TextView android:id="@+id/w_lyear" android:text="Năm Bính Ngọ" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.8"/>
-            <TextView android:id="@+id/w_mcc" android:text="Tháng Kỷ Hợi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.75"/>
-            <TextView android:id="@+id/w_canchi" android:text="Ngày Quý Sửu" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.75"/>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

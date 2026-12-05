@@ -153,16 +153,12 @@ public class LichWidget extends AppWidgetProvider {
                 hv.setTextViewText(R.id.w_lnum, String.valueOf(l[0]));
                 hv.setTextViewText(R.id.w_lmonth, "Tháng " + LunarCalc.MONTHS[l[1] - 1] + (l[3] == 1 ? " nhuận" : ""));
                 hv.setTextViewText(R.id.w_lyear, "Năm " + LunarCalc.yearCanChi(l[2]));
-                hv.setTextViewText(R.id.w_mcc, "Tháng " + LunarCalc.monthCanChi(l[1], l[2]));
-                hv.setTextViewText(R.id.w_canchi, "Ngày " + LunarCalc.dayCanChi(d, m, y));
                 text(hv, R.id.w_weekday, st.headText, 1f, 12.5f, st.scale);
                 text(hv, R.id.w_day, st.headText, 1f, 46, st.scale);
                 text(hv, R.id.w_month, st.headText, 1f, 13, st.scale);
                 text(hv, R.id.w_lnum, 0xFFFCD34D, 1f, top ? 22 : 36, st.scale);
                 text(hv, R.id.w_lmonth, st.headText, 1f, 13, st.scale);
                 text(hv, R.id.w_lyear, st.headText, 1f, 12, st.scale);
-                text(hv, R.id.w_mcc, st.headText, 1f, 11.5f, st.scale);
-                text(hv, R.id.w_canchi, st.headText, 1f, 11.5f, st.scale);
                 // Số ngày dương lớn căn giữa dòng ngắn hơn trong hai dòng kề nó (như widget Windows).
                 if (!top) {
                     List<Float> ws = new ArrayList<>();
@@ -175,16 +171,14 @@ public class LichWidget extends AppWidgetProvider {
                     }
                 }
                 boolean solar = st.shows("weekday") || st.shows("day") || st.shows("month");
-                boolean lunarOn = st.shows("lunar"), cc = st.shows("canchi");
+                boolean lunarOn = st.shows("lunar");
                 show(hv, R.id.w_weekday, st.shows("weekday"));
                 show(hv, R.id.w_day, st.shows("day"));
                 show(hv, R.id.w_month, st.shows("month"));
                 for (int id : new int[]{R.id.w_lnum, R.id.w_lmonth, R.id.w_lyear}) show(hv, id, lunarOn);
-                show(hv, R.id.w_mcc, cc);
-                show(hv, R.id.w_canchi, cc);
                 show(hv, R.id.w_date_col, solar);
-                show(hv, R.id.w_lunar_col, lunarOn || cc);
-                show(hv, R.id.w_divider, solar && (lunarOn || cc));
+                show(hv, R.id.w_lunar_col, lunarOn);
+                show(hv, R.id.w_divider, solar && lunarOn);
                 hv.setInt(R.id.w_divider, "setColorFilter", st.headText | 0xFF000000);
                 int vp = st.compact ? 8 : 12;
                 float den = ctx.getResources().getDisplayMetrics().density;
@@ -342,7 +336,6 @@ public class LichWidget extends AppWidgetProvider {
     private static float headHeightDp(Style st, boolean top) {
         float solar = (st.shows("weekday") ? 18 : 0) + (st.shows("day") ? 52 : 0) + (st.shows("month") ? 18 : 0);
         float lunar = st.shows("lunar") ? (top ? 30 : 36 + 23 + 17) : 0;
-        if (st.shows("canchi")) lunar += top ? 16 : 32;
         float pad = st.compact ? 16 : 24;
         return pad + (top ? solar + (lunar > 0 ? 7 + lunar : 0) : Math.max(solar, lunar)) * st.scale;
     }

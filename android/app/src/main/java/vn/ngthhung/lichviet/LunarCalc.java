@@ -45,10 +45,6 @@ final class LunarCalc {
         return CAN[(lunarYear + 6) % 10] + " " + CHI[(lunarYear + 8) % 12];
     }
 
-    static String monthCanChi(int lunarMonth, int lunarYear) {
-        return CAN[(lunarYear * 12 + lunarMonth + 3) % 10] + " " + CHI[(lunarMonth + 1) % 12];
-    }
-
     static String dayCanChi(int dd, int mm, int yy) {
         long jd = jdFromDate(dd, mm, yy);
         return CAN[(int) ((jd + 9) % 10)] + " " + CHI[(int) ((jd + 1) % 12)];

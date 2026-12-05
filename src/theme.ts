@@ -141,7 +141,7 @@ export function widgetSize(v: Partial<WidgetSize> | undefined, kind: 'desktop' |
 export type WidgetPart = 'head' | 'hol' | 'list';
 export interface WidgetLayout {
   order: WidgetPart[];
-  /** Thành phần ẩn: phần (head, hol, list) hoặc chi tiết (day, weekday, month, lunar, canchi, title, when, icon, time, open). */
+  /** Thành phần ẩn: phần (head, hol, list) hoặc chi tiết (day, weekday, month, lunar, title, when, icon, time, open). */
   hide: string[];
   dayPos: 'left' | 'right' | 'top';
   compact: boolean;
@@ -156,7 +156,6 @@ export const WIDGET_DETAILS: { key: string; label: string; part: WidgetPart; des
   { part: 'head', key: 'weekday', label: 'Thứ' },
   { part: 'head', key: 'month', label: 'Tháng, năm' },
   { part: 'head', key: 'lunar', label: 'Ngày âm lịch' },
-  { part: 'head', key: 'canchi', label: 'Can chi của tháng, ngày' },
   { part: 'head', key: 'open', label: 'Nút mở app', desktopOnly: true },
   { part: 'list', key: 'title', label: 'Menu sắp tới' },
   { part: 'list', key: 'when', label: 'Cột ngày (Hôm nay, T4 10/12…)' },

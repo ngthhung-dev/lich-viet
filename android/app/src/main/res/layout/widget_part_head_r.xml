@@ -12,8 +12,6 @@
             <TextView android:id="@+id/w_lnum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="36sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textColor="#FCD34D" android:includeFontPadding="false"/>
             <TextView android:id="@+id/w_lmonth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="5dp"/>
             <TextView android:id="@+id/w_lyear" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.8"/>
-            <TextView android:id="@+id/w_mcc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.75"/>
-            <TextView android:id="@+id/w_canchi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.75"/>
         </LinearLayout>
         <ImageView android:id="@+id/w_divider" android:layout_width="1dp" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_dash_v" android:alpha="0.35" android:layout_marginEnd="12dp" />
         <LinearLayout android:id="@+id/w_date_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.3"
