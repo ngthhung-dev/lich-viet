@@ -28,6 +28,7 @@ import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
 import { updateAndroidWidget, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions } from './android-widget.ts';
 import { WIDGET_MENU, menuShown, type WidgetAction } from './widget-menu.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
+import { appIconUrl, applyFavicon } from './app-icon.ts';
 
 type View = 'calendar' | 'events' | 'notes' | 'settings' | 'help' | 'about';
 
@@ -214,7 +215,7 @@ function renderHeader() {
   return h('header', { class: 'topbar' },
     h('div', { class: 'topbar-inner' },
       h('button', { class: 'brand', title: 'Giới thiệu', onclick: () => go('about') },
-        h('img', { src: './icon.png', alt: '', class: 'brand-logo' }),
+        h('img', { src: appIconUrl(), alt: '', class: 'brand-logo' }),
         h('span', { class: 'brand-text' },
           h('span', { class: 'brand-name' }, APP_NAME),
           h('span', { class: 'brand-by' }, `by ${APP_AUTHOR}`),
@@ -1699,6 +1700,7 @@ async function boot() {
   data = await loadData();
   if (migrateZeroRows(data.settings)) persist();
   applyTheme();
+  applyFavicon();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   scheduler = new Scheduler(() => data, persist);
   cloud = new CloudSync({

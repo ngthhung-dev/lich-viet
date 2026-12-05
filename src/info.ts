@@ -1,5 +1,6 @@
 // Trang Hướng dẫn sử dụng và Giới thiệu / bản quyền.
 import { h, icon } from './dom.ts';
+import { appIconUrl } from './app-icon.ts';
 import { platformName } from './platform.ts';
 
 export const APP_NAME = 'Lịch Việt';
@@ -9,7 +10,6 @@ export const APP_PHONE = '0968 799 365';
 export const APP_REPO = 'https://github.com/ngthhung-dev/lich-viet';
 export const APP_COPYRIGHT = `Copyright © 2026 ${APP_AUTHOR}`;
 
-const LOGO = './icon.png';
 
 function section(title: string, open: boolean, ...body: (HTMLElement | string | null)[]) {
   const el = h('details', { class: 'guide-sec card', open, name: 'guide' },
@@ -161,7 +161,7 @@ export function renderAbout(version: string, onCheckUpdate?: () => void) {
     [h('dt', null, label), h('dd', null, value)];
   return h('div', { class: 'page about' },
     h('section', { class: 'card about-hero' },
-      h('img', { src: LOGO, alt: '', class: 'about-logo' }),
+      h('img', { src: appIconUrl(), alt: '', class: 'about-logo' }),
       h('div', null,
         h('div', { class: 'about-name' }, APP_NAME),
         h('div', { class: 'muted' }, `Phiên bản ${version}`),

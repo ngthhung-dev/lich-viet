@@ -284,4 +284,17 @@ function embedBroken(win) {
   return false;
 }
 
-module.exports = { embed, embedBroken, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load(), _api: load };
+/** Báo Explorer vẽ lại icon (sau khi đổi icon lối tắt). SHCNE_ASSOCCHANGED, SHCNF_IDLIST. */
+let shChange = null;
+function notifyIconsChanged() {
+  const a = load();
+  if (!a) return;
+  try {
+    if (!shChange) shChange = a.koffi.load('shell32.dll').func('void __stdcall SHChangeNotify(int id, uint flags, intptr a, intptr b)');
+    shChange(0x08000000, 0, 0, 0);
+  } catch (err) {
+    console.error('SHChangeNotify', err);
+  }
+}
+
+module.exports = { notifyIconsChanged, embed, embedBroken, unembed, isEmbedded, hookRightClick, onOutsideClick, unhookRightClick, windowRect, available: () => !!load(), _api: load };

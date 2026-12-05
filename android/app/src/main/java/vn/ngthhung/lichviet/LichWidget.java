@@ -64,6 +64,7 @@ public class LichWidget extends AppWidgetProvider {
 
     /** Vẽ lại mọi widget (gọi khi app gửi dữ liệu mới hoặc qua ngày). */
     static void updateAll(Context ctx) {
+        YearIcon.apply(ctx);
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, LichWidget.class))) mgr.updateAppWidget(id, build(ctx, true, mgr.getAppWidgetOptions(id)));
         scheduleMidnight(ctx);

@@ -31,6 +31,61 @@ app.setAppUserModelId(app.isPackaged ? APP_ID : APP_ID + '.dev');
 const dataFile = () => path.join(app.getPath('userData'), 'data.json');
 const iconPath = (name) => path.join(__dirname, '..', 'build', name);
 
+// Icon app là tờ lịch ghi số năm: mỗi năm tự đổi sang icon của năm đó (vẽ sẵn 2026–2045 bằng scripts/make_icons.py).
+// Bản cài để icon ngoài asar (resources/years) vì lối tắt .lnk cần đường dẫn file thật.
+const ICON_YEARS = [2026, 2045];
+const iconYear = () => Math.min(ICON_YEARS[1], Math.max(ICON_YEARS[0], new Date().getFullYear()));
+function yearIcon(kind) {
+  const y = iconYear();
+  const dir = app.isPackaged ? path.join(process.resourcesPath, 'years') : path.join(__dirname, '..', 'build', 'years');
+  const f = path.join(dir, kind === 'ico' ? `icon-${y}.ico` : kind === 'png' ? `icon-${y}.png` : `tray-${y}.png`);
+  return fs.existsSync(f) ? f : iconPath(kind === 'ico' ? 'icon.ico' : kind === 'png' ? 'icon.png' : 'tray.png');
+}
+
+/** Đổi icon của các lối tắt trỏ tới app (màn hình nền, menu Start, ghim taskbar) sang icon năm hiện tại. */
+function updateShortcutIcons() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  const ico = yearIcon('ico');
+  const exe = process.execPath.toLowerCase();
+  const appData = app.getPath('appData');
+  const dirs = [
+    app.getPath('desktop'),
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar'),
+    path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'StartMenu'),
+  ];
+  let changed = false;
+  for (const dir of dirs) {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter((n) => n.toLowerCase().endsWith('.lnk')); } catch { continue; }
+    for (const n of names) {
+      const lnk = path.join(dir, n);
+      try {
+        const info = shell.readShortcutLink(lnk);
+        if (String(info.target || '').toLowerCase() !== exe) continue;
+        if (String(info.icon || '').toLowerCase() === ico.toLowerCase()) continue;
+        if (shell.writeShortcutLink(lnk, 'update', { icon: ico, iconIndex: 0 })) changed = true;
+      } catch { /* lối tắt hỏng: bỏ qua */ }
+    }
+  }
+  if (changed) embedder.notifyIconsChanged?.();
+}
+
+let appliedIconYear = 0;
+/** Gắn icon năm hiện tại cho cửa sổ, nút taskbar, khay hệ thống và lối tắt. Gọi lúc mở app và định kỳ (qua năm mới). */
+function applyYearIcon() {
+  const y = iconYear();
+  if (y === appliedIconYear) return;
+  appliedIconYear = y;
+  const ico = yearIcon('ico');
+  if (win && !win.isDestroyed()) {
+    win.setIcon(ico);
+    if (process.platform === 'win32' && app.isPackaged) win.setAppDetails({ appId: APP_ID, appIconPath: ico, appIconIndex: 0 });
+  }
+  if (tray) tray.setImage(nativeImage.createFromPath(yearIcon('tray')));
+  updateShortcutIcons();
+}
+
 function showWindow() {
   if (!win) return createWindow(true);
   if (win.isMinimized()) win.restore();
@@ -82,7 +137,7 @@ function createWindow(show) {
     minHeight: 560,
     show: false,
     title: 'Lịch Việt by ngthhung',
-    icon: iconPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    icon: yearIcon(process.platform === 'win32' ? 'ico' : 'png'),
     autoHideMenuBar: true,
     backgroundColor: '#f4f7fc',
     webPreferences: {
@@ -100,7 +155,7 @@ function createWindow(show) {
   if (process.platform === 'win32' && app.isPackaged) {
     win.setAppDetails({
       appId: APP_ID,
-      appIconPath: process.execPath,
+      appIconPath: yearIcon('ico'),
       appIconIndex: 0,
       relaunchCommand: `"${process.execPath}"`,
       relaunchDisplayName: 'Lịch Việt',
@@ -450,7 +505,7 @@ function debugLog(s) {
 ipcMain.on('debug:log', (_e, s) => debugLog(s));
 
 function createTray() {
-  const img = nativeImage.createFromPath(iconPath('tray.png'));
+  const img = nativeImage.createFromPath(yearIcon('tray'));
   tray = new Tray(img);
   tray.setToolTip('Lịch Việt by ngthhung');
   updateTrayMenu();
@@ -500,7 +555,7 @@ ipcMain.handle('data:save', (_e, json) => {
 
 ipcMain.on('notify', (_e, { title, body }) => {
   if (!Notification.isSupported()) return;
-  const n = new Notification({ title: String(title), body: String(body), icon: iconPath('icon.png') });
+  const n = new Notification({ title: String(title), body: String(body), icon: yearIcon('png') });
   n.on('click', () => showWindow());
   n.show();
 });
@@ -555,6 +610,10 @@ ipcMain.handle('update:install', async (e, url) => {
 app.whenReady().then(() => {
   createTray();
   createWindow(!startHidden);
+  appliedIconYear = iconYear();
+  // Lối tắt: cập nhật sau khi app đã lên (đọc/ghi vài file .lnk), rồi mỗi giờ kiểm tra đã sang năm mới chưa.
+  setTimeout(updateShortcutIcons, 5000);
+  setInterval(applyYearIcon, 3600 * 1000);
   if (widgetPrefs().enabled) createWidget();
   // Chạy cùng Windows: Explorer có thể chưa dựng xong màn hình nền, gắn lại widget vài lần sau đó.
   // Canh widget gắn nền: Explorer dựng lại lớp icon / hình nền muộn lúc mới đăng nhập (hoặc khi Explorer

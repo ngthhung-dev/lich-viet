@@ -17,12 +17,170 @@
             android:launchMode="singleTask"
             android:exported="true">
 
+        </activity>
+
+        <!-- Icon theo năm: mỗi năm một lối vào (activity-alias) với icon ghi số năm đó. YearIcon.java bật lối vào
+             của năm hiện tại, tắt các lối vào khác. Mặc định bật năm 2026. -->
+        <activity-alias android:name=".Y2026" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="true" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2026" android:roundIcon="@mipmap/ic_launcher_y2026">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".Y2027" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2027" android:roundIcon="@mipmap/ic_launcher_y2027">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2028" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2028" android:roundIcon="@mipmap/ic_launcher_y2028">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2029" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2029" android:roundIcon="@mipmap/ic_launcher_y2029">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2030" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2030" android:roundIcon="@mipmap/ic_launcher_y2030">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2031" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2031" android:roundIcon="@mipmap/ic_launcher_y2031">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2032" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2032" android:roundIcon="@mipmap/ic_launcher_y2032">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2033" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2033" android:roundIcon="@mipmap/ic_launcher_y2033">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2034" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2034" android:roundIcon="@mipmap/ic_launcher_y2034">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2035" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2035" android:roundIcon="@mipmap/ic_launcher_y2035">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2036" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2036" android:roundIcon="@mipmap/ic_launcher_y2036">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2037" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2037" android:roundIcon="@mipmap/ic_launcher_y2037">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2038" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2038" android:roundIcon="@mipmap/ic_launcher_y2038">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2039" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2039" android:roundIcon="@mipmap/ic_launcher_y2039">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2040" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2040" android:roundIcon="@mipmap/ic_launcher_y2040">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2041" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2041" android:roundIcon="@mipmap/ic_launcher_y2041">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2042" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2042" android:roundIcon="@mipmap/ic_launcher_y2042">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2043" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2043" android:roundIcon="@mipmap/ic_launcher_y2043">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2044" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2044" android:roundIcon="@mipmap/ic_launcher_y2044">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Y2045" android:targetActivity=".MainActivity" android:exported="true"
+            android:enabled="false" android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_y2045" android:roundIcon="@mipmap/ic_launcher_y2045">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Widget màn hình chính -->
         <receiver android:name=".LichWidget" android:label="@string/widget_large_name" android:exported="true">

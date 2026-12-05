@@ -1,10 +1,14 @@
 """Tạo biểu tượng app (Windows, Android, web) bằng Pillow.
 
+Icon là tờ lịch ghi số năm. App tự đổi sang icon của năm hiện tại (Windows, Android, web),
+nên script vẽ sẵn icon cho các năm FIRST_YEAR..LAST_YEAR.
+
 Chạy: python scripts/make_icons.py
 """
+import datetime
 import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 WHITE = (255, 255, 255, 255)
@@ -15,6 +19,10 @@ HEADER = (59, 130, 246, 255)
 RING = (30, 41, 99, 255)
 SUN = (249, 115, 22, 255)     # cam
 BG_LIGHT = (244, 247, 252, 255)
+FIRST_YEAR, LAST_YEAR = 2026, 2045
+# Font số năm: Roboto Black (giấy phép Apache 2.0), lấy từ thư mục font của Windows.
+FONT = 'C:/Windows/Fonts/Roboto-Black.ttf'
+YEAR = max(FIRST_YEAR, min(LAST_YEAR, datetime.date.today().year))
 
 def draw_sun(d: ImageDraw.ImageDraw, cx: float, cy: float, R: float, color, hole) -> None:
     """Mặt trời kiểu mặt trống đồng: vòng ngoài, 14 tia nhọn, đĩa giữa có trăng khuyết (âm dương)."""
@@ -63,7 +71,25 @@ def draw_page(img: Image.Image, box, shadow: bool = True) -> None:
     for fx in (0.30, 0.70):
         cx, cy = x0 + (x1 - x0) * fx, y0 + hh * 0.5
         d.ellipse((cx - hole_r, cy - hole_r, cx + hole_r, cy + hole_r), fill=WHITE)
-    draw_grid(d, (x0, y0 + hh, x1, y1), (219, 228, 243, 255), SUN, CELL_COLORS)
+    draw_year(img, (x0, y0 + hh, x1, y1), YEAR)
+
+
+def draw_year(img: Image.Image, area, year: int) -> None:
+    """Số năm đậm, tô chuyển màu như dải đầu, nằm giữa phần trắng của tờ lịch."""
+    x0, y0, x1, y1 = area
+    w, h = x1 - x0, y1 - y0
+    t = str(year)
+    size = int(h * 0.75)
+    while True:
+        f = ImageFont.truetype(FONT, size)
+        bb = f.getbbox(t)
+        if bb[2] - bb[0] <= w * 0.84:
+            break
+        size -= 2
+    bw, bh = bb[2] - bb[0], bb[3] - bb[1]
+    mask = Image.new('L', img.size, 0)
+    ImageDraw.Draw(mask).text((x0 + (w - bw) / 2 - bb[0], y0 + (h - bh) / 2 - bb[1]), t, font=f, fill=255)
+    img.paste(gradient(img.size[0]), (0, 0), mask)
 
 
 # Vài ô ngày tô màu (vị trí hàng, cột) như đánh dấu sự kiện trên lịch.
@@ -143,9 +169,45 @@ def make_splash(size: tuple[int, int]) -> Image.Image:
     return out
 
 
+def year_icons() -> None:
+    """Icon từng năm: Windows (build/years), web (public/icons), Android (mipmap ic_launcher_yNNNN)."""
+    global YEAR
+    keep = YEAR
+    years = ROOT / 'build' / 'years'
+    years.mkdir(exist_ok=True)
+    web = ROOT / 'public' / 'icons'
+    web.mkdir(exist_ok=True)
+    res = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
+    for y in range(FIRST_YEAR, LAST_YEAR + 1):
+        YEAR = y
+        big = draw_icon(1024, pad_ratio=0.02, background=False)
+        big.save(years / f'icon-{y}.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+        big.resize((256, 256), Image.LANCZOS).save(years / f'icon-{y}.png')
+        draw_icon(32, pad_ratio=0.0, background=False).save(years / f'tray-{y}.png')
+        draw_icon(64, pad_ratio=0.0, background=False).save(years / f'tray-{y}@2x.png')
+        big.resize((192, 192), Image.LANCZOS).save(web / f'icon-{y}.png')
+        if res.exists():
+            # Một cỡ xxxhdpi là đủ: Android tự thu nhỏ cho màn hình mật độ thấp hơn.
+            folder = res / 'mipmap-xxxhdpi'
+            draw_icon(192, pad_ratio=0.04, background=False).save(folder / f'ic_launcher_y{y}.png')
+            fg = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
+            inner = draw_icon(int(432 * 0.62), pad_ratio=0.0, background=False)
+            o = (432 - inner.width) // 2
+            fg.paste(inner, (o, o), inner)
+            fg.save(folder / f'ic_launcher_y{y}_fg.png')
+            (res / 'mipmap-anydpi-v26' / f'ic_launcher_y{y}.xml').write_text(
+                '<?xml version="1.0" encoding="utf-8"?>\n'
+                '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <background android:drawable="@color/ic_launcher_background"/>\n'
+                f'    <foreground android:drawable="@mipmap/ic_launcher_y{y}_fg"/>\n'
+                '</adaptive-icon>\n', encoding='utf-8')
+    YEAR = keep
+
+
 def main():
     build = ROOT / 'build'
     build.mkdir(exist_ok=True)
+    year_icons()
     big = draw_icon(1024, pad_ratio=0.02, background=False)
     big.resize((512, 512), Image.LANCZOS).save(build / 'icon.png')
     big.save(build / 'icon.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
