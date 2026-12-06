@@ -307,6 +307,24 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .quote-text { margin: 4px 0 0; white-space: pre-line; font-size: 15px; line-height: 1.55; font-style: italic; }
 .quote-author { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .quote-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+/* Mục trong ngày: khung nổi bật giống khung ca dao, vạch màu theo loại. */
+.day-box { margin-bottom: 10px; padding-bottom: 6px; }
+.day-box.holiday { border-left-color: var(--red); }
+.day-box.holiday .quote-kind { color: var(--red); }
+.day-box.event, .day-box.ritual { border-left-color: var(--gold); }
+.day-box.event .quote-kind, .day-box.ritual .quote-kind { color: var(--gold); }
+.day-box-list { display: grid; margin-top: 2px; }
+.day-box-list > * + * { border-top: 1px solid var(--line); }
+.day-box .day-box-list .item { background: none; color: var(--text); padding: 8px 4px; border-radius: 8px; }
+.day-box .day-box-list .item.link:hover, .day-box .day-box-list .item.event:hover { background: color-mix(in srgb, var(--text) 6%, transparent); filter: none; }
+.day-box.holiday .item > svg:first-child, .day-box.holiday .item-more { color: var(--red); }
+.day-box .item.ritual > svg:first-child, .day-box .item.ritual .item-more, .day-box.event .item > svg:first-child { color: var(--gold); }
+.day-box.holiday .day-box-list .item em { color: var(--red); font-weight: 600; }
+.day-box .day-box-list .item.ritual.small { margin: 0 0 4px 22px; padding: 4px 6px; width: auto; justify-self: start; font-size: 13px; color: var(--gold); }
+.day-box .event-wrap { border: 0; }
+.day-box .event-wrap + .event-wrap { border-top: 1px solid var(--line); }
+.day-box .note-row.compact { padding: 8px 2px; border-top: 0; }
+.day-box .note-row.compact + .note-row.compact { border-top: 1px solid var(--line); }
 
 /* Hộp thoại ý nghĩa & văn khấn */
 .guide-dlg { line-height: 1.55; }

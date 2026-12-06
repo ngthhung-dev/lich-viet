@@ -392,7 +392,7 @@ function renderDayDetail() {
       h('dd', { class: 'hd' }, hd.map((g) => h('span', { class: 'chip' }, `${g.chi} ${g.from}-${g.to}h`))),
     ),
     items.holidays.length || l.day === 1 || l.day === 15
-      ? h('div', { class: 'day-list' },
+      ? dayBox(items.holidays.length ? 'holiday' : 'ritual', items.holidays.length ? 'Ngày lễ' : l.day === 1 ? 'Mùng 1' : 'Ngày rằm',
         items.holidays.map((x) => {
           const g = guideFor(x.id);
           return h(g ? 'button' : 'div', { class: 'item holiday' + (g ? ' link' : ''), onclick: g ? () => openGuide(g) : undefined },
@@ -408,7 +408,7 @@ function renderDayDetail() {
           : null)
       : null,
     items.events.length
-      ? h('div', { class: 'day-list' }, items.events.map((e) => {
+      ? dayBox('event', 'Ngày quan trọng', items.events.map((e) => {
         const age = eventAge(e, d);
         const isGio = /giỗ/i.test(e.title);
         return h('div', { class: 'event-wrap' },
@@ -418,13 +418,21 @@ function renderDayDetail() {
       }))
       : null,
     items.notes.length
-      ? h('div', { class: 'day-list' }, items.notes.map((n) => noteRow(n, true)))
+      ? dayBox('note', 'Nhắc nhở', items.notes.map((n) => noteRow(n, true)))
       : null,
     h('div', { class: 'day-actions btn-pair' },
       h('button', { class: 'btn', title: 'Thêm nhắc nhở cho ngày này', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('bell', 17), h('span', null, 'Nhắc nhở')),
       h('button', { class: 'btn soft', title: 'Thêm ngày quan trọng (sinh nhật, ngày giỗ…) vào ngày này', onclick: () => openEventDialog(undefined, d) }, icon('star', 17), h('span', null, 'Ngày quan trọng')),
     ),
     renderQuote(d),
+  );
+}
+
+/** Khung nổi bật cho mục trong ngày (ngày lễ / ngày quan trọng / nhắc nhở), cùng kiểu khung ca dao. */
+function dayBox(kind: 'holiday' | 'ritual' | 'event' | 'note', title: string, ...children: (Node | Node[] | null)[]) {
+  return h('div', { class: `quote day-box ${kind}` },
+    h('div', { class: 'quote-head' }, h('span', { class: 'quote-kind' }, title)),
+    h('div', { class: 'day-box-list' }, ...children.flat()),
   );
 }
 
