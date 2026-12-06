@@ -4,6 +4,8 @@
     android:layout_width="match_parent" android:layout_height="wrap_content">
     <ImageView android:id="@+id/w_head_img" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitXY" android:src="@drawable/widget_head" />
+    <!-- Hạt mưa / tuyết rơi (LichWidget thêm lớp hiệu ứng vào đây khi trời mưa). -->
+    <FrameLayout android:id="@+id/w_fx" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="true" />
     <LinearLayout android:id="@+id/w_head_box" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:gravity="center_horizontal"
         android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="12dp" android:paddingBottom="12dp">
@@ -12,6 +14,12 @@
             <TextView android:id="@+id/w_weekday" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12.5sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:alpha="0.85"/>
             <TextView android:id="@+id/w_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="46sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:includeFontPadding="false" android:layout_marginTop="3dp" android:layout_marginBottom="3dp"/>
             <TextView android:id="@+id/w_month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_wx" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
+            <ImageView android:id="@+id/w_wx_ico" android:layout_width="30dp" android:layout_height="32dp" android:scaleType="fitCenter" />
+            <TextView android:id="@+id/w_wx_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="16sp" android:maxLines="1" android:textStyle="bold" android:layout_marginStart="6dp"/>
+            <TextView android:id="@+id/w_wx_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.85" android:layout_marginStart="8dp"/>
         </LinearLayout>
         <ImageView android:id="@+id/w_divider" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="6dp"
             android:scaleType="fitXY" android:src="@drawable/w_dash_h" android:alpha="0.35" />

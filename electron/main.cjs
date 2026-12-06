@@ -551,6 +551,9 @@ ipcMain.handle('data:save', (_e, json) => {
   fs.renameSync(tmp, file);
   // Widget vẽ lại theo dữ liệu mới.
   if (widget && !widget.isDestroyed()) widget.webContents.send('data:changed');
+  // Vừa bật lại mục thời tiết: lấy ngay nếu chưa có dữ liệu mới.
+  const w = weather.current();
+  if ((!w || Date.now() - w.at > 30 * 60_000) && weatherWanted()) weather.refresh();
 });
 
 ipcMain.on('notify', (_e, { title, body }) => {
@@ -593,6 +596,20 @@ ipcMain.handle('app:version', () => app.getVersion());
 
 // ---------- Cập nhật ----------
 const updater = require('./updater.cjs');
+const weather = require('./weather.cjs');
+
+/** Thời tiết bật khi widget đang hiện và người dùng chưa ẩn mục "Thời tiết" (khi tắt thì không gọi dịch vụ ngoài). */
+function weatherWanted() {
+  if (!widgetPrefs().enabled) return false;
+  try {
+    const s = JSON.parse(fs.readFileSync(dataFile(), 'utf8')).settings || {};
+    const hide = (s.widgetLayout && s.widgetLayout.hide) || [];
+    return !hide.includes('weather') && !hide.includes('head');
+  } catch {
+    return true;
+  }
+}
+ipcMain.handle('weather:get', () => (weatherWanted() ? weather.current() : null));
 if (app.isPackaged) setTimeout(() => updater.cleanupOldInstallers(), 60000);
 ipcMain.handle('update:latest', () => updater.latestRelease());
 ipcMain.handle('update:install', async (e, url) => {
@@ -615,6 +632,9 @@ app.whenReady().then(() => {
   setTimeout(updateShortcutIcons, 5000);
   setInterval(applyYearIcon, 3600 * 1000);
   if (widgetPrefs().enabled) createWidget();
+  weather.start(app.getPath('userData'), (w) => {
+    if (widget && !widget.isDestroyed()) widget.webContents.send('weather:changed', w);
+  }, weatherWanted);
   // Chạy cùng Windows: Explorer có thể chưa dựng xong màn hình nền, gắn lại widget vài lần sau đó.
   // Canh widget gắn nền: Explorer dựng lại lớp icon / hình nền muộn lúc mới đăng nhập (hoặc khi Explorer
   // khởi động lại) làm widget bị che hay bị tách ra. Kiểm tra dày lúc đầu, sau đó thưa (chỉ đọc vài thuộc tính cửa sổ).

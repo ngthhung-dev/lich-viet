@@ -9,6 +9,7 @@ import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction 
 import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
+import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -17,6 +18,40 @@ let prefs: WidgetPrefs | null = null;
 const preview = new URLSearchParams(location.search).has('preview');
 let previewKind: 'desktop' | 'mobile' = 'desktop';
 let previewMode: ThemeMode | null = null;
+/** Thời tiết hiện tại (tiến trình chính gửi sang). Bản xem trước trong Cài đặt dùng dữ liệu mẫu. */
+let wx: Weather | null = null;
+const SAMPLE_WX: Weather = { temp: 28, code: 2, day: true, place: '', at: 0 };
+
+/** Cột thời tiết ở giữa phần đầu: hình mặt trời / trăng / mây, nhiệt độ, mô tả. */
+function weatherBox(w: Weather) {
+  const kind = weatherKind(w.code);
+  const label = weatherLabel(w.code);
+  const box = h('div', { class: 'w-wx', title: (w.place ? w.place + ' · ' : '') + label },
+    h('div', { class: 'w-wx-ico' }),
+    h('div', { class: 'w-wx-temp' }, `${Math.round(w.temp)}°`),
+    h('div', { class: 'w-wx-label' }, label));
+  (box.firstChild as HTMLElement).innerHTML = weatherSvg(kind, w.day);
+  return box;
+}
+
+/** Lớp hạt mưa / tuyết rơi phủ lên phần đầu (chỉ khi trời mưa, dông, tuyết). */
+function weatherFx(w: Weather) {
+  const kind = weatherKind(w.code);
+  if (!isRainy(kind) && kind !== 'snow') return null;
+  const n = kind === 'drizzle' ? 14 : kind === 'snow' ? 16 : 26;
+  const layer = h('div', { class: `w-fx ${kind}`, 'aria-hidden': 'true' });
+  // Vị trí, độ dài, tốc độ ngẫu nhiên nhưng cố định theo chỉ số để vẽ lại mỗi phút không bị giật.
+  const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < n; i++) {
+    const d = h('i');
+    d.style.left = `${(rnd(i, 1) * 100).toFixed(1)}%`;
+    d.style.animationDelay = `${(-rnd(i, 2) * 2).toFixed(2)}s`;
+    d.style.animationDuration = `${(kind === 'snow' ? 3.5 + rnd(i, 3) * 2.5 : 0.55 + rnd(i, 3) * 0.45).toFixed(2)}s`;
+    d.style.opacity = (0.35 + rnd(i, 4) * 0.5).toFixed(2);
+    layer.append(d);
+  }
+  return layer;
+}
 
 function applyTheme() {
   const t = data.settings.theme;
@@ -73,9 +108,12 @@ function render() {
       h('div', { class: 'w-lyear' }, t.lunarYearText),
     ] : []),
   ]);
+  const w = show('weather') ? (preview ? (weatherFresh(wx) ? wx : SAMPLE_WX) : weatherFresh(wx) ? wx : null) : null;
   const parts: Record<WidgetPart, HTMLElement | null> = {
-    head: !show('head') ? null : h('div', { class: `w-head day-${lay.dayPos}` + (solar.length && lunar.length ? ' two' : '') }, ...keep([
+    head: !show('head') ? null : h('div', { class: `w-head day-${lay.dayPos}` + (solar.length && lunar.length ? ' two' : '') + (w ? ' has-wx' : '') }, ...keep([
+      w ? weatherFx(w) : null,
       solar.length ? h('div', { class: 'w-date' }, ...solar) : null,
+      w ? weatherBox(w) : null,
       lunar.length ? h('div', { class: 'w-lunarbox' }, ...lunar) : null,
       show('open') && kind === 'desktop' ? h('button', { class: 'w-open', title: 'Mở Lịch Việt', onclick: open }, icon('open', 14)) : null,
     ])),
@@ -92,6 +130,7 @@ function render() {
     ].filter((x) => !!x) as HTMLElement[]),
   };
   const body = lay.order.map((p) => parts[p]).filter((x) => !!x) as HTMLElement[];
+  root.classList.toggle('has-wx', !!w && !!parts.head);
   // Vẽ lại (mỗi phút, đổi dữ liệu) giữ nguyên chỗ đang cuộn.
   const keepScroll = root.querySelector('.w-list')?.scrollTop ?? 0;
   root.replaceChildren(...[
@@ -513,6 +552,8 @@ async function start() {
     hoverAt(q);
     if (q) debugHover('poll', q.x, q.y, document.elementFromPoint(q.x, q.y)?.closest<HTMLElement>('.w-item') ?? null, p);
   });
+  wx = (await desktop?.weatherGet?.().catch(() => null)) ?? null;
+  desktop?.onWeather?.((w) => { wx = w; render(); });
   await reload();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());

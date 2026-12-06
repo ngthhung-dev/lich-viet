@@ -1,5 +1,6 @@
 package vn.ngthhung.lichviet;
 
+import android.Manifest;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -9,13 +10,18 @@ import android.os.Build;
 import android.provider.Settings;
 
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 /** App gửi danh sách việc sắp tới cho widget; ghim widget ra màn hình chính từ trong app. */
-@CapacitorPlugin(name = "LichWidget")
+@CapacitorPlugin(name = "LichWidget", permissions = {
+    @Permission(strings = {Manifest.permission.ACCESS_COARSE_LOCATION}, alias = "location")
+})
 public class LichWidgetPlugin extends Plugin {
     @PluginMethod
     public void update(PluginCall call) {
@@ -80,5 +86,40 @@ public class LichWidgetPlugin extends Plugin {
             try { ctx.startActivity(std); } catch (Exception ignored) { }
         }
         call.resolve();
+    }
+
+    /** Thời tiết trên widget: đã có quyền vị trí chưa, dữ liệu đang hiện (nếu có). */
+    @PluginMethod
+    public void weatherStatus(PluginCall call) {
+        call.resolve(weatherJson());
+    }
+
+    /** Xin quyền vị trí gần đúng cho thời tiết (đã có thì lấy thời tiết mới luôn). */
+    @PluginMethod
+    public void requestLocation(PluginCall call) {
+        if (getPermissionState("location") == PermissionState.GRANTED) {
+            Weather.refresh(getContext(), true, true, null);
+            call.resolve(weatherJson());
+            return;
+        }
+        requestPermissionForAlias("location", call, "locationResult");
+    }
+
+    @PermissionCallback
+    private void locationResult(PluginCall call) {
+        if (getPermissionState("location") == PermissionState.GRANTED) Weather.refresh(getContext(), true, true, null);
+        call.resolve(weatherJson());
+    }
+
+    private JSObject weatherJson() {
+        JSObject r = new JSObject();
+        r.put("granted", Weather.hasPermission(getContext()));
+        Weather.Now w = Weather.current(getContext());
+        if (w != null) {
+            r.put("temp", w.temp);
+            r.put("label", Weather.label(w.code));
+            r.put("place", w.place);
+        }
+        return r;
     }
 }

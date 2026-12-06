@@ -37,6 +37,8 @@ interface DesktopBridge {
   onWidgetWheel?(cb: (p: { delta: number }) => void): void;
   onWidgetHover?(cb: (p: { x: number; y: number } | null) => void): void;
   copyText?(text: string): void;
+  weatherGet?(): Promise<import('./weather.ts').Weather | null>;
+  onWeather?(cb: (w: import('./weather.ts').Weather) => void): void;
   /** Ghi nhật ký chẩn đoán (chỉ khi có file cờ trong %TEMP%). */
   debugLog?(s: string): void;
 }

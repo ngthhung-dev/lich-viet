@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('lichApp', {
   onWidgetContext: (cb) => ipcRenderer.on('widget:context', (_e, p) => cb(p)),
   onWidgetWheel: (cb) => ipcRenderer.on('widget:wheel', (_e, p) => cb(p)),
   onWidgetHover: (cb) => ipcRenderer.on('widget:hover', (_e, p) => cb(p)),
+  weatherGet: () => ipcRenderer.invoke('weather:get'),
+  onWeather: (cb) => ipcRenderer.on('weather:changed', (_e, w) => cb(w)),
   copyText: (text) => ipcRenderer.send('clipboard:write', text),
   debugLog: (s) => ipcRenderer.send('debug:log', String(s)),
 });

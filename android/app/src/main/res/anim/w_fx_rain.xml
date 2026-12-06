@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lớp hạt (rain) trôi xuống đúng một ô 240px (ảnh wx_tile_rain) rồi lặp: liền mạch, không giật. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android" android:fromYDelta="0" android:toYDelta="240"
+    android:duration="650" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:anim/linear_interpolator" />

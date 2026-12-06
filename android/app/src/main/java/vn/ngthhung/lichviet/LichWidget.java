@@ -54,6 +54,7 @@ public class LichWidget extends AppWidgetProvider {
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
         for (int id : ids) mgr.updateAppWidget(id, build(ctx, large(), mgr.getAppWidgetOptions(id)));
         scheduleMidnight(ctx);
+        Weather.refresh(ctx, false, false, null);
     }
 
     /** Người dùng kéo đổi khung widget: vẽ lại nền theo kích thước mới. */
@@ -68,6 +69,7 @@ public class LichWidget extends AppWidgetProvider {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, LichWidget.class))) mgr.updateAppWidget(id, build(ctx, true, mgr.getAppWidgetOptions(id)));
         scheduleMidnight(ctx);
+        Weather.refresh(ctx, false, false, null);
     }
 
     /** Hẹn vẽ lại ngay sau nửa đêm để đổi sang ngày mới. */
@@ -180,12 +182,32 @@ public class LichWidget extends AppWidgetProvider {
                 show(hv, R.id.w_date_col, solar);
                 show(hv, R.id.w_lunar_col, lunarOn);
                 show(hv, R.id.w_divider, solar && lunarOn);
+                // Thời tiết giữa dương lịch và âm lịch (như widget Windows); mưa / tuyết thì có hạt rơi trên nền.
+                Weather.Now wx = st.shows("weather") ? Weather.current(ctx) : null;
+                show(hv, R.id.w_wx, wx != null);
+                if (wx != null) {
+                    String kind = Weather.kind(wx.code);
+                    hv.setImageViewResource(R.id.w_wx_ico, Weather.icon(kind, wx.day));
+                    hv.setTextViewText(R.id.w_wx_temp, Math.round(wx.temp) + "°");
+                    String lb = Weather.label(wx.code);
+                    hv.setTextViewText(R.id.w_wx_label, lb);
+                    hv.setContentDescription(R.id.w_wx, (wx.place.isEmpty() ? "" : wx.place + " · ") + lb + " " + Math.round(wx.temp) + " độ");
+                    text(hv, R.id.w_wx_temp, st.headText, 1f, 16, st.scale);
+                    text(hv, R.id.w_wx_label, st.headText, 1f, top ? 12 : 10.5f, st.scale);
+                    float icoDp = (top ? 30 : 40) * st.scale;
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        hv.setViewLayoutWidth(R.id.w_wx_ico, icoDp, TypedValue.COMPLEX_UNIT_DIP);
+                        hv.setViewLayoutHeight(R.id.w_wx_ico, icoDp * 1.1f, TypedValue.COMPLEX_UNIT_DIP);
+                    }
+                    int fx = Weather.effect(kind);
+                    if (fx != 0) hv.addView(R.id.w_fx, new RemoteViews(pkg, fx));
+                }
                 hv.setInt(R.id.w_divider, "setColorFilter", st.headText | 0xFF000000);
                 int vp = st.compact ? 8 : 12;
                 float den = ctx.getResources().getDisplayMetrics().density;
                 int px14 = Math.round((st.compact ? 12 : 14) * den), pxv = Math.round(vp * den);
                 hv.setViewPadding(R.id.w_head_box, px14, pxv, px14, pxv);
-                float headDp = headHeightDp(st, top);
+                float headDp = headHeightDp(st, top, wx != null);
                 hv.setImageViewBitmap(R.id.w_head_img, gradient(wDp, headDp, dens, st.head1, st.head2, pi2 == 0, pi2 == parts.size() - 1));
                 v.addView(R.id.w_parts, hv);
             } else if (part.equals("hol")) {
@@ -334,8 +356,9 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /** Ước lượng chiều cao phần đầu (dp) để vẽ ảnh nền đúng tỉ lệ. */
-    private static float headHeightDp(Style st, boolean top) {
+    private static float headHeightDp(Style st, boolean top, boolean wx) {
         float solar = (st.shows("weekday") ? 18 : 0) + (st.shows("day") ? 52 : 0) + (st.shows("month") ? 18 : 0);
+        if (wx) solar = top ? solar + 38 : Math.max(solar, 44 + 18 + 16);
         float lunar = st.shows("lunar") ? (top ? 30 : 36 + 23 + 17) : 0;
         float pad = st.compact ? 16 : 24;
         return pad + (top ? solar + (lunar > 0 ? 7 + lunar : 0) : Math.max(solar, lunar)) * st.scale;

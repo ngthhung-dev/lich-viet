@@ -8,7 +8,12 @@ interface LichWidgetPlugin {
   canPin(): Promise<{ supported: boolean }>;
   pin(): Promise<{ requested: boolean }>;
   openPermissions(): Promise<void>;
+  weatherStatus(): Promise<WeatherStatus>;
+  requestLocation(): Promise<WeatherStatus>;
 }
+
+/** Thời tiết trên widget Android: quyền vị trí và dữ liệu đang hiện. */
+export interface WeatherStatus { granted: boolean; temp?: number; label?: string; place?: string }
 
 const LichWidget = registerPlugin<LichWidgetPlugin>('LichWidget');
 let last = '';
@@ -35,4 +40,13 @@ export async function pinAndroidWidget(): Promise<boolean> {
 
 export function openAndroidAppPermissions() {
   LichWidget.openPermissions().catch(() => {});
+}
+
+export async function androidWeatherStatus(): Promise<WeatherStatus | null> {
+  try { return await LichWidget.weatherStatus(); } catch { return null; }
+}
+
+/** Xin quyền vị trí gần đúng (hộp thoại của Android) rồi lấy thời tiết mới. */
+export async function requestAndroidLocation(): Promise<WeatherStatus | null> {
+  try { return await LichWidget.requestLocation(); } catch { return null; }
 }

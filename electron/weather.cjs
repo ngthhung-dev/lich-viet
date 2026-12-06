@@ -1,0 +1,119 @@
+// Thời tiết cho widget bản Windows: lấy vị trí hiện tại rồi hỏi Open-Meteo.
+// Vị trí: dịch vụ vị trí của Windows (nếu được bật) -> đoán theo địa chỉ IP (ipwho.is).
+// Lưu đệm ở userData/weather.json; cập nhật 30 phút một lần.
+const { net } = require('electron');
+const { execFile } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const REFRESH_MS = 30 * 60_000;
+const LOCATE_MS = 3 * 3600_000; // vị trí ít đổi: định vị lại 3 giờ một lần
+
+let cacheFile = '';
+let state = { weather: null, loc: null };
+let timer = null;
+let onChange = () => {};
+let wanted = () => true;
+
+function load() {
+  try { state = { ...state, ...JSON.parse(fs.readFileSync(cacheFile, 'utf8')) }; } catch { /* chưa có */ }
+}
+function save() {
+  try { fs.writeFileSync(cacheFile, JSON.stringify(state)); } catch { /* bỏ qua */ }
+}
+
+async function getJson(url, ms = 10_000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  try {
+    // net.fetch dùng bộ mạng của Chromium (theo proxy hệ thống); fetch của Node hay treo khi IPv6 lỗi.
+    const r = await net.fetch(url, { signal: ac.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/** Dịch vụ vị trí của Windows (System.Device.Location). Trả về null nếu tắt hoặc quá thời gian. */
+function windowsLocation() {
+  if (process.platform !== 'win32') return Promise.resolve(null);
+  const ps = [
+    'Add-Type -AssemblyName System.Device',
+    '$w = New-Object System.Device.Location.GeoCoordinateWatcher',
+    '$null = $w.TryStart($false, [TimeSpan]::FromSeconds(8))',
+    '$i = 0; while ($w.Status -ne "Ready" -and $i -lt 80) { Start-Sleep -Milliseconds 100; $i++ }',
+    '$c = $w.Position.Location',
+    'if ($c -and -not $c.IsUnknown) { $ci = [Globalization.CultureInfo]::InvariantCulture; $c.Latitude.ToString($ci) + "," + $c.Longitude.ToString($ci) }',
+    '$w.Stop()',
+  ].join('; ');
+  return new Promise((resolve) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 15_000, windowsHide: true }, (err, out) => {
+      const m = /(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(String(out || ''));
+      if (err || !m) return resolve(null);
+      resolve({ lat: +m[1], lon: +m[2], src: 'windows' });
+    });
+  });
+}
+
+async function ipLocation() {
+  const j = await getJson('https://ipwho.is/?fields=success,latitude,longitude,city');
+  if (!j || j.success === false || !Number.isFinite(j.latitude)) throw new Error('ipwho.is');
+  return { lat: j.latitude, lon: j.longitude, place: j.city || '', src: 'ip' };
+}
+
+/** Tên nơi cho tọa độ (tiếng Việt). */
+async function placeName(lat, lon) {
+  try {
+    const j = await getJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=vi`);
+    return j.city || j.locality || j.principalSubdivision || '';
+  } catch {
+    return '';
+  }
+}
+
+async function locate() {
+  const now = Date.now();
+  if (state.loc && now - state.loc.at < LOCATE_MS) return state.loc;
+  let loc = await windowsLocation();
+  if (loc) loc.place = await placeName(loc.lat, loc.lon);
+  else loc = await ipLocation();
+  state.loc = { ...loc, at: now };
+  return state.loc;
+}
+
+async function refresh() {
+  if (!wanted()) return;
+  try {
+    const loc = await locate();
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat.toFixed(3)}&longitude=${loc.lon.toFixed(3)}`
+      + '&current=temperature_2m,weather_code,is_day&timezone=auto';
+    const j = await getJson(url);
+    const c = j.current;
+    if (!c || !Number.isFinite(c.temperature_2m)) throw new Error('open-meteo');
+    state.weather = { temp: c.temperature_2m, code: c.weather_code, day: c.is_day === 1, place: loc.place || '', at: Date.now() };
+    save();
+    onChange(state.weather);
+  } catch (err) {
+    console.error('Thời tiết:', err && err.message);
+  }
+}
+
+/** Bắt đầu cập nhật định kỳ. `changed(weather)` được gọi mỗi khi có dữ liệu mới; `isWanted()` = false thì bỏ lượt. */
+function start(userData, changed, isWanted) {
+  cacheFile = path.join(userData, 'weather.json');
+  onChange = changed;
+  if (isWanted) wanted = isWanted;
+  load();
+  if (timer) return;
+  const stale = !state.weather || Date.now() - state.weather.at > REFRESH_MS;
+  setTimeout(refresh, stale ? 3000 : REFRESH_MS - (Date.now() - state.weather.at));
+  timer = setInterval(refresh, REFRESH_MS);
+}
+
+function stop() {
+  if (timer) clearInterval(timer);
+  timer = null;
+}
+
+module.exports = { start, stop, refresh, current: () => state.weather };

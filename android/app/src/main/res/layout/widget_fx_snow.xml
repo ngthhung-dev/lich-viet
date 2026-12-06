@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hiệu ứng snow trên phần đầu widget: lớp con cao hơn khung 240px (lề trên -240px), lát ảnh hạt lặp,
+     trượt xuống 240px mỗi vòng bằng layoutAnimation lặp mãi. Lề âm để lớp con không làm phần đầu cao thêm. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clipChildren="true" android:layoutAnimation="@anim/w_fx_la_snow">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="-240px"
+        android:background="@drawable/wx_rep_snow" />
+</FrameLayout>

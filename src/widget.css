@@ -189,3 +189,29 @@ body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w
 .w-label.marquee { text-overflow: clip; -webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 14px), transparent); }
 .w-mq { display: inline-block; white-space: nowrap; animation: w-mq linear infinite; will-change: transform; }
 @keyframes w-mq { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(var(--mq-dist)); } }
+
+/* Thời tiết: cột giữa ngày dương và ngày âm */
+.w-wx { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 66px; margin: 0 -4px; text-align: center; position: relative; z-index: 1; }
+.w-wx-ico { width: 40px; height: 44px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
+.w-wx-ico svg { width: 100%; height: 100%; display: block; }
+.w-wx-temp { font-size: 17px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.w-wx-label { font-size: 10.5px; opacity: .85; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-head > .w-date, .w-head > .w-lunarbox, .w-head > .w-open { position: relative; z-index: 1; }
+.w-head.day-top .w-wx { flex-direction: row; width: auto; gap: 6px; margin: 0; }
+.w-head.day-top .w-wx-ico { width: 30px; height: 32px; }
+body.compact .w-wx-ico { width: 32px; height: 34px; }
+/* Hạt mưa / tuyết rơi trên nền phần đầu (giống widget thời tiết) */
+.w-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.w-fx i { position: absolute; top: -24px; width: 1.5px; height: 16px; border-radius: 1px; background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, .9)); animation: w-drop linear infinite; transform: rotate(12deg); }
+.w-fx.drizzle i { height: 9px; width: 1px; }
+.w-fx.storm i { height: 20px; }
+.w-fx.snow i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .9); animation-name: w-flake; }
+.w-fx.storm::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: w-flash 7s infinite; }
+@keyframes w-drop { from { transform: translate(0, 0) rotate(12deg); } to { transform: translate(-36px, 190px) rotate(12deg); } }
+@keyframes w-flake { from { transform: translate(0, 0); } 50% { transform: translate(8px, 95px); } to { transform: translate(-4px, 190px); } }
+@keyframes w-flash { 0%, 91%, 95%, 100% { opacity: 0; } 92% { opacity: .35; } 93% { opacity: .05; } 94% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .w-fx { display: none; } }
+/* Có thời tiết: widget rộng hơn một chút, chữ hai bên giữ trên một dòng */
+#widget.has-wx { width: 372px; }
+.w-head.has-wx:not(.day-top) .w-date, .w-head.has-wx:not(.day-top) .w-lunarbox { flex: 1 1 auto; min-width: 0; }
+.w-head.has-wx .w-wd, .w-head.has-wx .w-my, .w-head.has-wx .w-lmonth, .w-head.has-wx .w-lyear { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

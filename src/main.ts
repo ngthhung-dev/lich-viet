@@ -25,7 +25,7 @@ import { CloudSync, viError, type SyncStatus } from './sync.ts';
 import { applyAppColors, widgetSize, widgetLayout, migrateZeroRows, SIZE_LIMITS, type ThemeMode, type WidgetLayout, type WidgetSize } from './theme.ts';
 import { colorCard } from './color-editor.ts';
 import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
-import { updateAndroidWidget, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions } from './android-widget.ts';
+import { updateAndroidWidget, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions, androidWeatherStatus, requestAndroidLocation, type WeatherStatus } from './android-widget.ts';
 import { WIDGET_MENU, menuShown, type WidgetAction } from './widget-menu.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 import { appIconUrl, applyFavicon } from './app-icon.ts';
@@ -1323,6 +1323,27 @@ function androidPinRow(): HTMLElement {
   return h('div', null, row, note);
 }
 
+/** Thời tiết trên widget Android: trạng thái + nút cho phép dùng vị trí (không có quyền thì đoán theo mạng, kém chính xác). */
+function androidWeatherRow(): HTMLElement {
+  const note = h('p', { class: 'muted' });
+  const btn = h('button', { class: 'btn outline' }, 'Cho phép dùng vị trí') as HTMLButtonElement;
+  const box = h('div', null, h('h4', null, 'Thời tiết trên widget'), note, h('div', { class: 'day-actions' }, btn));
+  const show = (s: WeatherStatus | null) => {
+    if (!s) { box.hidden = true; return; }
+    const now = s.temp != null ? `Đang hiện: ${Math.round(s.temp)}° ${s.label ?? ''}${s.place ? ' · ' + s.place : ''}. ` : '';
+    note.textContent = now + (s.granted
+      ? 'Đang dùng vị trí gần đúng của máy, tự cập nhật 30 phút một lần.'
+      : 'Chưa có quyền vị trí: thời tiết lấy theo vị trí đoán từ mạng (có thể lệch tỉnh/thành). Bấm nút để dùng vị trí của máy.');
+    btn.hidden = s.granted;
+  };
+  btn.onclick = async () => {
+    show(await requestAndroidLocation());
+    setTimeout(() => androidWeatherStatus().then(show), 6000);
+  };
+  androidWeatherStatus().then(show);
+  return box;
+}
+
 function renderWidgetCard(): HTMLElement | null {
   const intro = 'Widget hiện ngày dương, ngày âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới.';
   if (platformName === 'android') {
@@ -1334,6 +1355,7 @@ function renderWidgetCard(): HTMLElement | null {
       h('p', { class: 'muted' }, 'Máy Xiaomi (HyperOS/MIUI): nếu bấm nút mà không thấy hỏi, mở ', h('b', null, 'Quyền của app'),
         ' và bật ', h('b', null, 'Lối tắt màn hình chính'), ', rồi bấm lại. Vẫn không thấy trong danh sách tiện ích thì vào Cài đặt → Ứng dụng → Màn hình chính hệ thống → Xóa bộ nhớ đệm.'),
       h('p', { class: 'muted' }, 'Đổi khung widget: giữ ngón tay trên widget rồi kéo các nút ở viền. Cỡ chữ và số dòng chỉnh bên dưới; màu chỉnh ở thẻ Màu sắc → Widget.'),
+      androidWeatherRow(),
       widgetSizeEditor('mobile'));
   }
   if (!desktop?.widgetGet) return null;
