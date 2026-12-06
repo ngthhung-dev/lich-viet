@@ -475,9 +475,35 @@ function openGuide(g: DayGuide) {
   ));
 }
 
-function renderUpcoming() {
+/** Số dòng "Sắp tới" đang hiện; bấm "Xem thêm" để tăng (giữ trong phiên dùng app). */
+const UP_FIRST = 12, UP_STEP = 10;
+let upLimit = UP_FIRST;
+/** Đã bấm Xem thêm: tìm xa tới 1 năm thay vì 45 ngày. */
+let upFar = false;
+
+function renderUpcoming(): HTMLElement {
   const t = todayInfo();
-  const list = upcoming(data, t, 45).slice(0, 12);
+  // Mặc định xem 45 ngày tới; khi người dùng muốn xem thêm thì tìm xa tới 1 năm.
+  const span = upFar ? 365 : 45;
+  const all = upcoming(data, t, span);
+  const list = all.slice(0, upLimit);
+  // Còn mục sau dòng cuối (trong 45 ngày) hoặc có thể còn mục xa hơn 45 ngày.
+  const more = all.length > upLimit || !upFar;
+  const redraw = (n: number, far: boolean) => {
+    upLimit = n; upFar = far;
+    const old = document.querySelector('section.upcoming');
+    old?.replaceWith(renderUpcoming());
+  };
+  const moreBtn = more ? h('button', { class: 'btn soft', onclick: () => {
+    const next = list.length + UP_STEP;
+    // Tìm trong 1 năm mà không có thêm mục nào: báo cho người dùng biết.
+    if (upcoming(data, t, 365).length <= list.length) { toast('Không còn sự kiện nào trong 1 năm tới'); return; }
+    redraw(next, true);
+  } }, icon('down', 16), h('span', null, 'Xem thêm')) : null;
+  const lessBtn = upFar ? h('button', { class: 'btn ghost', onclick: () => {
+    redraw(UP_FIRST, false);
+    document.querySelector('section.upcoming')?.scrollIntoView({ block: 'nearest' });
+  } }, icon('up', 16), h('span', null, 'Thu gọn')) : null;
   return h('section', { class: 'card upcoming' },
     h('h3', null, 'Sắp tới'),
     list.length
@@ -487,7 +513,8 @@ function renderUpcoming() {
           h('span', { class: 'up-label ' + u.kind }, u.label),
           h('span', { class: 'up-date' }, `${u.date.day}/${u.date.month} · ${u.date.lunar.day}/${u.date.lunar.month} âm`),
         )))
-      : h('p', { class: 'muted' }, 'Không có sự kiện nào trong 45 ngày tới.'),
+      : h('p', { class: 'muted' }, `Không có sự kiện nào trong ${span === 45 ? '45 ngày' : '1 năm'} tới.`),
+    moreBtn || lessBtn ? h('div', { class: 'up-more btn-pair' }, moreBtn, lessBtn) : null,
   );
 }
 
