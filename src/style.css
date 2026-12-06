@@ -415,11 +415,15 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .day-actions .btn, .btn-pair .btn { min-height: 42px; padding: 9px 12px; border-radius: 12px; white-space: nowrap; }
 .day-actions .btn svg { flex: none; }
 .day-actions .btn span { overflow: hidden; text-overflow: ellipsis; }
-.btn-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
-.btn-pair .btn { min-width: 0; }
-/* Ở Cài đặt (thẻ rộng trên máy tính): nhóm nút không kéo dài hết thẻ. */
-.sync-card .btn-pair, .btn-pair.narrow { max-width: 460px; }
-.sync-card .sync-forgot { max-width: 460px; }
+/* Hàng nút: thiếu chỗ thì xuống hàng, mọi hàng căn giữa. Khi một hàng chứa được từ 2 nút trở lên,
+   mỗi nút rộng tối đa nửa hàng, nên nút lẻ ở hàng dưới đứng giữa và rộng bằng nút phía trên;
+   hẹp quá (một nút mỗi hàng) thì nút giãn hết chiều ngang. */
+.btn-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; container-type: inline-size; }
+.btn-pair .btn { flex: 1 1 128px; min-width: 0; }
+@container (min-width: 264px) { .btn-pair .btn { max-width: calc(50% - 4px); } }
+/* Ở Cài đặt (thẻ rộng trên máy tính): nhóm nút không kéo dài hết thẻ, nằm giữa thẻ. */
+.sync-card .btn-pair, .btn-pair.narrow { max-width: 460px; margin-inline: auto; box-sizing: border-box; }
+.sync-card .sync-forgot { max-width: 460px; margin-inline: auto; box-sizing: border-box; }
 @media (max-width: 420px) { .day-actions .btn, .btn-pair .btn { padding: 8px 6px; gap: 5px; font-size: 14px; } }
 
 .upcoming { padding: 12px 14px; }
