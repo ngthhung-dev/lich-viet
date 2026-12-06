@@ -44,6 +44,10 @@ let selected: DayInfo = dayInfo(now0.getDate(), now0.getMonth() + 1, now0.getFul
 let shownMonth = { month: selected.month, year: selected.year };
 let noteFilter: 'open' | 'important' | 'all' | 'done' = 'open';
 let noteSearch = '';
+/** Phân trang danh sách Ngày quan trọng / Nhắc nhở: 10 mục mỗi trang. */
+const PAGE_SIZE = 10;
+let eventsPage = 1;
+let notesPage = 1;
 let saveTimer: number | undefined;
 let scheduler: Scheduler;
 let cloud: CloudSync | undefined;
@@ -633,6 +637,8 @@ function renderEventsView() {
   const rows = data.events
     .map((e) => ({ e, next: nextOccurrence(e, t) }))
     .sort((a, b) => (a.next?.offset ?? 99999) - (b.next?.offset ?? 99999));
+  eventsPage = clampPage(eventsPage, rows.length);
+  const shown = rows.slice((eventsPage - 1) * PAGE_SIZE, eventsPage * PAGE_SIZE);
   return h('div', { class: 'page' },
     h('div', { class: 'page-head' },
       h('h2', null, 'Ngày quan trọng'),
@@ -640,7 +646,7 @@ function renderEventsView() {
     ),
     h('p', { class: 'muted' }, 'Giỗ, sinh nhật, kỷ niệm… Lặp theo âm lịch hoặc dương lịch, có nhắc trước.'),
     rows.length
-      ? h('div', { class: 'list' }, rows.map(({ e, next }) =>
+      ? h('div', { class: 'list' }, shown.map(({ e, next }) =>
         h('div', { class: 'card ev-row' },
           h('div', { class: 'ev-badge ' + e.calendar }, e.calendar === 'lunar' ? 'Âm' : 'Dương'),
           h('div', { class: 'ev-main', onclick: () => openEventDialog(e) },
@@ -656,7 +662,38 @@ function renderEventsView() {
           h('button', { class: 'icon-btn danger', title: 'Xóa', onclick: () => deleteEvent(e) }, icon('trash', 18)),
         )))
       : h('div', { class: 'empty card' }, 'Chưa có ngày quan trọng nào. Bấm “Thêm” để tạo, ví dụ “Giỗ ông nội – 10/3 âm lịch”.'),
+    pager(eventsPage, rows.length, (p) => { eventsPage = p; render(); scrollContentTop(); }),
   );
+}
+
+/** Giữ số trang trong khoảng hợp lệ (xóa bớt mục thì trang cuối có thể không còn). */
+function clampPage(page: number, total: number): number {
+  return Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / PAGE_SIZE)));
+}
+
+/** Thanh phân trang: ‹ 1 … 4 5 6 … 12 ›, kèm "11–20 / 115". Một trang thì không hiện. */
+function pager(page: number, total: number, go: (p: number) => void): HTMLElement | null {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (pages <= 1) return null;
+  const nums: (number | 0)[] = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
+    else if (nums[nums.length - 1] !== 0) nums.push(0);
+  }
+  const btn = (p: number, body: Node | string, title: string, extra = '') =>
+    h('button', { class: 'pg-btn' + extra, title, 'aria-label': title, disabled: p < 1 || p > pages, onclick: () => go(p) }, body);
+  const from = (page - 1) * PAGE_SIZE + 1, to = Math.min(total, page * PAGE_SIZE);
+  return h('nav', { class: 'pager', 'aria-label': 'Phân trang' },
+    btn(page - 1, icon('left', 16), 'Trang trước'),
+    ...nums.map((n) => n === 0 ? h('span', { class: 'pg-gap' }, '…')
+      : btn(n, String(n), `Trang ${n}`, n === page ? ' on' : '')),
+    btn(page + 1, icon('right', 16), 'Trang sau'),
+    h('span', { class: 'pg-info' }, `${from}–${to} / ${total}`),
+  );
+}
+
+function scrollContentTop() {
+  (root.querySelector('.content') as HTMLElement | null)?.scrollTo({ top: 0 });
 }
 
 function repeatLabel(r: Repeat): string {
@@ -851,6 +888,7 @@ function renderNotesView() {
       const t = Date.now();
       ensureNoteOrder();
       data.notes.push({ id: uid(), text: quick.value.trim(), remind: false, done: false, order: topOrder(), createdAt: t, updatedAt: t });
+      notesPage = 1; // việc mới nằm trên cùng
       changed();
       (root.querySelector('.quick input') as HTMLInputElement | null)?.focus();
     }
@@ -858,8 +896,8 @@ function renderNotesView() {
   const search = h('input', { type: 'search', placeholder: 'Tìm nhắc nhở', value: noteSearch });
   search.addEventListener('input', () => {
     noteSearch = search.value;
-    const list = root.querySelector('.notes-list');
-    list?.replaceWith(notesList());
+    notesPage = 1;
+    root.querySelector('.notes-wrap')?.replaceWith(notesList());
   });
 
   const counts = {
@@ -887,7 +925,7 @@ function renderNotesView() {
 }
 
 function filterBtn(f: typeof noteFilter, label: string) {
-  return h('button', { class: 'pill' + (noteFilter === f ? ' active' : ''), onclick: () => { noteFilter = f; render(); } }, label);
+  return h('button', { class: 'pill' + (noteFilter === f ? ' active' : ''), onclick: () => { noteFilter = f; notesPage = 1; render(); } }, label);
 }
 
 /** Ghi chú cũ chưa có thứ tự: xếp theo cách cũ (ngày gần trước, rồi sửa gần nhất) rồi đánh số một lần. */
@@ -921,10 +959,17 @@ function notesList() {
       if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
       return (a.order ?? 0) - (b.order ?? 0);
     });
+  notesPage = clampPage(notesPage, list.length);
+  const shown = list.slice((notesPage - 1) * PAGE_SIZE, notesPage * PAGE_SIZE);
   const box = h('div', { class: 'notes-list card' },
-    list.length ? list.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có nhắc nhở nào ở đây.'));
+    shown.length ? shown.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có nhắc nhở nào ở đây.'));
   enableDragSort(box);
-  return box;
+  const wrap = h('div', { class: 'notes-wrap' }, box, pager(notesPage, list.length, (p) => {
+    notesPage = p;
+    wrap.replaceWith(notesList());
+    scrollContentTop();
+  }));
+  return wrap;
 }
 
 /**
