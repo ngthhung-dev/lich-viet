@@ -226,7 +226,8 @@ body.compact .w-wx-ico { width: 28px; height: 30px; }
 .w-fx.storm i { height: 20px; }
 .w-fx.snow i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, .9); animation-name: w-flake; }
 .w-fx.storm::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: w-flash 7s infinite; }
-@keyframes w-drop { from { transform: translate(0, 0) rotate(12deg); } to { transform: translate(-36px, 190px) rotate(12deg); } }
+/* Mưa: mỗi lượt hạt đi đúng từ mép trên xuống mép dưới khung (theo chiều cao khung, không theo số điểm ảnh). */
+@keyframes w-drop { from { top: -18px; transform: translateX(0) rotate(12deg); } to { top: 100%; transform: translateX(-22px) rotate(12deg); } }
 @keyframes w-flake { from { transform: translate(0, 0); } 50% { transform: translate(8px, 95px); } to { transform: translate(-4px, 190px); } }
 @keyframes w-flash { 0%, 91%, 95%, 100% { opacity: 0; } 92% { opacity: .35; } 93% { opacity: .05; } 94% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .w-fx { display: none; } }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lớp mưa trên: trượt từ một khung phía trên xuống đúng khung (100% = chiều cao khung phần đầu). -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android" android:fromYDelta="-100%" android:toYDelta="0"
+    android:duration="2500" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:anim/linear_interpolator" />

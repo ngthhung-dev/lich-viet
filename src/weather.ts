@@ -59,10 +59,13 @@ export function rainLevel(code: number): 0 | 1 | 2 | 3 {
 }
 
 /**
- * Thời gian một lượt rơi (giây) theo cấp mưa, dùng chung cho widget Windows và Android
+ * Thời gian một lượt rơi (giây) = hạt đi từ mép trên tới mép dưới khung phần đầu, theo cấp mưa, dùng chung cho widget Windows và Android
  * (Android: android/app/src/main/res/anim/w_fx_drizzle|rain_mid|rain.xml, test kiểm tra khớp).
  */
 export const RAIN_CYCLE_S = [0, 4, 2.5, 1.5] as const;
+
+/** Số hạt mưa nhìn thấy trong khung phần đầu widget theo cấp mưa (cả Windows và Android, mọi độ phân giải). */
+export const RAIN_DROPS = [0, 20, 30, 40] as const;
 
 /** Mưa / mưa phùn / dông: widget vẽ hạt mưa rơi trên nền. */
 export function isRainy(kind: WeatherKind): boolean {

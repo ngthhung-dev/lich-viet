@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hiệu ứng mưa vừa trên phần đầu widget: lớp con cao hơn khung 520px (lề trên -520px), lát ảnh hạt lặp,
-     trượt xuống 520px mỗi vòng bằng layoutAnimation lặp mãi. Lề âm để lớp con không làm phần đầu cao thêm. -->
+<!-- Hiệu ứng rain_mid trên phần đầu widget: ảnh hạt kéo vừa đúng khung (fitXY) nên số vệt trong khung luôn bằng bản
+     Windows, mọi độ phân giải. Hai lớp giống nhau nối nhau trượt xuống đúng một chiều cao khung mỗi lượt (lặp mãi). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:clipChildren="true" android:layoutAnimation="@anim/w_fx_la_rain_mid">
-    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="-520px"
-        android:background="@drawable/wx_rep_rain_mid" />
+    android:clipChildren="true">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/w_fx_la_rain_mid_a">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"
+            android:src="@drawable/wx_tile_rain_mid" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/w_fx_la_rain_mid_b">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"
+            android:src="@drawable/wx_tile_rain_mid" android:importantForAccessibility="no" />
+    </FrameLayout>
 </FrameLayout>

@@ -9,7 +9,7 @@ import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction 
 import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
-import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, type Weather } from './weather.ts';
+import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, RAIN_DROPS, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -58,7 +58,8 @@ function weatherFx(w: Weather) {
   if (!isRainy(kind) && kind !== 'snow') return null;
   // Mưa nhẹ / mưa phùn rơi chậm và thưa; mưa to, dông rơi nhanh và dày.
   const lv = kind === 'snow' ? 0 : rainLevel(w.code) || 2;
-  const n = kind === 'snow' ? 16 : [0, 14, 20, 26][lv];
+  // Số hạt nhìn thấy trong khung phần đầu (bằng bản Android): nhẹ 20, vừa 30, to / dông 40.
+  const n = kind === 'snow' ? 16 : RAIN_DROPS[lv];
   // Thời gian một lượt rơi bằng bản Android; mỗi hạt lệch tối đa ±10% cho tự nhiên (trung bình vẫn bằng).
   const cycle = RAIN_CYCLE_S[lv];
   const [base, spread] = kind === 'snow' ? [3.5, 2.5] : [cycle * 0.9, cycle * 0.2];
