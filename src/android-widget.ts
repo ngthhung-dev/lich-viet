@@ -10,6 +10,7 @@ interface LichWidgetPlugin {
   openPermissions(): Promise<void>;
   weatherStatus(): Promise<WeatherStatus>;
   requestLocation(): Promise<WeatherStatus>;
+  addListener(ev: 'open', cb: (e: { route: string }) => void): Promise<{ remove(): Promise<void> }>;
 }
 
 /** Thời tiết trên widget Android: quyền vị trí và dữ liệu đang hiện. */
@@ -44,6 +45,15 @@ export function openAndroidAppPermissions() {
 
 export async function androidWeatherStatus(): Promise<WeatherStatus | null> {
   try { return await LichWidget.weatherStatus(); } catch { return null; }
+}
+
+/**
+ * Bấm widget Android: route = "day" | "day/YYYY-MM-DD" | "events" | "notes" (trang cần mở).
+ * Lần bấm làm app khởi động được giữ lại tới lúc gọi hàm này.
+ */
+export function onAndroidWidgetOpen(cb: (route: string) => void) {
+  if (Capacitor.getPlatform() !== 'android') return;
+  LichWidget.addListener('open', (e) => cb(e.route)).catch(() => {});
 }
 
 /** Xin quyền vị trí chính xác (hộp thoại của Android) rồi lấy thời tiết mới. */

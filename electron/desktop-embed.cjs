@@ -42,6 +42,7 @@ function load() {
       api.GetWindowThreadProcessId = u.func('uint __stdcall GetWindowThreadProcessId(intptr hwnd, _Out_ uint *pid)');
       api.GetModuleHandleW = k32.func('intptr __stdcall GetModuleHandleW(str16 name)');
       api.GetCursorPos = u.func('bool __stdcall GetCursorPos(_Out_ POINTL2 *pt)');
+      api.GetDoubleClickTime = u.func('uint __stdcall GetDoubleClickTime()');
     } catch (err) {
       console.error('Không dựng được bắt chuột', err);
     }
@@ -167,13 +168,16 @@ function onOutsideClick(cb, own = []) { outsideClick = cb; outsideOwn = own; }
 /**
  * Bắt chuột phải trong vùng thẻ của widget đang gắn nền (chỉ khi điểm bấm thuộc màn hình nền, không bị cửa sổ khác che).
  * getCard(): khung thẻ theo pixel thật {left, top, right, bottom} hoặc null; onRight(x, y, shift): tọa độ pixel thật;
- * onWheel(delta): lăn chuột trên thẻ (120 = một nấc, dương = lăn lên); onHover(p | null): chuột trên thẻ (pixel thật) hoặc đã rời.
+ * onWheel(delta): lăn chuột trên thẻ (120 = một nấc, dương = lăn lên); onHover(p | null): chuột trên thẻ (pixel thật) hoặc đã rời;
+ * onDouble(x, y): bấm đúp chuột trái trên thẻ (pixel thật; không chặn, màn hình nền trống vốn không làm gì khi bấm đúp).
  */
-function hookRightClick(win, getCard, onRight, onWheel, onHover) {
+function hookRightClick(win, getCard, onRight, onWheel, onHover, onDouble) {
   const a = load();
   if (!a || !a.SetWindowsHookExW || hook) return false;
   let swallowing = false;
-  const WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
+  const WM_LBUTTONDOWN = 0x201, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MOUSEWHEEL = 0x20A;
+  const dblMs = (a.GetDoubleClickTime && a.GetDoubleClickTime()) || 500;
+  let lastDown = { t: 0, x: 0, y: 0 };
   const onDesktop = (x, y) => pointOnDesktop(a, x, y);
   // Rê chuột: KHÔNG bắt WM_MOUSEMOVE trong hook (mỗi lần di chuột trên toàn màn hình đều gọi vào JS; app bận
   // quá thời hạn là Windows lặng lẽ gỡ hook, chữ chạy kẹt ở dòng đầu). Đọc vị trí con trỏ định kỳ thay thế.
@@ -204,6 +208,19 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover) {
         const root = w ? a.GetAncestor(w, 2 /* GA_ROOT */) : 0;
         const ownHit = outsideOwn.some((bw) => !bw.isDestroyed() && hwndOf(bw) === root);
         if (!w || pid[0] !== process.pid || ownHit) { const cb = outsideClick; outsideClick = null; setImmediate(cb); }
+      }
+      // Bấm đúp chuột trái trên thẻ widget gắn nền: 2 lần nhấn gần nhau (thời gian bấm đúp của Windows, lệch ≤ 4 px).
+      if (code >= 0 && wParam === WM_LBUTTONDOWN && onDouble && !win.isDestroyed() && isEmbedded(win)) {
+        const p = a.koffi.decode(info, 'MSLLHOOK');
+        const t = Date.now();
+        const c = getCard();
+        const inCard = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom;
+        if (inCard && t - lastDown.t <= dblMs && Math.abs(p.x - lastDown.x) <= 4 && Math.abs(p.y - lastDown.y) <= 4 && onDesktop(p.x, p.y)) {
+          lastDown = { t: 0, x: 0, y: 0 };
+          setImmediate(() => onDouble(p.x, p.y));
+        } else {
+          lastDown = inCard ? { t, x: p.x, y: p.y } : { t: 0, x: 0, y: 0 };
+        }
       }
       // Con lăn trên thẻ widget gắn nền: cuộn danh sách của widget (không cho Explorer nhận).
       if (code >= 0 && wParam === WM_MOUSEWHEEL && onWheel && !win.isDestroyed() && isEmbedded(win)) {

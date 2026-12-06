@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('lichApp', {
   widgetResize: (height, width, inset) => ipcRenderer.send('widget:resize', height, width, inset),
   widgetBounds: (b) => ipcRenderer.send('widget:bounds', b),
   widgetOpenApp: () => ipcRenderer.send('widget:open-app'),
+  widgetOpenWeather: () => ipcRenderer.send('widget:open-weather'),
+  onWidgetDblClick: (cb) => ipcRenderer.on('widget:dblclick', (_e, p) => cb(p)),
   onDataChanged: (cb) => ipcRenderer.on('data:changed', () => cb()),
   onWidgetPrefs: (cb) => ipcRenderer.on('widget:prefs', () => cb()),
   widgetMenu: (spec) => ipcRenderer.invoke('widget:menu', spec),

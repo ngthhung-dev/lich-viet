@@ -19,6 +19,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -217,6 +218,12 @@ public class LichWidget extends AppWidgetProvider {
                 hv.setViewPadding(R.id.w_head_box, px14, pxv, px14, pxv);
                 float headDp = headHeightDp(st, top, wx != null);
                 hv.setImageViewBitmap(R.id.w_head_img, gradient(wDp, headDp, dens, st.head1, st.head2, pi2 == 0, pi2 == parts.size() - 1));
+                // Bấm ngày dương / âm (và phần trống của phần đầu): mở trang Lịch hôm nay; bấm thời tiết: app thời tiết của máy.
+                PendingIntent dayPi = openPi(ctx, "day");
+                hv.setOnClickPendingIntent(R.id.w_head_box, dayPi);
+                hv.setOnClickPendingIntent(R.id.w_date_col, dayPi);
+                hv.setOnClickPendingIntent(R.id.w_lunar_col, dayPi);
+                if (wx != null) hv.setOnClickPendingIntent(R.id.w_wx, weatherPi(ctx, wx));
                 v.addView(R.id.w_parts, hv);
             } else if (part.equals("hol")) {
                 RemoteViews hv = new RemoteViews(pkg, R.layout.widget_part_hol);
@@ -224,12 +231,45 @@ public class LichWidget extends AppWidgetProvider {
                 text(hv, R.id.w_hol, st.hol, 1f, 13, st.scale);
                 ticker(ctx, hv, R.id.w_hol, R.id.w_hol_mq, true, hol, 13 * st.scale, st.hol,
                     (wDp - 28) * ctx.getResources().getDisplayMetrics().density);
+                PendingIntent dayPi = openPi(ctx, "day");
+                hv.setOnClickPendingIntent(R.id.w_hol, dayPi);
+                hv.setOnClickPendingIntent(R.id.w_hol_mq, dayPi);
                 v.addView(R.id.w_parts, hv);
             } else {
                 addList(ctx, v, st, payload, today, nowHm, now, pad, wDp);
             }
         }
         return v;
+    }
+
+    /** Địa chỉ trang trong app khi bấm widget: lichviet://open/day[/YYYY-MM-DD] | events | notes (MainActivity chuyển cho app). */
+    static final String ROUTE = "lichviet://open/";
+
+    private static PendingIntent openPi(Context ctx, String route) {
+        Intent i = new Intent(ctx, MainActivity.class).setData(Uri.parse(ROUTE + route))
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** App thời tiết có sẵn của máy (Xiaomi, Samsung, Oppo, vivo, Huawei, ...); không có thì tìm "thời tiết <nơi>" trên trình duyệt. */
+    private static final String[] WEATHER_APPS = {
+        "com.miui.weather2", "com.sec.android.daemonapp", "com.coloros.weather2", "com.oplus.weather", "com.vivo.weather",
+        "com.huawei.android.totemweather", "com.hihonor.android.totemweather", "net.oneplus.weather", "com.asus.weathertime",
+        "com.transsion.weather", "com.motorola.weather", "com.google.android.apps.weather",
+    };
+
+    private static PendingIntent weatherPi(Context ctx, Weather.Now wx) {
+        Intent i = null;
+        for (String p : WEATHER_APPS) {
+            i = ctx.getPackageManager().getLaunchIntentForPackage(p);
+            if (i != null) break;
+        }
+        if (i == null) {
+            String q = ("thời tiết " + (wx.place == null ? "" : wx.place)).trim();
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q)));
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(ctx, 2, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Tiêu đề + các dòng việc sắp tới: từ hôm nay trở đi, việc lặp chỉ lấy lần gần nhất chưa qua giờ. */
@@ -266,6 +306,7 @@ public class LichWidget extends AppWidgetProvider {
         float density = ctx.getResources().getDisplayMetrics().density;
         int px14 = Math.round(14 * density), pv = Math.round(padDp * density);
         List<RemoteViews> built = new ArrayList<>();
+        List<String> routes = new ArrayList<>();
         for (JSONObject it : rows) {
             // Widget hẹp: tách 2 dòng để nội dung có đủ chỗ (chữ chạy không bị bó trong 1–2 chữ).
             boolean narrow = wDp < 230;
@@ -294,19 +335,24 @@ public class LichWidget extends AppWidgetProvider {
             if (st.shows("time") && !extra.isEmpty()) avail -= textWidth(ctx, extra, 12 * st.scale, false) + 6 * density;
             }
             ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, it.optString("label"), 14 * st.scale, st.text, avail);
+            // Bấm dòng: ngày nhớ -> trang Ngày quan trọng; ngày lễ -> trang Lịch tại ngày đó; còn lại -> trang Nhắc nhở.
+            String route = "event".equals(kind) ? "events" : "holiday".equals(kind) ? "day/" + date : "notes";
+            routes.add(route);
+            if (!scroll) r.setOnClickPendingIntent(R.id.w_row, openPi(ctx, route));
             built.add(r);
         }
         if (scroll && !built.isEmpty()) {
             RemoteViews lv = new RemoteViews(pkg, R.layout.widget_part_list);
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(3);
             long n = 0;
-            for (RemoteViews r : built) {
-                r.setOnClickFillInIntent(R.id.w_row, new Intent());
+            for (int k = 0; k < built.size(); k++) {
+                RemoteViews r = built.get(k);
+                r.setOnClickFillInIntent(R.id.w_row, new Intent().setData(Uri.parse(ROUTE + routes.get(k))));
                 b.addItem(n++, r);
             }
             b.addItem(n, new RemoteViews(pkg, R.layout.widget_part_space));
             RemoteViews.RemoteCollectionItems items = b.build();
-            // Bấm một dòng thì mở app (mẫu intent phải cho phép điền thêm).
+            // Bấm một dòng thì mở app tới trang của dòng đó (mẫu intent phải cho phép điền thêm địa chỉ trang).
             Intent open = new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             v.addView(R.id.w_parts, lv);
             // Adapter phải gắn ở RemoteViews gốc (gắn trong view lồng sẽ báo "chỉ dùng cho AppWidget").

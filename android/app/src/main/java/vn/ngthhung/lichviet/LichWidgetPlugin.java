@@ -87,6 +87,13 @@ public class LichWidgetPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Widget được bấm: báo app trang cần mở (giữ lại tới khi app kịp nghe, lúc app vừa khởi động). */
+    void openRoute(String route) {
+        JSObject r = new JSObject();
+        r.put("route", route);
+        notifyListeners("open", r, true);
+    }
+
     /** Thời tiết trên widget: đã có quyền vị trí chưa, dữ liệu đang hiện (nếu có). */
     @PluginMethod
     public void weatherStatus(PluginCall call) {

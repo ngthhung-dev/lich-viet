@@ -143,7 +143,7 @@ function render() {
       show('title') ? h('div', { class: 'w-sec' }, 'Sắp tới') : null,
       items.length
         ? h('div', { class: 'w-scroll' },
-          h('ul', { class: 'w-list', onclick: () => open(), onscroll: () => scrollHints() }, items.map((it) => itemRow(it, show))),
+          h('ul', { class: 'w-list', onscroll: () => scrollHints() }, items.map((it) => itemRow(it, show))),
           // Không hiện thanh cuộn: chỉ có mũi tên báo còn nội dung phía trên / dưới (bấm để cuộn một trang).
           h('button', { class: 'w-more up', title: 'Cuộn lên', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(-1); } }, icon('up', 14)),
           h('button', { class: 'w-more down', title: 'Cuộn xuống', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(1); } }, icon('down', 14)))
@@ -241,6 +241,27 @@ function hoverItem(li: HTMLElement | null) {
 }
 
 /** Vị trí từ tiến trình chính: tỉ lệ trên khung cửa sổ (fx, fy) → tọa độ trang. */
+/**
+ * Bấm đúp lên widget: ngày dương / âm -> trang Lịch hôm nay; ngày nhớ -> trang Ngày quan trọng; nhắc nhở / ghi chú ->
+ * trang Nhắc nhở; ngày lễ, Tết -> trang Lịch tại ngày đó; thời tiết -> trang thời tiết trong trình duyệt.
+ */
+let lastDbl = 0;
+function onDouble(el: Element | null) {
+  if (preview || !el || !desktop || Date.now() - lastDbl < 600) return; // widget gắn nền có thể nhận cả 2 đường
+  const li = el.closest<HTMLElement>('.w-item');
+  let done = true;
+  if (li) {
+    if (li.classList.contains('event')) desktop.widgetAction?.({ type: 'openEvents' });
+    else if (li.classList.contains('holiday')) desktop.widgetAction?.({ type: 'openDay', date: (li.dataset.key ?? '').split('@').pop() });
+    else desktop.widgetAction?.({ type: 'openNotes' });
+  } else if (el.closest('.w-wx')) {
+    desktop.widgetOpenWeather?.();
+  } else if (el.closest('.w-head, .w-hol')) {
+    desktop.widgetAction?.({ type: 'openDay' });
+  } else done = false;
+  if (done) lastDbl = Date.now();
+}
+
 function toPage(p: { x?: number; y?: number; fx?: number; fy?: number }) {
   if (typeof p.fx === 'number' && typeof p.fy === 'number') return { x: p.fx * innerWidth, y: p.fy * innerHeight };
   return { x: p.x ?? 0, y: p.y ?? 0 };
@@ -553,6 +574,8 @@ async function start() {
   document.addEventListener('contextmenu', (ev) => { ev.preventDefault(); openMenu(ev.target as Element, ev.shiftKey); });
   desktop?.onWidgetContext?.((p) => { const q = toPage(p); openMenu(document.elementFromPoint(q.x, q.y), p.shift); });
   desktop?.onWidgetWheel?.((p) => wheel(p.delta));
+  document.addEventListener('dblclick', (ev) => { if (!(ev.target as Element).closest('button')) onDouble(ev.target as Element); });
+  desktop?.onWidgetDblClick?.((p) => { const q = toPage(p); onDouble(document.elementFromPoint(q.x, q.y)); });
   // Cửa sổ nổi: widget tự nhận chuột. Gắn nền: tiến trình chính báo vị trí chuột trên thẻ.
   // Ưu tiên sự kiện chuột của chính widget (cửa sổ nổi, hoặc gắn nền mà vẫn nhận chuột); vị trí do tiến trình
   // chính báo chỉ dùng khi widget không tự nhận chuột (nằm dưới lớp icon).

@@ -208,6 +208,22 @@
         </provider>
     </application>
 
+    <!-- Bấm thời tiết trên widget: mở app thời tiết có sẵn của máy (Android 11+ phải khai báo mới thấy app khác). -->
+    <queries>
+        <package android:name="com.miui.weather2" />
+        <package android:name="com.sec.android.daemonapp" />
+        <package android:name="com.coloros.weather2" />
+        <package android:name="com.oplus.weather" />
+        <package android:name="com.vivo.weather" />
+        <package android:name="com.huawei.android.totemweather" />
+        <package android:name="com.hihonor.android.totemweather" />
+        <package android:name="net.oneplus.weather" />
+        <package android:name="com.asus.weathertime" />
+        <package android:name="com.transsion.weather" />
+        <package android:name="com.motorola.weather" />
+        <package android:name="com.google.android.apps.weather" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

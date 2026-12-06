@@ -50,6 +50,8 @@ export interface MenuSpec {
 export type WidgetAction =
   | { type: 'done' | 'postpone' | 'editNote'; id: string }
   | { type: 'editEvent'; id: string }
+  /** Mở trang Lịch tại ngày date ("YYYY-MM-DD"; không có = hôm nay). */
+  | { type: 'openDay'; date?: string }
   | { type: 'newNote' | 'newReminder' | 'newEvent' | 'openNotes' | 'openEvents' | 'openWidgetSettings' }
   | { type: 'look'; widgetLayout?: unknown; widgetDesktop?: unknown };
 

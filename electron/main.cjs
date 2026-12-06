@@ -328,6 +328,9 @@ function hookWidgetRightClick(w) {
     if (!r) return w.webContents.send('widget:hover', null);
     debugLog('main ' + JSON.stringify({ pt, r, rel: rel(pt, r), b: w.getBounds(), inset: widgetInset }));
     w.webContents.send('widget:hover', rel(pt, r));
+  }, (x, y) => {
+    const r = embedder.windowRect(w);
+    if (r && !w.isDestroyed()) w.webContents.send('widget:dblclick', rel({ x, y }, r));
   });
   if (!app.isPackaged) console.log('widget right-click hook:', ok);
 }
@@ -406,6 +409,13 @@ ipcMain.on('widget:resize', (e, height, width, inset) => {
   else sizeWidget(() => widget.setSize(wid, hgt));
 });
 ipcMain.on('widget:open-app', () => showWindow());
+// Bấm đúp cột thời tiết: mở trang thời tiết của nơi đang hiện trong trình duyệt mặc định (URL dựng tại đây, không nhận từ widget).
+ipcMain.on('widget:open-weather', (e) => {
+  if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return;
+  const w = weather.current();
+  const where = w ? [w.place, w.region].filter(Boolean).join(' ') : '';
+  shell.openExternal('https://www.google.com/search?q=' + encodeURIComponent(('thời tiết ' + where).trim()));
+});
 
 // ---------- Menu chuột phải của widget ----------
 /** Icon mục menu: ảnh PNG do widget vẽ ở các tỉ lệ màn hình 1; 1.25; 1.5; 2. */
@@ -479,7 +489,7 @@ ipcMain.handle('widget:menu', (e, spec) => new Promise((resolve) => {
 }));
 
 /** Việc widget nhờ cửa sổ chính làm (dữ liệu, đồng bộ nằm ở cửa sổ chính). Mở hộp thoại thì hiện cửa sổ trước. */
-const WIDGET_ACTIONS_SHOW = ['editNote', 'editEvent', 'newNote', 'newReminder', 'newEvent', 'openNotes', 'openEvents', 'openWidgetSettings'];
+const WIDGET_ACTIONS_SHOW = ['editNote', 'editEvent', 'newNote', 'newReminder', 'newEvent', 'openNotes', 'openEvents', 'openDay', 'openWidgetSettings'];
 ipcMain.on('widget:action', (e, a) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents || !a || typeof a.type !== 'string') return;
   if (!win || win.isDestroyed()) createWindow(false);

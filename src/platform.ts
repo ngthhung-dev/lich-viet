@@ -27,6 +27,9 @@ interface DesktopBridge {
   widgetResize?(height: number, width?: number, inset?: { l: number; t: number; r: number; b: number }): void;
   widgetBounds?(b: { x: number; y: number; width: number; height: number }): void;
   widgetOpenApp?(): void;
+  // Bấm đúp trên widget (từ 1.0.53): mở trang thời tiết; widget gắn nền nhận bấm đúp qua tiến trình chính.
+  widgetOpenWeather?(): void;
+  onWidgetDblClick?(cb: (p: { fx: number; fy: number }) => void): void;
   onDataChanged?(cb: () => void): void;
   onWidgetPrefs?(cb: () => void): void;
   // Menu chuột phải của widget (từ 1.0.14).

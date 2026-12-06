@@ -25,7 +25,7 @@ import { CloudSync, viError, type SyncStatus } from './sync.ts';
 import { applyAppColors, widgetSize, widgetLayout, migrateZeroRows, SIZE_LIMITS, type ThemeMode, type WidgetLayout, type WidgetSize } from './theme.ts';
 import { colorCard } from './color-editor.ts';
 import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
-import { updateAndroidWidget, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions, androidWeatherStatus, requestAndroidLocation, type WeatherStatus } from './android-widget.ts';
+import { updateAndroidWidget, onAndroidWidgetOpen, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions, androidWeatherStatus, requestAndroidLocation, type WeatherStatus } from './android-widget.ts';
 import { WIDGET_MENU, menuShown, type WidgetAction } from './widget-menu.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 import { appIconUrl, applyFavicon } from './app-icon.ts';
@@ -101,6 +101,14 @@ function handleWidgetAction(a: WidgetAction) {
       go('events');
       openEventDialog();
       break;
+    case 'openDay': {
+      document.querySelectorAll<HTMLButtonElement>('.overlay .dlg-head .icon-btn').forEach((x) => x.click());
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a.date ?? '');
+      selected = m ? dayInfo(+m[3], +m[2], +m[1]) : todayInfo();
+      shownMonth = { month: selected.month, year: selected.year };
+      go('calendar');
+      break;
+    }
     case 'openNotes': go('notes'); break;
     case 'openEvents': go('events'); break;
     case 'openWidgetSettings':
@@ -1927,6 +1935,16 @@ async function boot() {
   // Windows: mỗi lần cửa sổ hiện lại từ khay hệ thống -> về trang chủ.
   desktop?.onShown(() => goHome());
   desktop?.onWidgetAction?.((a) => handleWidgetAction(a));
+  // Bấm widget Android: mở đúng trang (đóng hộp thoại đang mở; không để "quay lại sau 10 phút -> trang chủ" đè lên).
+  let routedAt = 0;
+  onAndroidWidgetOpen((route) => {
+    routedAt = Date.now();
+    document.querySelectorAll<HTMLButtonElement>('.overlay .dlg-head .icon-btn').forEach((x) => x.click());
+    const [page, date] = route.split('/');
+    if (page === 'events') handleWidgetAction({ type: 'openEvents' });
+    else if (page === 'notes') handleWidgetAction({ type: 'openNotes' });
+    else if (page === 'day') handleWidgetAction({ type: 'openDay', date });
+  });
   desktop?.onWidgetPrefs?.(() => {
     const body = document.querySelector('#widget-card .widget-opts') as HTMLElement | null;
     if (body) desktop!.widgetGet!().then((p) => drawWidgetOpts(body, p));
@@ -1936,7 +1954,7 @@ async function boot() {
     let hiddenAt = 0;
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) goHome();
+      else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000 && Date.now() - routedAt > 3000) goHome();
     });
     // Nút Back của Android: đóng hộp thoại -> về tab Lịch -> thoát app.
     App.addListener('backButton', () => {
