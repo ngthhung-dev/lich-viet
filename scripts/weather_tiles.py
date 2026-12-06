@@ -46,7 +46,7 @@ def flakes(n, seed):
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    streaks(34, 18, 2, 1).save(OUT / 'wx_tile_rain.webp', 'WEBP', lossless=True)
-    streaks(16, 10, 1, 2, alpha=(80, 170)).save(OUT / 'wx_tile_drizzle.webp', 'WEBP', lossless=True)
+    streaks(14, 18, 2, 1).save(OUT / 'wx_tile_rain.webp', 'WEBP', lossless=True)
+    streaks(7, 10, 1, 2, alpha=(80, 170)).save(OUT / 'wx_tile_drizzle.webp', 'WEBP', lossless=True)
     flakes(22, 3).save(OUT / 'wx_tile_snow.webp', 'WEBP', lossless=True)
     print('Xong')

@@ -9,7 +9,7 @@ import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction 
 import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
-import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, type Weather } from './weather.ts';
+import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -59,7 +59,9 @@ function weatherFx(w: Weather) {
   // Mưa nhẹ / mưa phùn rơi chậm và thưa; mưa to, dông rơi nhanh và dày.
   const lv = kind === 'snow' ? 0 : rainLevel(w.code) || 2;
   const n = kind === 'snow' ? 16 : [0, 14, 20, 26][lv];
-  const [base, spread] = kind === 'snow' ? [3.5, 2.5] : ([[0, 0], [2.8, 1.2], [1.8, 0.8], [1.0, 0.6]] as const)[lv];
+  // Thời gian một lượt rơi bằng bản Android; mỗi hạt lệch tối đa ±10% cho tự nhiên (trung bình vẫn bằng).
+  const cycle = RAIN_CYCLE_S[lv];
+  const [base, spread] = kind === 'snow' ? [3.5, 2.5] : [cycle * 0.9, cycle * 0.2];
   const layer = h('div', { class: `w-fx ${kind}`, 'aria-hidden': 'true' });
   // Vị trí, độ dài, tốc độ ngẫu nhiên nhưng cố định theo chỉ số để vẽ lại mỗi phút không bị giật.
   const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
