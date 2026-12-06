@@ -15,18 +15,22 @@
             <TextView android:id="@+id/w_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="46sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:includeFontPadding="false" android:layout_marginTop="3dp" android:layout_marginBottom="3dp"/>
             <TextView android:id="@+id/w_month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold"/>
         </LinearLayout>
-        <LinearLayout android:id="@+id/w_wx" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="vertical" android:gravity="center_horizontal" android:layout_gravity="center_vertical"
+        <!-- Cột thời tiết cao bằng cột ngày dương (match_parent), các dòng dàn đều từ trên xuống dưới. -->
+        <LinearLayout android:id="@+id/w_wx" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:orientation="vertical" android:gravity="center_horizontal"
             android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:visibility="gone">
             <LinearLayout android:id="@+id/w_wx_place_row" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <ImageView android:id="@+id/w_wx_pin" android:layout_width="10dp" android:layout_height="10dp" android:src="@drawable/w_pin" />
                 <TextView android:id="@+id/w_wx_place" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10.5sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:maxWidth="84dp" android:layout_marginStart="2dp" android:alpha="0.9"/>
             </LinearLayout>
+            <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <ImageView android:id="@+id/w_wx_ico" android:layout_width="34dp" android:layout_height="37dp" android:scaleType="fitCenter" />
                 <TextView android:id="@+id/w_wx_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="19sp" android:maxLines="1" android:textStyle="bold" android:includeFontPadding="false" android:layout_marginStart="2dp"/>
             </LinearLayout>
+            <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <TextView android:id="@+id/w_wx_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10.5sp" android:maxLines="1" android:ellipsize="end" android:maxWidth="84dp" android:alpha="0.85"/>
+            <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <TextView android:id="@+id/w_wx_hl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10.5sp" android:maxLines="1" android:textStyle="bold" android:alpha="0.85"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/w_lunar_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
