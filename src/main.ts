@@ -420,9 +420,9 @@ function renderDayDetail() {
     items.notes.length
       ? h('div', { class: 'day-list' }, items.notes.map((n) => noteRow(n, true)))
       : null,
-    h('div', { class: 'day-actions' },
-      h('button', { class: 'btn', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('plus', 16), 'Nhắc nhở'),
-      h('button', { class: 'btn outline', onclick: () => openEventDialog(undefined, d) }, icon('plus', 16), 'Ngày quan trọng'),
+    h('div', { class: 'day-actions btn-pair' },
+      h('button', { class: 'btn', title: 'Thêm nhắc nhở cho ngày này', onclick: () => openNoteDialog(undefined, isoDate(d.day, d.month, d.year)) }, icon('bell', 17), h('span', null, 'Nhắc nhở')),
+      h('button', { class: 'btn soft', title: 'Thêm ngày quan trọng (sinh nhật, ngày giỗ…) vào ngày này', onclick: () => openEventDialog(undefined, d) }, icon('star', 17), h('span', null, 'Ngày quan trọng')),
     ),
     renderQuote(d),
   );
@@ -1293,9 +1293,9 @@ function renderSettingsView() {
     h('section', { class: 'card' },
       h('h3', null, 'Sao lưu dữ liệu'),
       h('p', { class: 'muted' }, 'Dữ liệu lưu riêng trên thiết bị này. Dùng sao lưu để chuyển sang máy khác.'),
-      h('div', { class: 'day-actions' },
-        h('button', { class: 'btn outline', onclick: exportData }, 'Sao lưu'),
-        h('button', { class: 'btn outline', onclick: importData }, 'Khôi phục'),
+      h('div', { class: 'day-actions btn-pair narrow' },
+        h('button', { class: 'btn soft', title: 'Lưu toàn bộ dữ liệu ra một tệp', onclick: exportData }, icon('download', 17), h('span', null, 'Sao lưu')),
+        h('button', { class: 'btn soft', title: 'Nạp lại dữ liệu từ tệp sao lưu', onclick: importData }, icon('upload', 17), h('span', null, 'Khôi phục')),
       ),
     ),
     h('section', { class: 'card' },
@@ -1474,7 +1474,7 @@ function renderSyncCard(): HTMLElement {
       syncForm.error = ''; syncForm.info = '';
       if (!email.value.trim()) { msg.textContent = 'Hãy nhập email.'; msg.className = 'sync-msg err'; email.focus(); return; }
       if (kind !== 'reset' && !pass.value) { msg.textContent = 'Hãy nhập mật khẩu.'; msg.className = 'sync-msg err'; pass.focus(); return; }
-      const label = btn.textContent;
+      const label = btn.innerHTML;
       card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       btn.textContent = 'Đang xử lý…';
       try {
@@ -1487,42 +1487,43 @@ function renderSyncCard(): HTMLElement {
         refreshSyncCard();
         return;
       } finally {
-        btn.textContent = label;
+        btn.innerHTML = label;
       }
     };
     pass.addEventListener('keydown', (e) => { if (e.key === 'Enter') run('in', loginBtn); });
-    const loginBtn = h('button', { class: 'btn', onclick: () => run('in', loginBtn) }, 'Đăng nhập');
-    const signupBtn = h('button', { class: 'btn outline', onclick: () => run('up', signupBtn) }, 'Tạo tài khoản');
-    const resetBtn = h('button', { class: 'btn ghost small', onclick: () => run('reset', resetBtn) }, 'Quên mật khẩu?');
+    const loginBtn = h('button', { class: 'btn', onclick: () => run('in', loginBtn) }, icon('login', 17), h('span', null, 'Đăng nhập'));
+    const signupBtn = h('button', { class: 'btn outline', onclick: () => run('up', signupBtn) }, icon('userPlus', 17), h('span', null, 'Tạo tài khoản'));
+    const resetBtn = h('button', { class: 'link-btn', title: 'Gửi email đặt lại mật khẩu tới địa chỉ đã nhập', onclick: () => run('reset', resetBtn) }, icon('key', 15), h('span', null, 'Quên mật khẩu?'));
     card.append(
       h('p', { class: 'muted' }, 'Đăng nhập để đồng bộ ngày quan trọng, nhắc nhở và cài đặt nhắc giữa máy tính và điện thoại. Không đăng nhập thì dữ liệu chỉ lưu trên máy này.'),
       h('div', { class: 'sync-form' }, email, pass),
       msg,
-      h('div', { class: 'day-actions sync-actions' }, loginBtn, signupBtn, resetBtn),
+      h('div', { class: 'day-actions sync-actions btn-pair' }, loginBtn, signupBtn),
+      h('div', { class: 'sync-forgot' }, resetBtn),
     );
     return card;
   }
-  const signOutBtn = () => h('button', { class: 'btn ghost', onclick: () => confirmDialog('Đăng xuất? Dữ liệu vẫn giữ trên máy này, chỉ ngừng đồng bộ.', async () => {
+  const signOutBtn = () => h('button', { class: 'btn ghost signout', onclick: () => confirmDialog('Đăng xuất? Dữ liệu vẫn giữ trên máy này, chỉ ngừng đồng bộ.', async () => {
     try { await cloud!.signOut(); toast('Đã đăng xuất'); } catch (err) { toast(viError(err)); }
-  }) }, 'Đăng xuất');
+  }) }, icon('logout', 17), h('span', null, 'Đăng xuất'));
   if (s.phase === 'unverified') {
     const msg = h('p', { class: 'sync-msg' + (syncForm.error ? ' err' : '') }, syncForm.error || syncForm.info || '');
     const act = async (btn: HTMLButtonElement, fn: () => Promise<void>) => {
       syncForm.error = ''; syncForm.info = '';
-      const label = btn.textContent;
+      const label = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'Đang xử lý…';
       try { await fn(); } catch (err) { syncForm.error = viError(err); }
-      btn.disabled = false; btn.textContent = label;
+      btn.disabled = false; btn.innerHTML = label;
       refreshSyncCard();
     };
     const checkBtn = h('button', { class: 'btn', onclick: () => act(checkBtn, async () => {
       if (await cloud!.checkVerified()) toast('Đã xác thực email, đang đồng bộ…');
       else syncForm.error = 'Email chưa được xác thực. Hãy bấm vào liên kết trong email rồi thử lại.';
-    }) }, 'Tôi đã xác thực');
+    }) }, icon('check', 17), h('span', null, 'Tôi đã xác thực'));
     const resendBtn = h('button', { class: 'btn outline', onclick: () => act(resendBtn, async () => {
       await cloud!.resendVerification();
       syncForm.info = `Đã gửi lại email xác thực tới ${s.email ?? 'email của bạn'}.`;
-    }) }, 'Gửi lại email');
+    }) }, icon('mail', 17), h('span', null, 'Gửi lại email'));
     card.append(
       h('div', { class: 'sync-user' },
         h('span', { class: 'sync-dot unverified' }),
@@ -1530,7 +1531,7 @@ function renderSyncCard(): HTMLElement {
       ),
       h('p', { class: 'muted' }, `Mở hộp thư ${s.email ?? ''} (xem cả thư mục Spam/Quảng cáo), bấm vào liên kết xác thực, rồi quay lại app. Đồng bộ chỉ bắt đầu sau khi email được xác thực.`),
       msg,
-      h('div', { class: 'day-actions sync-actions' }, checkBtn, resendBtn, signOutBtn()),
+      h('div', { class: 'day-actions sync-actions btn-pair' }, checkBtn, resendBtn, signOutBtn()),
     );
     return card;
   }
@@ -1540,8 +1541,8 @@ function renderSyncCard(): HTMLElement {
       h('span', { class: 'sync-dot ' + s.phase }),
       h('div', null, h('b', null, s.email ?? 'Đã đăng nhập'), h('div', { class: 'muted small-note' }, syncStatusText(s))),
     ),
-    h('div', { class: 'day-actions sync-actions' },
-      h('button', { class: 'btn outline', disabled: busy, onclick: () => cloud!.syncNow() }, icon('repeat', 16), 'Đồng bộ ngay'),
+    h('div', { class: 'day-actions sync-actions btn-pair' },
+      h('button', { class: 'btn soft', disabled: busy, onclick: () => cloud!.syncNow() }, icon('repeat', 17), h('span', null, busy ? 'Đang đồng bộ…' : 'Đồng bộ ngay')),
       signOutBtn(),
     ),
   );

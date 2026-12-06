@@ -208,7 +208,7 @@ public class LichWidget extends AppWidgetProvider {
                         hv.setViewLayoutWidth(R.id.w_wx_ico, icoDp, TypedValue.COMPLEX_UNIT_DIP);
                         hv.setViewLayoutHeight(R.id.w_wx_ico, icoDp * 1.1f, TypedValue.COMPLEX_UNIT_DIP);
                     }
-                    int fx = Weather.effect(kind);
+                    int fx = Weather.effect(wx.code);
                     if (fx != 0) hv.addView(R.id.w_fx, new RemoteViews(pkg, fx));
                 }
                 int vp = st.compact ? 8 : 12;

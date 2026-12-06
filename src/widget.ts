@@ -9,7 +9,7 @@ import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction 
 import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
-import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, type Weather } from './weather.ts';
+import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -56,15 +56,19 @@ function shortPlace(s?: string): string {
 function weatherFx(w: Weather) {
   const kind = weatherKind(w.code);
   if (!isRainy(kind) && kind !== 'snow') return null;
-  const n = kind === 'drizzle' ? 14 : kind === 'snow' ? 16 : 26;
+  // Mưa nhẹ / mưa phùn rơi chậm và thưa; mưa to, dông rơi nhanh và dày.
+  const lv = kind === 'snow' ? 0 : rainLevel(w.code) || 2;
+  const n = kind === 'snow' ? 16 : [0, 14, 20, 26][lv];
+  const [base, spread] = kind === 'snow' ? [3.5, 2.5] : ([[0, 0], [1.6, 0.8], [1, 0.5], [0.55, 0.45]] as const)[lv];
   const layer = h('div', { class: `w-fx ${kind}`, 'aria-hidden': 'true' });
   // Vị trí, độ dài, tốc độ ngẫu nhiên nhưng cố định theo chỉ số để vẽ lại mỗi phút không bị giật.
   const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   for (let i = 0; i < n; i++) {
     const d = h('i');
+    const dur = base + rnd(i, 3) * spread;
     d.style.left = `${(rnd(i, 1) * 100).toFixed(1)}%`;
-    d.style.animationDelay = `${(-rnd(i, 2) * 2).toFixed(2)}s`;
-    d.style.animationDuration = `${(kind === 'snow' ? 3.5 + rnd(i, 3) * 2.5 : 0.55 + rnd(i, 3) * 0.45).toFixed(2)}s`;
+    d.style.animationDelay = `${(-rnd(i, 2) * dur).toFixed(2)}s`;
+    d.style.animationDuration = `${dur.toFixed(2)}s`;
     d.style.opacity = (0.35 + rnd(i, 4) * 0.5).toFixed(2);
     layer.append(d);
   }

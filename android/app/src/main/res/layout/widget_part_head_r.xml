@@ -11,7 +11,7 @@
         android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="12dp" android:paddingBottom="12dp">
         <LinearLayout android:id="@+id/w_lunar_col" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:orientation="vertical" android:gravity="start|center_vertical" android:layout_gravity="center_vertical" android:paddingEnd="14dp">
-            <TextView android:id="@+id/w_lnum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="36sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textColor="#FCD34D" android:includeFontPadding="false"/>
+            <TextView android:id="@+id/w_lnum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="36sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textColor="#FCD34D" android:includeFontPadding="false" android:layout_marginTop="-3dp"/>
             <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <TextView android:id="@+id/w_lmonth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
             <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />

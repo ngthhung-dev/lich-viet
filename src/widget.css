@@ -210,6 +210,9 @@ body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w
 /* Cột âm lịch cũng giãn theo cột ngày dương: số ngày âm ngang dòng thứ, năm âm ngang dòng tháng năm. */
 .w-head:not(.day-top) .w-lunarbox { justify-content: space-between; }
 .w-head:not(.day-top) .w-lunarbox .w-lmonth { margin-top: 0; }
+/* Số lớn có khoảng trống trên đầu chữ số: kéo lên để đỉnh số ngang đỉnh chữ dòng thứ bên dương lịch. */
+.w-head:not(.day-top) .w-lunarbox .w-lnum { margin-top: -4px; }
+body.compact .w-head:not(.day-top) .w-lunarbox .w-lnum { margin-top: -3px; }
 /* Cột thời tiết cao bằng cột ngày dương: dòng nơi ngang dòng thứ, dòng cao/thấp ngang dòng tháng năm. */
 .w-head:not(.day-top) .w-wx { align-self: stretch; justify-content: space-between; padding: 3px 0 4px; }
 /* Số ngày ở trên: thời tiết thành một hàng. */

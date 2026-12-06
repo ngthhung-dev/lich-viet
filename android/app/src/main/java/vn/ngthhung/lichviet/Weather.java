@@ -302,12 +302,25 @@ final class Weather {
         }
     }
 
-    /** Lớp hạt rơi trên nền (0 = không có). */
-    static int effect(String kind) {
-        switch (kind) {
-            case "rain": case "storm": return R.layout.widget_fx_rain;
-            case "drizzle": return R.layout.widget_fx_drizzle;
-            case "snow": return R.layout.widget_fx_snow;
+    /**
+     * Cấp độ mưa (giống src/weather.ts rainLevel): 1 = nhẹ (mưa phùn, mưa nhỏ, mưa rào nhẹ),
+     * 2 = vừa, 3 = to / nặng hạt / dông, 0 = không mưa.
+     */
+    static int rainLevel(int code) {
+        if (code >= 95) return 3;
+        if ((code >= 51 && code <= 54) || code == 56 || code == 61 || code == 62 || code == 80) return 1;
+        if (code == 65 || code == 67 || code == 82) return 3;
+        String k = kind(code);
+        return k.equals("rain") || k.equals("drizzle") ? 2 : 0;
+    }
+
+    /** Lớp hạt rơi trên nền (0 = không có): mưa nhẹ rơi chậm, thưa; mưa to, dông rơi nhanh. */
+    static int effect(int code) {
+        if (kind(code).equals("snow")) return R.layout.widget_fx_snow;
+        switch (rainLevel(code)) {
+            case 1: return R.layout.widget_fx_drizzle;
+            case 2: return R.layout.widget_fx_rain_mid;
+            case 3: return R.layout.widget_fx_rain;
             default: return 0;
         }
     }

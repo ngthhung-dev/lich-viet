@@ -46,6 +46,18 @@ export function weatherLabel(code: number): string {
   return LABELS[code] ?? 'Có mây';
 }
 
+/**
+ * Cấp độ mưa cho hoạt ảnh hạt rơi: 1 = nhẹ (mưa phùn, mưa nhỏ, mưa rào nhẹ) rơi chậm, thưa;
+ * 2 = vừa; 3 = to, nặng hạt, dông rơi nhanh, dày. 0 = không mưa.
+ */
+export function rainLevel(code: number): 0 | 1 | 2 | 3 {
+  if (code >= 95) return 3;
+  if ((code >= 51 && code <= 54) || code === 56 || code === 61 || code === 62 || code === 80) return 1;
+  if (code === 65 || code === 67 || code === 82) return 3;
+  const k = weatherKind(code);
+  return k === 'rain' || k === 'drizzle' ? 2 : 0;
+}
+
 /** Mưa / mưa phùn / dông: widget vẽ hạt mưa rơi trên nền. */
 export function isRainy(kind: WeatherKind): boolean {
   return kind === 'rain' || kind === 'drizzle' || kind === 'storm';
