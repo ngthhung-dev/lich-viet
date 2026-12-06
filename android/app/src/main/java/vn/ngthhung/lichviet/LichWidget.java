@@ -146,7 +146,7 @@ public class LichWidget extends AppWidgetProvider {
         for (int pi2 = 0; pi2 < parts.size(); pi2++) {
             String part = parts.get(pi2);
             if (part.equals("head")) {
-                // Giống widget Windows: trái dương lịch (thứ · Hôm nay, số ngày lớn, tháng năm), vạch đứt,
+                // Giống widget Windows: trái dương lịch (thứ · Hôm nay, số ngày lớn, tháng năm), thời tiết,
                 // phải âm lịch (số ngày âm vàng, tháng âm, năm can chi, can chi tháng, can chi ngày).
                 boolean top = st.dayPos.equals("top"), right = st.dayPos.equals("right");
                 RemoteViews hv = new RemoteViews(pkg, top ? R.layout.widget_part_head_top : right ? R.layout.widget_part_head_r : R.layout.widget_part_head);
@@ -181,7 +181,6 @@ public class LichWidget extends AppWidgetProvider {
                 for (int id : new int[]{R.id.w_lnum, R.id.w_lmonth, R.id.w_lyear}) show(hv, id, lunarOn);
                 show(hv, R.id.w_date_col, solar);
                 show(hv, R.id.w_lunar_col, lunarOn);
-                show(hv, R.id.w_divider, solar && lunarOn);
                 // Thời tiết giữa dương lịch và âm lịch (như widget Windows); mưa / tuyết thì có hạt rơi trên nền.
                 Weather.Now wx = st.shows("weather") ? Weather.current(ctx) : null;
                 show(hv, R.id.w_wx, wx != null);
@@ -202,7 +201,6 @@ public class LichWidget extends AppWidgetProvider {
                     int fx = Weather.effect(kind);
                     if (fx != 0) hv.addView(R.id.w_fx, new RemoteViews(pkg, fx));
                 }
-                hv.setInt(R.id.w_divider, "setColorFilter", st.headText | 0xFF000000);
                 int vp = st.compact ? 8 : 12;
                 float den = ctx.getResources().getDisplayMetrics().density;
                 int px14 = Math.round((st.compact ? 12 : 14) * den), pxv = Math.round(vp * den);

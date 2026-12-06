@@ -58,7 +58,7 @@ body {
 /* Chia bề rộng ~56/44 cho dương/âm (trước đây phần âm chỉ ôm vừa chữ, trông chật). */
 .w-head.two:not(.day-top) .w-date { flex: 1.3 1 0; }
 .w-head.two:not(.day-top) .w-lunarbox { flex: 1 1 0; min-width: 0; }
-.w-head.two .w-lunarbox { padding-left: 14px; border-left: 1px dashed color-mix(in srgb, var(--w-head-text) 35%, transparent); }
+.w-head.two .w-lunarbox { padding-left: 14px; }
 .w-lnum { font-size: 36px; font-weight: 700; line-height: 1; color: #fcd34d; font-variant-numeric: tabular-nums; }
 .w-lmonth { font-size: 13px; font-weight: 600; margin-top: 5px; }
 .w-lyear { font-size: 12px; opacity: .8; }
@@ -117,14 +117,14 @@ body.moving .w-card, body.moving .w-head { -webkit-app-region: drag; cursor: mov
 .w-head.day-right { flex-direction: row-reverse; }
 .w-head.day-right .w-date { text-align: right; }
 .w-head.day-right .w-lunarbox { text-align: left; }
-.w-head.day-right.two .w-lunarbox { padding-left: 0; padding-right: 14px; border-left: 0; border-right: 1px dashed color-mix(in srgb, var(--w-head-text) 35%, transparent); }
+.w-head.day-right.two .w-lunarbox { padding-left: 0; padding-right: 14px; }
 .w-head.day-right .w-open { right: auto; left: 8px; }
 body:not(.embedded) .w-head.day-right:has(.w-open) .w-lunarbox { padding-top: 0; }
 body:not(.embedded) .w-head.day-right:has(.w-open) .w-date { padding-top: 18px; }
 .w-head.day-top { flex-direction: column; gap: 6px; text-align: center; }
 .w-head.day-top .w-date { align-items: center; }
 .w-head.day-top .w-lunarbox { text-align: center; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 8px; }
-.w-head.day-top.two .w-lunarbox { padding: 6px 0 0; border-left: 0; border-top: 1px dashed color-mix(in srgb, var(--w-head-text) 35%, transparent); }
+.w-head.day-top.two .w-lunarbox { padding: 6px 0 0; }
 .w-head.day-top .w-lunarbox .w-lnum { font-size: 22px; }
 .w-head.day-top .w-lunarbox .w-lmonth { margin-top: 0; }
 body:not(.embedded) .w-head.day-top:has(.w-open) .w-lunarbox { padding-top: 6px; }
