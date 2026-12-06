@@ -1432,7 +1432,9 @@ function androidWeatherRow(): HTMLElement {
         : !s.precise
           ? 'Đang dùng vị trí gần đúng (lệch tới vài km, có thể sai phường / xã). Bấm nút rồi chọn "Chính xác" để lấy đúng nơi bạn đang ở.'
           : byIp
-            ? 'Máy chưa trả về vị trí nên tạm đoán theo mạng (tỉnh/thành). Đang thử lại; ra ngoài trời hoặc bật Wi-Fi sẽ định vị nhanh hơn.'
+            ? (s.locErr === 'nofix'
+              ? 'Đã hỏi vị trí nhưng máy không trả về (thường do chưa bật Wi-Fi / "Độ chính xác vị trí của Google" hoặc đang trong nhà), nên tạm đoán theo mạng (tỉnh/thành). Đang thử lại.'
+              : 'Đang lấy vị trí của máy… (tạm đoán theo mạng, chỉ đúng tới tỉnh/thành).')
             : 'Đang dùng vị trí chính xác của máy (tới phường / xã), tự cập nhật 30 phút một lần.');
     btn.textContent = s.granted ? 'Dùng vị trí chính xác' : 'Cho phép dùng vị trí';
     btn.hidden = !!s.precise;

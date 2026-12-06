@@ -131,7 +131,7 @@ final class Weather {
         boolean stale = (now - sp.getLong("at", 0) > REFRESH_MS - 60_000L || !sp.contains("hi")) && now - sp.getLong("tried", 0) > RETRY_MS;
         // App đang mở + có quyền: định vị lại khi vị trí cũ quá 15 phút hoặc mới chỉ đoán theo IP.
         boolean relocate = foreground && hasPermission(app)
-            && (now - sp.getLong("locAt", 0) > 15 * 60_000L || !"device".equals(sp.getString("src", "")) || sp.getInt("placeV", 0) < 2);
+            && (now - sp.getLong("locAt", 0) > 15 * 60_000L || !"device".equals(sp.getString("src", "")) || sp.getInt("placeV", 0) < 3);
         if (!(force || stale || relocate) || !busy.compareAndSet(false, true)) { if (done != null) done.run(); return; }
         new Thread(() -> {
             try {
@@ -157,9 +157,11 @@ final class Weather {
         boolean have = locAt > 0;
 
         Location fix = hasPermission(ctx) ? deviceLocation(ctx, foreground) : null;
+        // Lý do chưa có vị trí của máy (thẻ Widget trong app hiện cho người dùng biết).
+        sp.edit().putString("locErr", !hasPermission(ctx) ? "noperm" : !locationOn(ctx) ? "off" : fix == null ? (foreground ? "nofix" : "bg") : "").apply();
         // Đi quá ~300 m (hoặc chưa có tên nơi) thì hỏi lại tên phường / xã.
-        // placeV < 2: tên nơi lưu từ bản cũ (theo tỉnh / thành), hỏi lại để ra phường / xã.
-        if (fix != null && (!have || !"device".equals(src) || place.isEmpty() || sp.getInt("placeV", 0) < 2
+        // placeV < 3: tên nơi lưu từ bản cũ (theo tỉnh / thành, hoặc Geocoder của máy), hỏi lại để ra phường / xã.
+        if (fix != null && (!have || !"device".equals(src) || place.isEmpty() || sp.getInt("placeV", 0) < 3
                 || distanceKm(lat, lon, fix.getLatitude(), fix.getLongitude()) > 0.3)) {
             lat = fix.getLatitude();
             lon = fix.getLongitude();
@@ -183,7 +185,7 @@ final class Weather {
         }
         if (!have) return;
         sp.edit().putLong("lat", Double.doubleToLongBits(lat)).putLong("lon", Double.doubleToLongBits(lon))
-            .putString("place", place).putString("src", src).putLong("locAt", locAt).putInt("placeV", 2).apply();
+            .putString("place", place).putString("src", src).putLong("locAt", locAt).putInt("placeV", 3).apply();
 
         String url = String.format(Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto", lat, lon);
@@ -242,6 +244,30 @@ final class Weather {
     /** Tên nơi gần nhất theo tọa độ, tiếng Việt: phường / xã, rồi quận / huyện, cuối cùng tỉnh / thành. */
     @SuppressWarnings("deprecation")
     private static String placeName(Context ctx, double lat, double lon) {
+        // Cùng nguồn với bản Windows (bigdatacloud, dữ liệu phường / xã sau sáp nhập); lỗi mạng thì dùng Geocoder của máy.
+        try {
+            JSONObject j = new JSONObject(get(String.format(Locale.US,
+                "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=%.5f&longitude=%.5f&localityLanguage=vi", lat, lon)));
+            JSONObject info = j.optJSONObject("localityInfo");
+            JSONArray adm = info != null ? info.optJSONArray("administrative") : null;
+            String best = "";
+            int lvl = 4;
+            for (int i = 0; adm != null && i < adm.length(); i++) {
+                JSONObject a = adm.optJSONObject(i);
+                if (a == null) continue;
+                String n = a.optString("name", "");
+                int l = a.optInt("adminLevel", 0);
+                if (!n.isEmpty() && l > lvl) { lvl = l; best = n; }
+            }
+            if (best.isEmpty()) best = j.optString("locality", "");
+            if (best.isEmpty()) best = j.optString("city", "");
+            if (!best.isEmpty()) return best;
+        } catch (Exception ignored) { }
+        return geocoderName(ctx, lat, lon);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String geocoderName(Context ctx, double lat, double lon) {
         try {
             if (!Geocoder.isPresent()) return "";
             List<Address> a = new Geocoder(ctx, new Locale("vi", "VN")).getFromLocation(lat, lon, 1);

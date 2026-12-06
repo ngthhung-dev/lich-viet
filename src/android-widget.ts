@@ -20,6 +20,8 @@ export interface WeatherStatus {
   granted: boolean; precise?: boolean; temp?: number; label?: string; place?: string;
   /** Vị trí (định vị) của máy đang bật; src = 'device' | 'ip' | ''; widget = có widget hiện thời tiết. */
   locOn?: boolean; src?: string; widget?: boolean;
+  /** Lý do lần định vị gần nhất không ra vị trí của máy: noperm | off | nofix | bg | ''. */
+  locErr?: string;
 }
 
 const LichWidget = registerPlugin<LichWidgetPlugin>('LichWidget');

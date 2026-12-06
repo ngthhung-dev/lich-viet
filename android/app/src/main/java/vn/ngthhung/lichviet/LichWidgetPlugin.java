@@ -139,6 +139,7 @@ public class LichWidgetPlugin extends Plugin {
         r.put("precise", Weather.hasPrecise(getContext()));
         r.put("locOn", Weather.locationOn(getContext()));
         r.put("src", Weather.source(getContext()));
+        r.put("locErr", getContext().getSharedPreferences(Weather.PREFS, Context.MODE_PRIVATE).getString("locErr", ""));
         r.put("widget", Weather.wanted(getContext()));
         Weather.Now w = Weather.current(getContext());
         if (w != null) {
