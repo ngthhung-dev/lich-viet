@@ -10,7 +10,6 @@ import android.os.Build;
 import android.provider.Settings;
 
 import com.getcapacitor.JSObject;
-import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -20,7 +19,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 
 /** App gửi danh sách việc sắp tới cho widget; ghim widget ra màn hình chính từ trong app. */
 @CapacitorPlugin(name = "LichWidget", permissions = {
-    @Permission(strings = {Manifest.permission.ACCESS_COARSE_LOCATION}, alias = "location")
+    @Permission(strings = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, alias = "location")
 })
 public class LichWidgetPlugin extends Plugin {
     @PluginMethod
@@ -94,10 +93,10 @@ public class LichWidgetPlugin extends Plugin {
         call.resolve(weatherJson());
     }
 
-    /** Xin quyền vị trí gần đúng cho thời tiết (đã có thì lấy thời tiết mới luôn). */
+    /** Xin quyền vị trí (chính xác, để ra đúng phường / xã) cho thời tiết; đã có thì lấy thời tiết mới luôn. */
     @PluginMethod
     public void requestLocation(PluginCall call) {
-        if (getPermissionState("location") == PermissionState.GRANTED) {
+        if (Weather.hasPrecise(getContext())) {
             Weather.refresh(getContext(), true, true, null);
             call.resolve(weatherJson());
             return;
@@ -107,13 +106,14 @@ public class LichWidgetPlugin extends Plugin {
 
     @PermissionCallback
     private void locationResult(PluginCall call) {
-        if (getPermissionState("location") == PermissionState.GRANTED) Weather.refresh(getContext(), true, true, null);
+        if (Weather.hasPermission(getContext())) Weather.refresh(getContext(), true, true, null);
         call.resolve(weatherJson());
     }
 
     private JSObject weatherJson() {
         JSObject r = new JSObject();
         r.put("granted", Weather.hasPermission(getContext()));
+        r.put("precise", Weather.hasPrecise(getContext()));
         Weather.Now w = Weather.current(getContext());
         if (w != null) {
             r.put("temp", w.temp);

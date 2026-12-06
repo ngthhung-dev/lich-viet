@@ -1415,10 +1415,13 @@ function androidWeatherRow(): HTMLElement {
   const show = (s: WeatherStatus | null) => {
     if (!s) { box.hidden = true; return; }
     const now = s.temp != null ? `Đang hiện: ${Math.round(s.temp)}° ${s.label ?? ''}${s.place ? ' · ' + s.place : ''}. ` : '';
-    note.textContent = now + (s.granted
-      ? 'Đang dùng vị trí gần đúng của máy, tự cập nhật 30 phút một lần.'
-      : 'Chưa có quyền vị trí: thời tiết lấy theo vị trí đoán từ mạng (có thể lệch tỉnh/thành). Bấm nút để dùng vị trí của máy.');
-    btn.hidden = s.granted;
+    note.textContent = now + (s.precise
+      ? 'Đang dùng vị trí chính xác của máy (tới phường / xã), tự cập nhật 30 phút một lần.'
+      : s.granted
+        ? 'Đang dùng vị trí gần đúng (lệch tới vài km, có thể sai phường / xã). Bấm nút rồi chọn "Chính xác" để lấy đúng nơi bạn đang ở.'
+        : 'Chưa có quyền vị trí: thời tiết lấy theo vị trí đoán từ mạng (có thể lệch tỉnh/thành). Bấm nút để dùng vị trí của máy.');
+    btn.textContent = s.granted ? 'Dùng vị trí chính xác' : 'Cho phép dùng vị trí';
+    btn.hidden = !!s.precise;
   };
   btn.onclick = async () => {
     show(await requestAndroidLocation());

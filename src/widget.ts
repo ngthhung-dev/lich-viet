@@ -9,7 +9,7 @@ import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction 
 import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
-import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, RAIN_DROPS, type Weather } from './weather.ts';
+import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, RAIN_DROPS, shortPlace, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
 let data: AppData;
@@ -33,7 +33,8 @@ function weatherBox(w: Weather) {
   ico.innerHTML = weatherSvg(kind, w.day);
   const pin = h('span', { class: 'w-wx-pin' });
   pin.innerHTML = PIN;
-  return h('div', { class: 'w-wx', title: [w.place, label, hl ? `Cao nhất ${Math.round(w.hi!)}°, thấp nhất ${Math.round(w.lo!)}°` : ''].filter(Boolean).join(' · ') },
+  return h('div', { class: 'w-wx', title: [[w.place, w.region].filter(Boolean).join(', '), label,
+    w.src === 'ip' ? 'Vị trí đoán theo mạng: bật Dịch vụ vị trí của Windows để lấy đúng phường / xã' : '', hl ? `Cao nhất ${Math.round(w.hi!)}°, thấp nhất ${Math.round(w.lo!)}°` : ''].filter(Boolean).join(' · ') },
     place ? h('div', { class: 'w-wx-place' }, pin, h('span', null, place)) : null,
     h('div', { class: 'w-wx-now' }, ico, h('span', { class: 'w-wx-temp' }, `${Math.round(w.temp)}°`)),
     h('div', { class: 'w-wx-label' }, label),
@@ -45,11 +46,6 @@ function arrow(up: boolean) {
   const s = h('span', { class: 'w-wx-arr' });
   s.innerHTML = `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${up ? 'M5 1L1 6h2.6v5h2.8V6H9z' : 'M5 11L1 6h2.6V1h2.8v5H9z'}" fill="currentColor"/></svg>`;
   return s;
-}
-
-/** Tên nơi gọn cho cột hẹp: bỏ chữ "Thành phố" / "Tỉnh" ("Thành phố Hồ Chí Minh" -> "Hồ Chí Minh"). */
-function shortPlace(s?: string): string {
-  return (s ?? '').trim().replace(/^(Thành phố|TP\.?|Tỉnh)\s+/i, '').replace(/\s+City$/i, '');
 }
 
 /** Lớp hạt mưa / tuyết rơi phủ lên phần đầu (chỉ khi trời mưa, dông, tuyết). */

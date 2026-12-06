@@ -14,8 +14,12 @@ export interface Weather {
   /** Nhiệt độ cao nhất / thấp nhất trong ngày (dự báo), °C. */
   hi?: number;
   lo?: number;
-  /** Tên nơi (thành phố / quận), có thể trống. */
+  /** Tên nơi gần nhất (phường / xã, quận / huyện; theo IP thì chỉ cỡ thành phố), có thể trống. */
   place?: string;
+  /** Tỉnh / thành chứa nơi đó (chỉ để hiện khi rê chuột), có thể trống. */
+  region?: string;
+  /** Nguồn vị trí: 'windows' / 'device' = định vị của máy, 'ip' = đoán theo mạng. */
+  src?: string;
   /** Thời điểm lấy dữ liệu (ms). */
   at: number;
 }
@@ -60,7 +64,7 @@ export function rainLevel(code: number): 0 | 1 | 2 | 3 {
 
 /**
  * Thời gian một lượt rơi (giây) = hạt đi từ mép trên tới mép dưới khung phần đầu, theo cấp mưa, dùng chung cho widget Windows và Android
- * (Android: android/app/src/main/res/anim/w_fx_drizzle|rain_mid|rain.xml, test kiểm tra khớp).
+ * (Android: android/app/src/main/res/anim/w_fx_{drizzle,rain_mid,rain}_a|_b.xml, test kiểm tra khớp).
  */
 export const RAIN_CYCLE_S = [0, 4, 2.5, 1.5] as const;
 
@@ -108,4 +112,11 @@ export function weatherSvg(kind: WeatherKind, day: boolean): string {
 /** Dữ liệu cũ quá 3 giờ thì không hiện nữa (máy tắt mạng lâu). */
 export function weatherFresh(w: Weather | null | undefined, now = Date.now()): w is Weather {
   return !!w && Number.isFinite(w.temp) && now - w.at < 3 * 3600_000;
+}
+
+/** Tên nơi gọn cho cột hẹp: bỏ chữ chỉ cấp hành chính ("Phường Hoàn Kiếm" -> "Hoàn Kiếm", "Thành phố Hồ Chí Minh" -> "Hồ Chí Minh"). Khớp Weather.shortPlace (Android). */
+export function shortPlace(s?: string): string {
+  return (s ?? '').trim()
+    .replace(/^(Thành phố|TP\.?|Tỉnh|Phường|Xã|Thị trấn|Thị xã|Quận|Huyện|Đặc khu)\s+(?!\d+$)/i, '')
+    .replace(/\s+(City|Ward|Commune|District)$/i, '');
 }

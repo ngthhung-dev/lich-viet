@@ -93,6 +93,11 @@ final class Weather {
         return true;
     }
 
+    /** Có quyền vị trí chính xác (Android 12+ người dùng có thể chỉ cho vị trí gần đúng ~2 km). */
+    static boolean hasPrecise(Context ctx) {
+        return ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
     static boolean hasPermission(Context ctx) {
         return ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -139,7 +144,9 @@ final class Weather {
         boolean have = locAt > 0;
 
         Location fix = hasPermission(ctx) ? deviceLocation(ctx, foreground) : null;
-        if (fix != null && (!have || !"device".equals(src) || distanceKm(lat, lon, fix.getLatitude(), fix.getLongitude()) > 2)) {
+        // Đi quá ~300 m (hoặc chưa có tên nơi) thì hỏi lại tên phường / xã.
+        if (fix != null && (!have || !"device".equals(src) || place.isEmpty()
+                || distanceKm(lat, lon, fix.getLatitude(), fix.getLongitude()) > 0.3)) {
             lat = fix.getLatitude();
             lon = fix.getLongitude();
             place = placeName(ctx, lat, lon);
@@ -181,7 +188,7 @@ final class Weather {
             .putLong("at", System.currentTimeMillis()).apply();
     }
 
-    /** Vị trí gần đúng: lấy mới (app đang mở, Android 11+) hoặc vị trí gần nhất máy đã biết. */
+    /** Vị trí của máy: lấy mới (app đang mở, Android 11+) hoặc vị trí gần nhất máy đã biết (nếu còn mới, đủ chính xác). */
     @SuppressWarnings("MissingPermission")
     private static Location deviceLocation(Context ctx, boolean foreground) {
         LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
@@ -193,9 +200,12 @@ final class Weather {
                 if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
             }
         } catch (Exception ignored) { }
-        boolean old = best == null || System.currentTimeMillis() - best.getTime() > 30 * 60_000L;
+        boolean old = best == null || System.currentTimeMillis() - best.getTime() > 10 * 60_000L
+            || (best.hasAccuracy() && best.getAccuracy() > 500);
         if (foreground && old && Build.VERSION.SDK_INT >= 30) {
-            String prov = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER
+            // Có quyền chính xác: ưu tiên bộ định vị gộp (GPS + Wi-Fi + trạm), không thì mạng, cuối cùng GPS.
+            String prov = Build.VERSION.SDK_INT >= 31 && hasPrecise(ctx) && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) ? LocationManager.FUSED_PROVIDER
+                : lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER
                 : lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ? LocationManager.GPS_PROVIDER : null;
             if (prov != null) {
                 CountDownLatch latch = new CountDownLatch(1);
@@ -210,7 +220,7 @@ final class Weather {
         return best;
     }
 
-    /** Tên nơi (quận/huyện hoặc thành phố) theo tọa độ, tiếng Việt. */
+    /** Tên nơi gần nhất theo tọa độ, tiếng Việt: phường / xã, rồi quận / huyện, cuối cùng tỉnh / thành. */
     @SuppressWarnings("deprecation")
     private static String placeName(Context ctx, double lat, double lon) {
         try {
@@ -218,7 +228,8 @@ final class Weather {
             List<Address> a = new Geocoder(ctx, new Locale("vi", "VN")).getFromLocation(lat, lon, 1);
             if (a == null || a.isEmpty()) return "";
             Address x = a.get(0);
-            String s = x.getLocality();
+            String s = x.getSubLocality();
+            if (s == null || s.isEmpty()) s = x.getLocality();
             if (s == null || s.isEmpty()) s = x.getSubAdminArea();
             if (s == null || s.isEmpty()) s = x.getAdminArea();
             return s == null ? "" : s;
@@ -271,10 +282,11 @@ final class Weather {
 
     // ---- Hình và chữ cho widget ----
 
-    /** Tên nơi gọn cho cột hẹp: bỏ chữ "Thành phố" / "Tỉnh" / "City". */
+    /** Tên nơi gọn cho cột hẹp: bỏ chữ chỉ cấp hành chính ("Phường Hoàn Kiếm" -> "Hoàn Kiếm"; "Quận 1" giữ nguyên). Khớp src/widget.ts. */
     static String shortPlace(String s) {
         if (s == null) return "";
-        return s.trim().replaceFirst("(?i)^(Thành phố|TP\\.?|Tỉnh)\\s+", "").replaceFirst("(?i)\\s+City$", "");
+        return s.trim().replaceFirst("(?i)^(Thành phố|TP\\.?|Tỉnh|Phường|Xã|Thị trấn|Thị xã|Quận|Huyện|Đặc khu)\\s+(?!\\d+$)", "")
+            .replaceFirst("(?i)\\s+(City|Ward|Commune|District)$", "");
     }
 
     static String kind(int code) {

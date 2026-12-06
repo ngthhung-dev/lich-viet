@@ -13,7 +13,7 @@ interface LichWidgetPlugin {
 }
 
 /** Thời tiết trên widget Android: quyền vị trí và dữ liệu đang hiện. */
-export interface WeatherStatus { granted: boolean; temp?: number; label?: string; place?: string }
+export interface WeatherStatus { granted: boolean; precise?: boolean; temp?: number; label?: string; place?: string }
 
 const LichWidget = registerPlugin<LichWidgetPlugin>('LichWidget');
 let last = '';
@@ -46,7 +46,7 @@ export async function androidWeatherStatus(): Promise<WeatherStatus | null> {
   try { return await LichWidget.weatherStatus(); } catch { return null; }
 }
 
-/** Xin quyền vị trí gần đúng (hộp thoại của Android) rồi lấy thời tiết mới. */
+/** Xin quyền vị trí chính xác (hộp thoại của Android) rồi lấy thời tiết mới. */
 export async function requestAndroidLocation(): Promise<WeatherStatus | null> {
   try { return await LichWidget.requestLocation(); } catch { return null; }
 }

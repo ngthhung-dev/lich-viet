@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const REFRESH_MS = 30 * 60_000;
-const LOCATE_MS = 3 * 3600_000; // vị trí ít đổi: định vị lại 3 giờ một lần
+const LOCATE_MS = 30 * 60_000; // định vị lại mỗi lượt cập nhật (laptop mang đi chỗ khác)
 
 let cacheFile = '';
 let state = { weather: null, loc: null };
@@ -40,7 +40,7 @@ function windowsLocation() {
   if (process.platform !== 'win32') return Promise.resolve(null);
   const ps = [
     'Add-Type -AssemblyName System.Device',
-    '$w = New-Object System.Device.Location.GeoCoordinateWatcher',
+    '$w = New-Object System.Device.Location.GeoCoordinateWatcher([System.Device.Location.GeoPositionAccuracy]::High)',
     '$null = $w.TryStart($false, [TimeSpan]::FromSeconds(8))',
     '$i = 0; while ($w.Status -ne "Ready" -and $i -lt 80) { Start-Sleep -Milliseconds 100; $i++ }',
     '$c = $w.Position.Location',
@@ -59,27 +59,43 @@ function windowsLocation() {
 async function ipLocation() {
   const j = await getJson('https://ipwho.is/?fields=success,latitude,longitude,city');
   if (!j || j.success === false || !Number.isFinite(j.latitude)) throw new Error('ipwho.is');
-  return { lat: j.latitude, lon: j.longitude, place: j.city || '', src: 'ip' };
+  return { lat: j.latitude, lon: j.longitude, place: j.city || '', region: '', src: 'ip' };
 }
 
-/** Tên nơi cho tọa độ (tiếng Việt). */
+/** Tên nơi cho tọa độ (tiếng Việt): place = phường/xã (hoặc quận/huyện) gần nhất, region = tỉnh/thành. */
 async function placeName(lat, lon) {
   try {
     const j = await getJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=vi`);
-    return j.city || j.locality || j.principalSubdivision || '';
+    const region = j.principalSubdivision || j.city || '';
+    // Cấp hành chính nhỏ nhất có tên (adminLevel lớn nhất), rồi tới locality.
+    const adm = (j.localityInfo && j.localityInfo.administrative || []).filter((a) => a.name && a.adminLevel > 4);
+    adm.sort((a, b) => b.adminLevel - a.adminLevel);
+    const place = (adm[0] && adm[0].name) || j.locality || j.city || region;
+    return { place, region: place === region ? '' : region };
   } catch {
-    return '';
+    return { place: '', region: '' };
   }
 }
 
 async function locate() {
   const now = Date.now();
-  if (state.loc && now - state.loc.at < LOCATE_MS) return state.loc;
+  const old = state.loc;
+  if (old && now - old.at < LOCATE_MS) return old;
   let loc = await windowsLocation();
-  if (loc) loc.place = await placeName(loc.lat, loc.lon);
-  else loc = await ipLocation();
+  if (loc && old && old.src === 'windows' && old.place && km(old, loc) < 0.3) {
+    loc = { ...loc, place: old.place, region: old.region || '' }; // chưa đi đâu: khỏi hỏi lại tên nơi
+  } else if (loc) {
+    Object.assign(loc, await placeName(loc.lat, loc.lon));
+  } else {
+    loc = await ipLocation();
+  }
   state.loc = { ...loc, at: now };
   return state.loc;
+}
+
+function km(a, b) {
+  const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * 6371;
 }
 
 async function refresh() {
@@ -94,7 +110,7 @@ async function refresh() {
     const d = j.daily || {};
     const num = (a) => (Array.isArray(a) && Number.isFinite(a[0]) ? a[0] : undefined);
     state.weather = { temp: c.temperature_2m, code: c.weather_code, day: c.is_day === 1, hi: num(d.temperature_2m_max), lo: num(d.temperature_2m_min),
-      place: loc.place || '', at: Date.now() };
+      place: loc.place || '', region: loc.region || '', src: loc.src, at: Date.now() };
     save();
     onChange(state.weather);
   } catch (err) {
