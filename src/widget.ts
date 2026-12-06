@@ -59,7 +59,7 @@ function weatherFx(w: Weather) {
   // Mưa nhẹ / mưa phùn rơi chậm và thưa; mưa to, dông rơi nhanh và dày.
   const lv = kind === 'snow' ? 0 : rainLevel(w.code) || 2;
   const n = kind === 'snow' ? 16 : [0, 14, 20, 26][lv];
-  const [base, spread] = kind === 'snow' ? [3.5, 2.5] : ([[0, 0], [1.6, 0.8], [1, 0.5], [0.55, 0.45]] as const)[lv];
+  const [base, spread] = kind === 'snow' ? [3.5, 2.5] : ([[0, 0], [2.8, 1.2], [1.8, 0.8], [1.0, 0.6]] as const)[lv];
   const layer = h('div', { class: `w-fx ${kind}`, 'aria-hidden': 'true' });
   // Vị trí, độ dài, tốc độ ngẫu nhiên nhưng cố định theo chỉ số để vẽ lại mỗi phút không bị giật.
   const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
