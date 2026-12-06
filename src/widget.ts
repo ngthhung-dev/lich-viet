@@ -87,7 +87,7 @@ function itemRow(it: WidgetItem, show: (k: string) => boolean) {
   return h('li', { 'data-id': it.id, 'data-key': `${it.id}@${it.date}`, class: `w-item ${it.kind}` + (it.important ? ' important' : '') + (it.offset === 0 ? ' today' : '') }, ...[
     show('when') ? h('span', { class: 'w-when' }, widgetWhen(it)) : null,
     show('icon') ? h('span', { class: 'w-ico' }, ico) : null,
-    h('span', { class: 'w-label', title: it.label }, it.label),
+    h('span', { class: 'w-label', 'data-text': it.label }, it.label), // chữ dài tự chạy khi rê chuột, không cần tooltip
     show('time') && extra ? h('span', { class: 'w-time' }, extra) : null,
   ].filter((x) => !!x) as HTMLElement[]);
 }
@@ -170,6 +170,8 @@ function render() {
   card.style.height = boxH ? `${boxH / size.scale}px` : '';
   const list = card.querySelector<HTMLElement>('.w-list');
   if (list) list.scrollTop = keepScroll;
+  // Gắn nền: widget không nhận được "chuột rời đi" nên tooltip của Windows hiện lên là kẹt mãi -> bỏ hết tooltip.
+  if (!floating) root.querySelectorAll('[title]').forEach((e) => e.removeAttribute('title'));
   scrollHints();
   centerBigNumber(root.querySelector('.w-date'), root.querySelector('.w-day'), [root.querySelector('.w-wd'), root.querySelector('.w-my')]);
   // Vẽ lại giữ chữ chạy ở dòng đang rê chuột.
@@ -195,7 +197,7 @@ let hoverId: string | null = null;
 function stopMarquee() {
   for (const el of root.querySelectorAll<HTMLElement>('.w-label.marquee')) {
     el.classList.remove('marquee');
-    el.textContent = el.title;
+    el.textContent = el.dataset.text ?? '';
   }
   root.querySelectorAll('.w-item.hover').forEach((x) => x.classList.remove('hover'));
 }
@@ -229,7 +231,7 @@ function hoverItem(li: HTMLElement | null) {
   li.classList.add('hover');
   const label = li.querySelector<HTMLElement>('.w-label');
   if (!label || !isCut(label)) return;
-  const text = label.title;
+  const text = label.dataset.text ?? '';
   const gap = 36;
   const run = h('span', { class: 'w-mq' }, h('span', null, text), h('span', { style: `padding-left:${gap}px` }, text));
   label.replaceChildren(run);
