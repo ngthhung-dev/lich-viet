@@ -145,7 +145,13 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .cal-side { position: sticky; top: 0; }
 
 .month { padding: 10px 12px 12px; }
-.month-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.month-head { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.month-tools { display: flex; gap: 8px; margin-left: 6px; }
+/* Nút phụ nền nhạt màu nhấn: Hôm nay, Đổi ngày. */
+.btn.soft { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.btn.soft:hover { filter: none; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.btn.soft svg { flex: none; }
+.month-tools .btn { padding: 8px 14px; border-radius: 10px; white-space: nowrap; }
 .month-title { flex: 1; text-align: center; border: 0; background: none; padding: 4px 8px; border-radius: 10px; }
 .month-title:hover { background: var(--accent-soft); }
 .mt-main { font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
@@ -554,9 +560,10 @@ legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px;
   .tab .long { display: none; }
   .content { padding: 12px 10px calc(76px + var(--safe-bottom)); }
   .month { padding: 10px 6px; }
-  .month-head { flex-wrap: wrap; }
+  .month-head { flex-wrap: wrap; row-gap: 10px; }
   .month-title { flex: 1 1 calc(100% - 90px); }
-  .month-head .btn { order: 5; flex: 1 1 40%; }
+  .month-tools { order: 5; flex: 1 1 100%; margin-left: 0; }
+  .month-tools .btn { flex: 1 1 0; }
   .grid { gap: 2px; }
   .cell { min-height: 58px; padding: 4px 4px; align-items: center; }
   .cell .sd { font-size: 17px; }

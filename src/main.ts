@@ -352,8 +352,10 @@ function renderMonth() {
         h('div', { class: 'mt-sub' }, `Năm ${yearCanChi(midLunar.year)}`),
       ),
       h('button', { class: 'icon-btn', title: 'Tháng sau', onclick: () => goMonth(1) }, icon('right')),
-      h('button', { class: 'btn small ghost', onclick: () => selectDay(todayInfo()) }, 'Hôm nay'),
-      h('button', { class: 'btn small ghost', onclick: openGotoDialog }, 'Đổi ngày'),
+      h('div', { class: 'month-tools' },
+        h('button', { class: 'btn small soft', title: 'Về hôm nay', onclick: () => selectDay(todayInfo()) }, icon('calendar', 16), h('span', null, 'Hôm nay')),
+        h('button', { class: 'btn small soft', title: 'Đổi ngày dương ↔ âm, đi tới ngày bất kỳ', onclick: openGotoDialog }, icon('repeat', 16), h('span', null, 'Đổi ngày')),
+      ),
     ),
     grid,
   );
