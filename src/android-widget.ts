@@ -10,11 +10,17 @@ interface LichWidgetPlugin {
   openPermissions(): Promise<void>;
   weatherStatus(): Promise<WeatherStatus>;
   requestLocation(): Promise<WeatherStatus>;
+  openLocationSettings(): Promise<void>;
+  refreshWeather(): Promise<void>;
   addListener(ev: 'open', cb: (e: { route: string }) => void): Promise<{ remove(): Promise<void> }>;
 }
 
 /** Thời tiết trên widget Android: quyền vị trí và dữ liệu đang hiện. */
-export interface WeatherStatus { granted: boolean; precise?: boolean; temp?: number; label?: string; place?: string }
+export interface WeatherStatus {
+  granted: boolean; precise?: boolean; temp?: number; label?: string; place?: string;
+  /** Vị trí (định vị) của máy đang bật; src = 'device' | 'ip' | ''; widget = có widget hiện thời tiết. */
+  locOn?: boolean; src?: string; widget?: boolean;
+}
 
 const LichWidget = registerPlugin<LichWidgetPlugin>('LichWidget');
 let last = '';
@@ -54,6 +60,14 @@ export async function androidWeatherStatus(): Promise<WeatherStatus | null> {
 export function onAndroidWidgetOpen(cb: (route: string) => void) {
   if (Capacitor.getPlatform() !== 'android') return;
   LichWidget.addListener('open', (e) => cb(e.route)).catch(() => {});
+}
+
+export function openAndroidLocationSettings() {
+  LichWidget.openLocationSettings().catch(() => {});
+}
+
+export function refreshAndroidWeather() {
+  LichWidget.refreshWeather().catch(() => {});
 }
 
 /** Xin quyền vị trí chính xác (hộp thoại của Android) rồi lấy thời tiết mới. */

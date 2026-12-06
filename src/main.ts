@@ -25,7 +25,7 @@ import { CloudSync, viError, type SyncStatus } from './sync.ts';
 import { applyAppColors, widgetSize, widgetLayout, migrateZeroRows, SIZE_LIMITS, type ThemeMode, type WidgetLayout, type WidgetSize } from './theme.ts';
 import { colorCard } from './color-editor.ts';
 import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
-import { updateAndroidWidget, onAndroidWidgetOpen, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions, androidWeatherStatus, requestAndroidLocation, type WeatherStatus } from './android-widget.ts';
+import { updateAndroidWidget, onAndroidWidgetOpen, openAndroidLocationSettings, refreshAndroidWeather, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions, androidWeatherStatus, requestAndroidLocation, type WeatherStatus } from './android-widget.ts';
 import { WIDGET_MENU, menuShown, type WidgetAction } from './widget-menu.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 import { appIconUrl, applyFavicon } from './app-icon.ts';
@@ -1419,23 +1419,42 @@ function androidPinRow(): HTMLElement {
 function androidWeatherRow(): HTMLElement {
   const note = h('p', { class: 'muted' });
   const btn = h('button', { class: 'btn outline' }, 'Cho phép dùng vị trí') as HTMLButtonElement;
-  const box = h('div', null, h('h4', null, 'Thời tiết trên widget'), note, h('div', { class: 'day-actions' }, btn));
+  const locBtn = h('button', { class: 'btn outline' }, 'Bật Vị trí của máy') as HTMLButtonElement;
+  const box = h('div', null, h('h4', null, 'Thời tiết trên widget'), note, h('div', { class: 'day-actions' }, btn, locBtn));
   const show = (s: WeatherStatus | null) => {
     if (!s) { box.hidden = true; return; }
     const now = s.temp != null ? `Đang hiện: ${Math.round(s.temp)}° ${s.label ?? ''}${s.place ? ' · ' + s.place : ''}. ` : '';
-    note.textContent = now + (s.precise
-      ? 'Đang dùng vị trí chính xác của máy (tới phường / xã), tự cập nhật 30 phút một lần.'
-      : s.granted
-        ? 'Đang dùng vị trí gần đúng (lệch tới vài km, có thể sai phường / xã). Bấm nút rồi chọn "Chính xác" để lấy đúng nơi bạn đang ở.'
-        : 'Chưa có quyền vị trí: thời tiết lấy theo vị trí đoán từ mạng (có thể lệch tỉnh/thành). Bấm nút để dùng vị trí của máy.');
+    const byIp = s.src === 'ip';
+    note.textContent = now + (!s.granted
+      ? 'Chưa có quyền vị trí: thời tiết lấy theo vị trí đoán từ mạng (chỉ đúng tới tỉnh/thành). Bấm nút để dùng vị trí của máy.'
+      : s.locOn === false
+        ? 'Vị trí (GPS) của máy đang tắt nên chỉ đoán được theo mạng (tỉnh/thành). Bấm "Bật Vị trí của máy" rồi quay lại app.'
+        : !s.precise
+          ? 'Đang dùng vị trí gần đúng (lệch tới vài km, có thể sai phường / xã). Bấm nút rồi chọn "Chính xác" để lấy đúng nơi bạn đang ở.'
+          : byIp
+            ? 'Máy chưa trả về vị trí nên tạm đoán theo mạng (tỉnh/thành). Đang thử lại; ra ngoài trời hoặc bật Wi-Fi sẽ định vị nhanh hơn.'
+            : 'Đang dùng vị trí chính xác của máy (tới phường / xã), tự cập nhật 30 phút một lần.');
     btn.textContent = s.granted ? 'Dùng vị trí chính xác' : 'Cho phép dùng vị trí';
     btn.hidden = !!s.precise;
+    locBtn.hidden = !s.granted || s.locOn !== false;
   };
+  let tries = 0;
+  const poll = () => androidWeatherStatus().then((s) => {
+    show(s);
+    // Đang chờ máy định vị: xem lại vài lần cho tới khi có vị trí của máy.
+    if (s && s.granted && s.locOn !== false && s.src !== 'device' && tries++ < 6) setTimeout(poll, 5000);
+  });
   btn.onclick = async () => {
     show(await requestAndroidLocation());
-    setTimeout(() => androidWeatherStatus().then(show), 6000);
+    tries = 0;
+    setTimeout(poll, 5000);
   };
-  androidWeatherStatus().then(show);
+  locBtn.onclick = () => openAndroidLocationSettings();
+  // Vào thẻ này: nếu còn đoán theo mạng mà máy đã có quyền + bật Vị trí thì lấy lại ngay.
+  androidWeatherStatus().then((s) => {
+    if (s && s.granted && s.locOn !== false && s.src !== 'device') refreshAndroidWeather();
+    poll();
+  });
   return box;
 }
 
@@ -1964,6 +1983,17 @@ async function boot() {
       else App.exitApp();
     });
     App.getInfo().then((i) => { appVersion = i.version; if (view === 'about' || view === 'settings') render(); }).catch(() => {});
+    // Có widget hiện thời tiết mà chưa có quyền vị trí chính xác: tự hỏi (mỗi mức hỏi một lần, từ chối thì thôi)
+    // để thời tiết lấy theo tọa độ của máy, đúng tới phường / xã.
+    if (platformName === 'android') {
+      setTimeout(() => androidWeatherStatus().then((s) => {
+        if (!s || !s.widget || s.precise) return;
+        const key = s.granted ? 'lichviet.askedPrecise' : 'lichviet.askedLocation';
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, '1');
+        requestAndroidLocation();
+      }), 1500);
+    }
   }
   if (desktop) {
     desktop.version().then((v) => { appVersion = v; if (view === 'about' || view === 'settings') render(); });

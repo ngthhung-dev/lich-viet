@@ -94,6 +94,22 @@ public class LichWidgetPlugin extends Plugin {
         notifyListeners("open", r, true);
     }
 
+    /** Mở cài đặt Vị trí của máy (khi Vị trí đang tắt). */
+    @PluginMethod
+    public void openLocationSettings(PluginCall call) {
+        try {
+            getContext().startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
+    /** Lấy lại thời tiết ngay (app đang mở, ví dụ vừa bật Vị trí). */
+    @PluginMethod
+    public void refreshWeather(PluginCall call) {
+        Weather.refresh(getContext(), true, true, null);
+        call.resolve();
+    }
+
     /** Thời tiết trên widget: đã có quyền vị trí chưa, dữ liệu đang hiện (nếu có). */
     @PluginMethod
     public void weatherStatus(PluginCall call) {
@@ -121,6 +137,9 @@ public class LichWidgetPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("granted", Weather.hasPermission(getContext()));
         r.put("precise", Weather.hasPrecise(getContext()));
+        r.put("locOn", Weather.locationOn(getContext()));
+        r.put("src", Weather.source(getContext()));
+        r.put("widget", Weather.wanted(getContext()));
         Weather.Now w = Weather.current(getContext());
         if (w != null) {
             r.put("temp", w.temp);

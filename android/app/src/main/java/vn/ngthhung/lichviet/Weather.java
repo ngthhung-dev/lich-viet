@@ -98,6 +98,19 @@ final class Weather {
         return ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** Vị trí (định vị) của máy đang bật không. */
+    static boolean locationOn(Context ctx) {
+        LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return false;
+        if (Build.VERSION.SDK_INT >= 28) return lm.isLocationEnabled();
+        try { return lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) || lm.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (Exception e) { return false; }
+    }
+
+    /** Nguồn vị trí đang dùng: "device" (định vị của máy), "ip" (đoán theo mạng) hoặc "" (chưa có). */
+    static String source(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("src", "");
+    }
+
     static boolean hasPermission(Context ctx) {
         return ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -204,18 +217,23 @@ final class Weather {
         boolean old = best == null || System.currentTimeMillis() - best.getTime() > 10 * 60_000L
             || (best.hasAccuracy() && best.getAccuracy() > 500);
         if (foreground && old && Build.VERSION.SDK_INT >= 30) {
-            // Có quyền chính xác: ưu tiên bộ định vị gộp (GPS + Wi-Fi + trạm), không thì mạng, cuối cùng GPS.
-            String prov = Build.VERSION.SDK_INT >= 31 && hasPrecise(ctx) && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) ? LocationManager.FUSED_PROVIDER
-                : lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER
-                : lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ? LocationManager.GPS_PROVIDER : null;
-            if (prov != null) {
+            // Thử lần lượt: bộ định vị gộp (GPS + Wi-Fi + trạm, cần quyền chính xác), mạng, GPS; nguồn nào ra vị trí trước thì dùng.
+            // (Một số máy như Xiaomi: nguồn gộp / mạng có khi không trả về gì -> không được dừng ở nguồn đầu tiên.)
+            List<String> provs = new java.util.ArrayList<>();
+            if (Build.VERSION.SDK_INT >= 31 && hasPrecise(ctx)) provs.add(LocationManager.FUSED_PROVIDER);
+            provs.add(LocationManager.NETWORK_PROVIDER);
+            provs.add(LocationManager.GPS_PROVIDER);
+            for (String prov : provs) {
+                boolean on;
+                try { on = lm.isProviderEnabled(prov); } catch (Exception e) { on = false; }
+                if (!on) continue;
                 CountDownLatch latch = new CountDownLatch(1);
                 AtomicReference<Location> got = new AtomicReference<>();
                 try {
                     lm.getCurrentLocation(prov, null, Runnable::run, (l) -> { got.set(l); latch.countDown(); });
-                    latch.await(10, TimeUnit.SECONDS);
+                    latch.await(LocationManager.GPS_PROVIDER.equals(prov) ? 20 : 10, TimeUnit.SECONDS);
                 } catch (Exception ignored) { }
-                if (got.get() != null) best = got.get();
+                if (got.get() != null) { best = got.get(); break; }
             }
         }
         return best;
