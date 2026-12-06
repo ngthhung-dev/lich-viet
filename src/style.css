@@ -168,7 +168,8 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 /* Đăng xuất: nút viền nhạt, chữ đỏ khi rê chuột. */
 .btn.ghost.signout { color: var(--muted); }
 .btn.ghost.signout:hover { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, var(--line)); filter: none; }
-.sync-forgot { display: flex; justify-content: flex-end; margin-top: -2px; }
+.sync-links { display: flex; justify-content: center; gap: 16px; margin-top: -2px; }
+.sync-links.end { justify-content: flex-end; margin-top: -8px; }
 .link-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 2px; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
 .link-btn:hover { text-decoration: underline; }
 .link-btn:disabled { opacity: .5; cursor: default; }
@@ -445,7 +446,6 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 @container (min-width: 264px) { .btn-pair .btn { max-width: calc(50% - 4px); } }
 /* Ở Cài đặt (thẻ rộng trên máy tính): nhóm nút không kéo dài hết thẻ, nằm giữa thẻ. */
 .sync-card .btn-pair, .btn-pair.narrow { width: 100%; max-width: 460px; margin-inline: auto; box-sizing: border-box; }
-.sync-card .sync-forgot { width: 100%; max-width: 460px; margin-inline: auto; box-sizing: border-box; }
 @media (max-width: 420px) { .day-actions .btn, .btn-pair .btn { padding: 8px 6px; gap: 5px; font-size: 14px; } }
 
 .upcoming { padding: 12px 14px; }
@@ -539,7 +539,7 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .form { display: grid; gap: 12px; }
 .form label:not(.check):not(.inline) { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .form hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 4px 0; }
-input[type='text'], input[type='number'], input[type='date'], input[type='time'], input[type='search'], select, textarea {
+input[type='text'], input[type='email'], input[type='password'], input[type='number'], input[type='date'], input[type='time'], input[type='search'], select, textarea {
   padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0;
 }
 .inline input, .inline select { width: auto; }

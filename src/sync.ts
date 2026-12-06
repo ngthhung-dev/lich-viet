@@ -38,6 +38,8 @@ const VI_ERRORS: Record<string, string> = {
   'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự.',
   'auth/network-request-failed': 'Không có kết nối mạng.',
   'auth/too-many-requests': 'Thử quá nhiều lần, vui lòng đợi một lát rồi thử lại.',
+  'auth/wrong-current-password': 'Mật khẩu hiện tại không đúng.',
+  'auth/requires-recent-login': 'Vui lòng đăng xuất rồi đăng nhập lại, sau đó đổi mật khẩu.',
   'auth/user-disabled': 'Tài khoản này đã bị khóa.',
   'auth/too-many-requests-verify': 'Vừa gửi email rồi, vui lòng đợi vài phút rồi gửi lại.',
   'auth/operation-not-allowed': 'Dự án Firebase chưa bật đăng nhập bằng Email/Password.',
@@ -168,6 +170,28 @@ export class CloudSync {
   async resetPassword(email: string) {
     await this.load();
     await this.fb!.auth.sendPasswordResetEmail(this.auth!, email.trim());
+  }
+
+  /** Đổi mật khẩu khi đang đăng nhập: xác nhận lại mật khẩu hiện tại rồi đặt mật khẩu mới. */
+  async changePassword(current: string, next: string) {
+    const user = this.auth?.currentUser;
+    if (!this.fb || !user || !user.email) throw new Error('Chưa đăng nhập');
+    const { EmailAuthProvider, reauthenticateWithCredential, updatePassword } = this.fb.auth;
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/invalid-login-credentials') {
+        throw Object.assign(new Error(), { code: 'auth/wrong-current-password' });
+      }
+      throw err;
+    }
+    await updatePassword(user, next);
+  }
+
+  /** Email của tài khoản đang đăng nhập (để gửi email đặt lại mật khẩu). */
+  get email(): string | undefined {
+    return this.auth?.currentUser?.email ?? this.status.email;
   }
 
   async signOut() {

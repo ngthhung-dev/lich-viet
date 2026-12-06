@@ -1504,20 +1504,19 @@ function renderSyncCard(): HTMLElement {
   const s = cloud.status;
   if (s.phase === 'signed-out' || (s.phase === 'error' && !s.email)) {
     const email = h('input', { type: 'email', placeholder: 'Email', autocomplete: 'username', value: syncForm.email });
-    const pass = h('input', { type: 'password', placeholder: 'Mật khẩu (ít nhất 6 ký tự)', autocomplete: 'current-password' });
+    const { wrap: passWrap, input: pass } = passField('Mật khẩu (ít nhất 6 ký tự)', 'current-password');
     const msg = h('p', { class: 'sync-msg' + (syncForm.error ? ' err' : '') }, syncForm.error || syncForm.info || '');
     email.addEventListener('input', () => { syncForm.email = email.value; });
-    const run = async (kind: 'in' | 'up' | 'reset', btn: HTMLButtonElement) => {
+    const run = async (kind: 'in' | 'up', btn: HTMLButtonElement) => {
       syncForm.error = ''; syncForm.info = '';
       if (!email.value.trim()) { msg.textContent = 'Hãy nhập email.'; msg.className = 'sync-msg err'; email.focus(); return; }
-      if (kind !== 'reset' && !pass.value) { msg.textContent = 'Hãy nhập mật khẩu.'; msg.className = 'sync-msg err'; pass.focus(); return; }
+      if (!pass.value) { msg.textContent = 'Hãy nhập mật khẩu.'; msg.className = 'sync-msg err'; pass.focus(); return; }
       const label = btn.innerHTML;
       card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       btn.textContent = 'Đang xử lý…';
       try {
         if (kind === 'in') await cloud!.signIn(email.value, pass.value);
-        else if (kind === 'up') { await cloud!.signUp(email.value, pass.value); toast('Đã tạo tài khoản, hãy mở email để xác thực'); return; }
-        else { await cloud!.resetPassword(email.value); syncForm.info = `Đã gửi email đặt lại mật khẩu tới ${email.value.trim()}.`; refreshSyncCard(); return; }
+        else { await cloud!.signUp(email.value, pass.value); toast('Đã tạo tài khoản, hãy mở email để xác thực'); return; }
         toast(cloud!.status.phase === 'unverified' ? 'Email chưa được xác thực' : 'Đã đăng nhập, đang đồng bộ…');
       } catch (err) {
         syncForm.error = viError(err);
@@ -1533,24 +1532,15 @@ function renderSyncCard(): HTMLElement {
     const warm = () => { cloud!.load().catch(() => {}); };
     email.addEventListener('focus', warm, { once: true });
     pass.addEventListener('focus', warm, { once: true });
-    const eye = h('button', { type: 'button', class: 'pass-eye', title: 'Hiện mật khẩu', 'aria-label': 'Hiện mật khẩu' }, icon('eye', 17));
-    eye.addEventListener('click', () => {
-      const show = pass.type === 'password';
-      pass.type = show ? 'text' : 'password';
-      eye.replaceChildren(icon(show ? 'eyeOff' : 'eye', 17));
-      eye.title = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
-      eye.setAttribute('aria-label', eye.title);
-      pass.focus();
-    });
     const loginBtn = h('button', { class: 'btn', onclick: () => run('in', loginBtn) }, icon('login', 17), h('span', null, 'Đăng nhập'));
     const signupBtn = h('button', { class: 'btn outline', onclick: () => run('up', signupBtn) }, icon('userPlus', 17), h('span', null, 'Tạo tài khoản'));
-    const resetBtn = h('button', { class: 'link-btn', title: 'Gửi email đặt lại mật khẩu tới địa chỉ đã nhập', onclick: () => run('reset', resetBtn) }, icon('key', 15), h('span', null, 'Quên mật khẩu?'));
+    const forgotBtn = h('button', { class: 'link-btn', onclick: () => openForgotDialog(email.value) }, icon('key', 15), h('span', null, 'Quên mật khẩu?'));
     card.append(
       h('p', { class: 'muted' }, 'Đăng nhập để đồng bộ ngày quan trọng, nhắc nhở và cài đặt nhắc giữa máy tính và điện thoại. Không đăng nhập thì dữ liệu chỉ lưu trên máy này.'),
-      h('div', { class: 'sync-form' }, email, h('div', { class: 'pass-wrap' }, pass, eye)),
+      h('div', { class: 'sync-form' }, email, passWrap),
       msg,
       h('div', { class: 'day-actions sync-actions btn-pair' }, loginBtn, signupBtn),
-      h('div', { class: 'sync-forgot' }, resetBtn),
+      h('div', { class: 'sync-links' }, forgotBtn),
     );
     return card;
   }
@@ -1596,8 +1586,105 @@ function renderSyncCard(): HTMLElement {
       h('button', { class: 'btn soft', disabled: busy, onclick: () => cloud!.syncNow() }, icon('repeat', 17), h('span', null, busy ? 'Đang đồng bộ…' : 'Đồng bộ ngay')),
       signOutBtn(),
     ),
+    h('div', { class: 'sync-links' },
+      h('button', { class: 'link-btn', onclick: () => openChangePassDialog() }, icon('key', 15), h('span', null, 'Đổi mật khẩu'))),
   );
   return card;
+}
+
+/** Ô mật khẩu có nút con mắt hiện / ẩn. */
+function passField(placeholder: string, autocomplete: string) {
+  const input = h('input', { type: 'password', placeholder, autocomplete });
+  const eye = h('button', { type: 'button', class: 'pass-eye', title: 'Hiện mật khẩu', 'aria-label': 'Hiện mật khẩu' }, icon('eye', 17));
+  eye.addEventListener('click', () => {
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.replaceChildren(icon(show ? 'eyeOff' : 'eye', 17));
+    eye.title = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+    eye.setAttribute('aria-label', eye.title);
+    input.focus();
+  });
+  return { wrap: h('div', { class: 'pass-wrap' }, input, eye), input };
+}
+
+/** Nút trong hộp thoại: hiện "Đang xử lý…" trong lúc chờ, xong trả lại chữ cũ. */
+async function busyRun(btn: HTMLButtonElement, fn: () => Promise<void>) {
+  const label = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Đang xử lý…';
+  try { await fn(); } finally { btn.disabled = false; btn.innerHTML = label; }
+}
+
+/** Quên mật khẩu: gửi email có liên kết đặt mật khẩu mới. `fixedEmail`: đang đăng nhập, gửi tới email tài khoản. */
+function openForgotDialog(prefill = '', fixedEmail = false) {
+  const email = h('input', { type: 'email', placeholder: 'Email đã đăng ký', autocomplete: 'username', value: prefill.trim() });
+  if (fixedEmail) email.readOnly = true;
+  const msg = h('p', { class: 'sync-msg' });
+  const send = async () => {
+    msg.className = 'sync-msg err';
+    if (!email.value.trim()) { msg.textContent = 'Hãy nhập email.'; email.focus(); return; }
+    await busyRun(sendBtn, async () => {
+      try {
+        await cloud!.resetPassword(email.value);
+        msg.className = 'sync-msg';
+        msg.textContent = `Đã gửi tới ${email.value.trim()}. Mở email (xem cả thư mục Spam / Quảng cáo), bấm liên kết để đặt mật khẩu mới.`;
+        sendBtn.querySelector('span')!.textContent = 'Gửi lại';
+      } catch (err) { msg.textContent = viError(err); }
+    });
+  };
+  email.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+  const sendBtn = h('button', { class: 'btn', onclick: () => send() }, icon('mail', 16), h('span', null, 'Gửi email'));
+  const dlg = modal('Quên mật khẩu', h('div', { class: 'form' },
+    h('p', { class: 'muted' }, fixedEmail
+      ? 'App sẽ gửi liên kết đặt mật khẩu mới tới email tài khoản của bạn.'
+      : 'Nhập email đã đăng ký, app sẽ gửi liên kết đặt mật khẩu mới. Đặt xong thì quay lại app đăng nhập bằng mật khẩu mới.'),
+    h('label', null, 'Email', email),
+    msg,
+  ), [
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Đóng'),
+    sendBtn,
+  ]);
+  if (!fixedEmail) setTimeout(() => email.focus(), 50);
+}
+
+/** Đổi mật khẩu khi đang đăng nhập (cần mật khẩu hiện tại). */
+function openChangePassDialog() {
+  const cur = passField('Mật khẩu hiện tại', 'current-password');
+  const next = passField('Ít nhất 6 ký tự', 'new-password');
+  const again = passField('Nhập lại mật khẩu mới', 'new-password');
+  const msg = h('p', { class: 'sync-msg err' });
+  const fail = (text: string, focus?: HTMLInputElement) => { msg.textContent = text; focus?.focus(); };
+  const save = async () => {
+    msg.textContent = '';
+    if (!cur.input.value) return fail('Hãy nhập mật khẩu hiện tại.', cur.input);
+    if (next.input.value.length < 6) return fail('Mật khẩu mới cần ít nhất 6 ký tự.', next.input);
+    if (next.input.value !== again.input.value) return fail('Hai ô mật khẩu mới không khớp.', again.input);
+    if (next.input.value === cur.input.value) return fail('Mật khẩu mới phải khác mật khẩu hiện tại.', next.input);
+    await busyRun(saveBtn, async () => {
+      try {
+        await cloud!.changePassword(cur.input.value, next.input.value);
+        dlg.close();
+        toast('Đã đổi mật khẩu');
+      } catch (err) { fail(viError(err)); }
+    });
+  };
+  for (const f of [cur, next]) f.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (f === cur ? next : again).input.focus(); } });
+  again.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+  const saveBtn = h('button', { class: 'btn', onclick: () => save() }, icon('check', 16), h('span', null, 'Đổi mật khẩu'));
+  const forgot = h('button', { class: 'link-btn', onclick: () => { dlg.close(); openForgotDialog(cloud!.email ?? '', true); } }, h('span', null, 'Quên mật khẩu hiện tại?'));
+  const dlg = modal('Đổi mật khẩu', h('div', { class: 'form' },
+    h('p', { class: 'muted' }, `Tài khoản ${cloud!.email ?? ''}. Đổi xong vẫn giữ đăng nhập và đồng bộ trên máy này.`),
+    h('label', null, 'Mật khẩu hiện tại', cur.wrap),
+    h('div', { class: 'sync-links end' }, forgot),
+    h('label', null, 'Mật khẩu mới', next.wrap),
+    h('label', null, 'Nhập lại mật khẩu mới', again.wrap),
+    msg,
+  ), [
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Hủy'),
+    saveBtn,
+  ]);
+  setTimeout(() => cur.input.focus(), 50);
 }
 
 const syncForm = { email: '', error: '', info: '' };
