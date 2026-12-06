@@ -33,10 +33,12 @@
             <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <TextView android:id="@+id/w_wx_hl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="10.5sp" android:maxLines="1" android:textStyle="bold" android:alpha="0.85"/>
         </LinearLayout>
-        <LinearLayout android:id="@+id/w_lunar_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        <LinearLayout android:id="@+id/w_lunar_col" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:orientation="vertical" android:gravity="end|center_vertical" android:layout_gravity="center_vertical" android:paddingStart="14dp">
             <TextView android:id="@+id/w_lnum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="36sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textColor="#FCD34D" android:includeFontPadding="false"/>
-            <TextView android:id="@+id/w_lmonth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginTop="5dp"/>
+            <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/w_lmonth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+            <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <TextView android:id="@+id/w_lyear" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:alpha="0.8"/>
         </LinearLayout>
     </LinearLayout>
