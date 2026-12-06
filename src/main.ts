@@ -1596,10 +1596,7 @@ function renderSyncCard(): HTMLElement {
     const msg = h('p', { class: 'sync-msg' + (syncForm.error ? ' err' : '') }, syncForm.error || syncForm.info || '');
     const act = async (btn: HTMLButtonElement, fn: () => Promise<void>) => {
       syncForm.error = ''; syncForm.info = '';
-      const label = btn.innerHTML;
-      btn.disabled = true; btn.textContent = 'Đang xử lý…';
-      try { await fn(); } catch (err) { syncForm.error = viError(err); }
-      btn.disabled = false; btn.innerHTML = label;
+      await busyRun(btn, () => fn().catch((err) => { syncForm.error = viError(err); }));
       refreshSyncCard();
     };
     const checkBtn = h('button', { class: 'btn', onclick: () => act(checkBtn, async () => {

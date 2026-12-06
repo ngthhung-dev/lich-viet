@@ -1,6 +1,6 @@
 // Thời tiết cho widget: dữ liệu lấy từ Open-Meteo (miễn phí, không cần khóa) theo vị trí hiện tại.
 // Bản Windows: tiến trình chính (electron/weather.cjs) lấy vị trí + thời tiết rồi gửi sang widget.
-// Bản Android: phần Java (WeatherFetcher) tự lấy và vẽ lên widget màn hình chính.
+// Bản Android: phần Java (Weather.java) tự lấy và vẽ lên widget màn hình chính.
 
 export type WeatherKind = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'storm' | 'snow';
 
