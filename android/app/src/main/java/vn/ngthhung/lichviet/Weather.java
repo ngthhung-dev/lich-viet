@@ -118,7 +118,7 @@ final class Weather {
         boolean stale = (now - sp.getLong("at", 0) > REFRESH_MS - 60_000L || !sp.contains("hi")) && now - sp.getLong("tried", 0) > RETRY_MS;
         // App đang mở + có quyền: định vị lại khi vị trí cũ quá 15 phút hoặc mới chỉ đoán theo IP.
         boolean relocate = foreground && hasPermission(app)
-            && (now - sp.getLong("locAt", 0) > 15 * 60_000L || !"device".equals(sp.getString("src", "")));
+            && (now - sp.getLong("locAt", 0) > 15 * 60_000L || !"device".equals(sp.getString("src", "")) || sp.getInt("placeV", 0) < 2);
         if (!(force || stale || relocate) || !busy.compareAndSet(false, true)) { if (done != null) done.run(); return; }
         new Thread(() -> {
             try {
@@ -145,7 +145,8 @@ final class Weather {
 
         Location fix = hasPermission(ctx) ? deviceLocation(ctx, foreground) : null;
         // Đi quá ~300 m (hoặc chưa có tên nơi) thì hỏi lại tên phường / xã.
-        if (fix != null && (!have || !"device".equals(src) || place.isEmpty()
+        // placeV < 2: tên nơi lưu từ bản cũ (theo tỉnh / thành), hỏi lại để ra phường / xã.
+        if (fix != null && (!have || !"device".equals(src) || place.isEmpty() || sp.getInt("placeV", 0) < 2
                 || distanceKm(lat, lon, fix.getLatitude(), fix.getLongitude()) > 0.3)) {
             lat = fix.getLatitude();
             lon = fix.getLongitude();
@@ -169,7 +170,7 @@ final class Weather {
         }
         if (!have) return;
         sp.edit().putLong("lat", Double.doubleToLongBits(lat)).putLong("lon", Double.doubleToLongBits(lon))
-            .putString("place", place).putString("src", src).putLong("locAt", locAt).apply();
+            .putString("place", place).putString("src", src).putLong("locAt", locAt).putInt("placeV", 2).apply();
 
         String url = String.format(Locale.US,
             "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto", lat, lon);

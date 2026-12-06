@@ -80,9 +80,10 @@ async function placeName(lat, lon) {
 async function locate() {
   const now = Date.now();
   const old = state.loc;
-  if (old && now - old.at < LOCATE_MS) return old;
+  // Vị trí lưu từ bản cũ (chưa có region) mang tên tỉnh / thành: định vị lại để ra phường / xã.
+  if (old && 'region' in old && now - old.at < LOCATE_MS) return old;
   let loc = await windowsLocation();
-  if (loc && old && old.src === 'windows' && old.place && km(old, loc) < 0.3) {
+  if (loc && old && old.src === 'windows' && old.place && 'region' in old && km(old, loc) < 0.3) {
     loc = { ...loc, place: old.place, region: old.region || '' }; // chưa đi đâu: khỏi hỏi lại tên nơi
   } else if (loc) {
     Object.assign(loc, await placeName(loc.lat, loc.lon));
@@ -125,8 +126,8 @@ function start(userData, changed, isWanted) {
   if (isWanted) wanted = isWanted;
   load();
   if (timer) return;
-  // Dữ liệu bản cũ chưa có cao / thấp trong ngày: lấy lại ngay.
-  const stale = !state.weather || state.weather.hi === undefined || Date.now() - state.weather.at > REFRESH_MS;
+  // Dữ liệu bản cũ (chưa có cao / thấp, hoặc tên nơi theo tỉnh / thành, chưa có src): lấy lại ngay.
+  const stale = !state.weather || state.weather.hi === undefined || !state.weather.src || Date.now() - state.weather.at > REFRESH_MS;
   setTimeout(refresh, stale ? 3000 : REFRESH_MS - (Date.now() - state.weather.at));
   timer = setInterval(refresh, REFRESH_MS);
 }
