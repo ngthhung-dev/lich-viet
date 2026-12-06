@@ -20,18 +20,36 @@ let previewKind: 'desktop' | 'mobile' = 'desktop';
 let previewMode: ThemeMode | null = null;
 /** Thời tiết hiện tại (tiến trình chính gửi sang). Bản xem trước trong Cài đặt dùng dữ liệu mẫu. */
 let wx: Weather | null = null;
-const SAMPLE_WX: Weather = { temp: 28, code: 2, day: true, place: '', at: 0 };
+const SAMPLE_WX: Weather = { temp: 28, code: 2, day: true, hi: 31, lo: 24, place: 'Hà Nội', at: 0 };
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 
-/** Cột thời tiết ở giữa phần đầu: hình mặt trời / trăng / mây, nhiệt độ, mô tả. */
+/** Cột thời tiết ở giữa phần đầu: vị trí, hình mặt trời / trăng / mây + nhiệt độ, mô tả, cao / thấp trong ngày. */
 function weatherBox(w: Weather) {
   const kind = weatherKind(w.code);
   const label = weatherLabel(w.code);
-  const box = h('div', { class: 'w-wx', title: (w.place ? w.place + ' · ' : '') + label },
-    h('div', { class: 'w-wx-ico' }),
-    h('div', { class: 'w-wx-temp' }, `${Math.round(w.temp)}°`),
-    h('div', { class: 'w-wx-label' }, label));
-  (box.firstChild as HTMLElement).innerHTML = weatherSvg(kind, w.day);
-  return box;
+  const place = shortPlace(w.place);
+  const hl = Number.isFinite(w.hi) && Number.isFinite(w.lo);
+  const ico = h('span', { class: 'w-wx-ico' });
+  ico.innerHTML = weatherSvg(kind, w.day);
+  const pin = h('span', { class: 'w-wx-pin' });
+  pin.innerHTML = PIN;
+  return h('div', { class: 'w-wx', title: [w.place, label, hl ? `Cao nhất ${Math.round(w.hi!)}°, thấp nhất ${Math.round(w.lo!)}°` : ''].filter(Boolean).join(' · ') },
+    place ? h('div', { class: 'w-wx-place' }, pin, h('span', null, place)) : null,
+    h('div', { class: 'w-wx-now' }, ico, h('span', { class: 'w-wx-temp' }, `${Math.round(w.temp)}°`)),
+    h('div', { class: 'w-wx-label' }, label),
+    hl ? h('div', { class: 'w-wx-hl' }, arrow(true), `${Math.round(w.hi!)}°`, arrow(false), `${Math.round(w.lo!)}°`) : null);
+}
+
+/** Mũi tên lên (cao nhất) / xuống (thấp nhất). */
+function arrow(up: boolean) {
+  const s = h('span', { class: 'w-wx-arr' });
+  s.innerHTML = `<svg viewBox="0 0 10 12" aria-hidden="true"><path d="${up ? 'M5 1L1 6h2.6v5h2.8V6H9z' : 'M5 11L1 6h2.6V1h2.8v5H9z'}" fill="currentColor"/></svg>`;
+  return s;
+}
+
+/** Tên nơi gọn cho cột hẹp: bỏ chữ "Thành phố" / "Tỉnh" ("Thành phố Hồ Chí Minh" -> "Hồ Chí Minh"). */
+function shortPlace(s?: string): string {
+  return (s ?? '').trim().replace(/^(Thành phố|TP\.?|Tỉnh)\s+/i, '').replace(/\s+City$/i, '');
 }
 
 /** Lớp hạt mưa / tuyết rơi phủ lên phần đầu (chỉ khi trời mưa, dông, tuyết). */
@@ -537,16 +555,22 @@ async function start() {
   // chính báo chỉ dùng khi widget không tự nhận chuột (nằm dưới lớp icon).
   let nativeAt = 0;
   const nativeLive = () => Date.now() - nativeAt < 1500;
+  let lastMove = '';
   root.addEventListener('mousemove', (ev) => {
+    // Bỏ qua sự kiện chuột "giả": khi trang vẽ lại / có hoạt ảnh (hạt mưa), Chromium tự bắn mousemove tại vị trí
+    // chuột cũ. Widget gắn nền không nhận chuột thật nên vị trí cũ đó cứ làm một dòng sáng mãi.
+    const key = `${ev.screenX},${ev.screenY}`;
+    if (key === lastMove || (ev.movementX === 0 && ev.movementY === 0 && lastMove !== '')) return;
+    lastMove = key;
     nativeAt = Date.now();
     const li = (ev.target as HTMLElement).closest<HTMLElement>('.w-item');
     hoverItem(li);
     debugHover('native', ev.clientX, ev.clientY, li);
   });
-  root.addEventListener('mouseleave', () => { if (nativeLive()) { nativeAt = 0; hoverItem(null); } });
+  root.addEventListener('mouseleave', () => { lastMove = ''; if (nativeLive()) { nativeAt = 0; hoverItem(null); } });
   desktop?.onWidgetHover?.((p) => {
     // Chuột đã ra khỏi thẻ: luôn bỏ chọn (widget gắn nền không phải lúc nào cũng nhận được mouseleave).
-    if (!p) { nativeAt = 0; hoverItem(null); return; }
+    if (!p) { nativeAt = 0; lastMove = ''; hoverItem(null); return; }
     if (nativeLive()) return;
     const q = p && toPage(p);
     hoverAt(q);

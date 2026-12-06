@@ -81,7 +81,9 @@ body:not(.embedded) .w-head:has(.w-open) .w-lunarbox { padding-top: 18px; }
   display: flex; align-items: center; gap: 7px;
   padding: 5px 6px; border-radius: 8px;
 }
-.w-item:hover, .w-item.hover { background: var(--w-line); }
+/* Chỉ theo lớp .hover do script đặt (không dùng :hover): widget gắn nền không nhận chuột thật, Chromium giữ
+   trạng thái :hover ở vị trí chuột cũ nên dòng cứ sáng mãi. */
+.w-item.hover { background: var(--w-line); }
 .w-when { flex: none; width: 62px; font-size: 11.5px; color: var(--w-muted); white-space: nowrap; }
 .w-item.today .w-when { color: var(--w-accent); font-weight: 700; }
 .w-ico { flex: none; display: flex; }
@@ -191,15 +193,24 @@ body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w
 @keyframes w-mq { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(var(--mq-dist)); } }
 
 /* Thời tiết: cột giữa ngày dương và ngày âm */
-.w-wx { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 66px; margin: 0 -4px; text-align: center; position: relative; z-index: 1; }
-.w-wx-ico { width: 40px; height: 44px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
+.w-wx { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; margin: 0 -4px; text-align: center; position: relative; z-index: 1; line-height: 1.2; }
+.w-wx-place { display: flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; font-size: 10.5px; font-weight: 600; opacity: .9; }
+.w-wx-place span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-wx-pin { flex: none; width: 10px; height: 10px; display: block; }
+.w-wx-pin svg { width: 100%; height: 100%; display: block; }
+.w-wx-now { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.w-wx-ico { flex: none; width: 34px; height: 37px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
 .w-wx-ico svg { width: 100%; height: 100%; display: block; }
-.w-wx-temp { font-size: 17px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.w-wx-label { font-size: 10.5px; opacity: .85; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-head > .w-date, .w-head > .w-lunarbox, .w-head > .w-open { position: relative; z-index: 1; }
-.w-head.day-top .w-wx { flex-direction: row; width: auto; gap: 6px; margin: 0; }
-.w-head.day-top .w-wx-ico { width: 30px; height: 32px; }
-body.compact .w-wx-ico { width: 32px; height: 34px; }
+.w-wx-temp { font-size: 19px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.w-wx-label, .w-wx-hl { font-size: 10.5px; opacity: .85; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-wx-hl { display: flex; align-items: center; justify-content: center; gap: 1px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.w-wx-arr { width: 8px; height: 10px; display: block; flex: none; }
+.w-wx-arr:not(:first-child) { margin-left: 6px; }
+.w-wx-arr svg { width: 100%; height: 100%; display: block; }
+/* Số ngày ở trên: thời tiết thành một hàng. */
+.w-head.day-top .w-wx { flex-direction: row; width: auto; max-width: 100%; gap: 8px; margin: 0; }
+.w-head.day-top .w-wx-ico { width: 28px; height: 30px; }
+body.compact .w-wx-ico { width: 28px; height: 30px; }
 /* Hạt mưa / tuyết rơi trên nền phần đầu (giống widget thời tiết) */
 .w-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .w-fx i { position: absolute; top: -24px; width: 1.5px; height: 16px; border-radius: 1px; background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, .9)); animation: w-drop linear infinite; transform: rotate(12deg); }
@@ -212,6 +223,6 @@ body.compact .w-wx-ico { width: 32px; height: 34px; }
 @keyframes w-flash { 0%, 91%, 95%, 100% { opacity: 0; } 92% { opacity: .35; } 93% { opacity: .05; } 94% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .w-fx { display: none; } }
 /* Có thời tiết: widget rộng hơn một chút, chữ hai bên giữ trên một dòng */
-#widget.has-wx { width: 372px; }
+#widget.has-wx { width: 390px; }
 .w-head.has-wx:not(.day-top) .w-date, .w-head.has-wx:not(.day-top) .w-lunarbox { flex: 1 1 auto; min-width: 0; }
 .w-head.has-wx .w-wd, .w-head.has-wx .w-my, .w-head.has-wx .w-lmonth, .w-head.has-wx .w-lyear { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

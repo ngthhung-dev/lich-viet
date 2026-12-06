@@ -87,11 +87,14 @@ async function refresh() {
   try {
     const loc = await locate();
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat.toFixed(3)}&longitude=${loc.lon.toFixed(3)}`
-      + '&current=temperature_2m,weather_code,is_day&timezone=auto';
+      + '&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto';
     const j = await getJson(url);
     const c = j.current;
     if (!c || !Number.isFinite(c.temperature_2m)) throw new Error('open-meteo');
-    state.weather = { temp: c.temperature_2m, code: c.weather_code, day: c.is_day === 1, place: loc.place || '', at: Date.now() };
+    const d = j.daily || {};
+    const num = (a) => (Array.isArray(a) && Number.isFinite(a[0]) ? a[0] : undefined);
+    state.weather = { temp: c.temperature_2m, code: c.weather_code, day: c.is_day === 1, hi: num(d.temperature_2m_max), lo: num(d.temperature_2m_min),
+      place: loc.place || '', at: Date.now() };
     save();
     onChange(state.weather);
   } catch (err) {
@@ -106,7 +109,8 @@ function start(userData, changed, isWanted) {
   if (isWanted) wanted = isWanted;
   load();
   if (timer) return;
-  const stale = !state.weather || Date.now() - state.weather.at > REFRESH_MS;
+  // Dữ liệu bản cũ chưa có cao / thấp trong ngày: lấy lại ngay.
+  const stale = !state.weather || state.weather.hi === undefined || Date.now() - state.weather.at > REFRESH_MS;
   setTimeout(refresh, stale ? 3000 : REFRESH_MS - (Date.now() - state.weather.at));
   timer = setInterval(refresh, REFRESH_MS);
 }

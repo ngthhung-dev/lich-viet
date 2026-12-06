@@ -54,6 +54,8 @@ final class Weather {
         double temp;
         int code;
         boolean day;
+        /** Cao nhất / thấp nhất trong ngày (NaN nếu chưa có). */
+        double hi = Double.NaN, lo = Double.NaN;
         String place;
     }
 
@@ -66,6 +68,10 @@ final class Weather {
         n.code = sp.getInt("code", 3);
         n.day = sp.getBoolean("day", true);
         n.place = sp.getString("place", "");
+        if (sp.contains("hi") && sp.contains("lo")) {
+            n.hi = Double.longBitsToDouble(sp.getLong("hi", 0));
+            n.lo = Double.longBitsToDouble(sp.getLong("lo", 0));
+        }
         return n;
     }
 
@@ -103,7 +109,8 @@ final class Weather {
         schedule(app);
         SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
-        boolean stale = now - sp.getLong("at", 0) > REFRESH_MS - 60_000L && now - sp.getLong("tried", 0) > RETRY_MS;
+        // Dữ liệu bản cũ chưa có cao / thấp trong ngày thì cũng lấy lại.
+        boolean stale = (now - sp.getLong("at", 0) > REFRESH_MS - 60_000L || !sp.contains("hi")) && now - sp.getLong("tried", 0) > RETRY_MS;
         // App đang mở + có quyền: định vị lại khi vị trí cũ quá 15 phút hoặc mới chỉ đoán theo IP.
         boolean relocate = foreground && hasPermission(app)
             && (now - sp.getLong("locAt", 0) > 15 * 60_000L || !"device".equals(sp.getString("src", "")));
@@ -158,9 +165,18 @@ final class Weather {
             .putString("place", place).putString("src", src).putLong("locAt", locAt).apply();
 
         String url = String.format(Locale.US,
-            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day&timezone=auto", lat, lon);
-        JSONObject c = new JSONObject(get(url)).getJSONObject("current");
-        sp.edit().putLong("temp", Double.doubleToLongBits(c.getDouble("temperature_2m")))
+            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto", lat, lon);
+        JSONObject j = new JSONObject(get(url));
+        JSONObject c = j.getJSONObject("current");
+        SharedPreferences.Editor ed = sp.edit();
+        JSONObject d = j.optJSONObject("daily");
+        JSONArray hi = d != null ? d.optJSONArray("temperature_2m_max") : null, lo = d != null ? d.optJSONArray("temperature_2m_min") : null;
+        if (hi != null && lo != null && hi.length() > 0 && lo.length() > 0 && !hi.isNull(0) && !lo.isNull(0)) {
+            ed.putLong("hi", Double.doubleToLongBits(hi.getDouble(0))).putLong("lo", Double.doubleToLongBits(lo.getDouble(0)));
+        } else {
+            ed.remove("hi").remove("lo");
+        }
+        ed.putLong("temp", Double.doubleToLongBits(c.getDouble("temperature_2m")))
             .putInt("code", c.getInt("weather_code")).putBoolean("day", c.optInt("is_day", 1) == 1)
             .putLong("at", System.currentTimeMillis()).apply();
     }
@@ -254,6 +270,12 @@ final class Weather {
     }
 
     // ---- Hình và chữ cho widget ----
+
+    /** Tên nơi gọn cho cột hẹp: bỏ chữ "Thành phố" / "Tỉnh" / "City". */
+    static String shortPlace(String s) {
+        if (s == null) return "";
+        return s.trim().replaceFirst("(?i)^(Thành phố|TP\\.?|Tỉnh)\\s+", "").replaceFirst("(?i)\\s+City$", "");
+    }
 
     static String kind(int code) {
         if (code <= 1) return code == 0 ? "clear" : "partly";

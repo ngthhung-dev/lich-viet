@@ -190,10 +190,20 @@ public class LichWidget extends AppWidgetProvider {
                     hv.setTextViewText(R.id.w_wx_temp, Math.round(wx.temp) + "°");
                     String lb = Weather.label(wx.code);
                     hv.setTextViewText(R.id.w_wx_label, lb);
-                    hv.setContentDescription(R.id.w_wx, (wx.place.isEmpty() ? "" : wx.place + " · ") + lb + " " + Math.round(wx.temp) + " độ");
-                    text(hv, R.id.w_wx_temp, st.headText, 1f, 16, st.scale);
+                    String place = Weather.shortPlace(wx.place);
+                    hv.setTextViewText(R.id.w_wx_place, place);
+                    show(hv, R.id.w_wx_place_row, !place.isEmpty());
+                    hv.setInt(R.id.w_wx_pin, "setColorFilter", st.headText | 0xFF000000);
+                    boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
+                    hv.setTextViewText(R.id.w_wx_hl, hl ? "↑" + Math.round(wx.hi) + "°  ↓" + Math.round(wx.lo) + "°" : "");
+                    show(hv, R.id.w_wx_hl, hl);
+                    hv.setContentDescription(R.id.w_wx, (place.isEmpty() ? "" : place + " · ") + lb + " " + Math.round(wx.temp) + " độ"
+                        + (hl ? ", cao nhất " + Math.round(wx.hi) + ", thấp nhất " + Math.round(wx.lo) : ""));
+                    text(hv, R.id.w_wx_temp, st.headText, 1f, top ? 16 : 19, st.scale);
                     text(hv, R.id.w_wx_label, st.headText, 1f, top ? 12 : 10.5f, st.scale);
-                    float icoDp = (top ? 30 : 40) * st.scale;
+                    text(hv, R.id.w_wx_hl, st.headText, 1f, top ? 12 : 10.5f, st.scale);
+                    text(hv, R.id.w_wx_place, st.headText, 1f, top ? 12 : 10.5f, st.scale);
+                    float icoDp = (top ? 28 : 34) * st.scale;
                     if (Build.VERSION.SDK_INT >= 31) {
                         hv.setViewLayoutWidth(R.id.w_wx_ico, icoDp, TypedValue.COMPLEX_UNIT_DIP);
                         hv.setViewLayoutHeight(R.id.w_wx_ico, icoDp * 1.1f, TypedValue.COMPLEX_UNIT_DIP);
@@ -356,7 +366,7 @@ public class LichWidget extends AppWidgetProvider {
     /** Ước lượng chiều cao phần đầu (dp) để vẽ ảnh nền đúng tỉ lệ. */
     private static float headHeightDp(Style st, boolean top, boolean wx) {
         float solar = (st.shows("weekday") ? 18 : 0) + (st.shows("day") ? 52 : 0) + (st.shows("month") ? 18 : 0);
-        if (wx) solar = top ? solar + 38 : Math.max(solar, 44 + 18 + 16);
+        if (wx) solar = top ? solar + 38 : Math.max(solar, 14 + 38 + 15 + 15);
         float lunar = st.shows("lunar") ? (top ? 30 : 36 + 23 + 17) : 0;
         float pad = st.compact ? 16 : 24;
         return pad + (top ? solar + (lunar > 0 ? 7 + lunar : 0) : Math.max(solar, lunar)) * st.scale;

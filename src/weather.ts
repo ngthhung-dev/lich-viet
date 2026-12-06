@@ -11,6 +11,9 @@ export interface Weather {
   code: number;
   /** Ban ngày (mặt trời) hay ban đêm (mặt trăng). */
   day: boolean;
+  /** Nhiệt độ cao nhất / thấp nhất trong ngày (dự báo), °C. */
+  hi?: number;
+  lo?: number;
   /** Tên nơi (thành phố / quận), có thể trống. */
   place?: string;
   /** Thời điểm lấy dữ liệu (ms). */
