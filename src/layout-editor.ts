@@ -25,8 +25,35 @@ addEventListener('message', (ev: MessageEvent) => {
   if (!f) return;
   if (ev.data?.type === 'lich-preview-ready') post(f);
   else if (ev.data?.type === 'lich-preview-size') {
-    f.style.width = `${ev.data.width}px`;
-    f.style.height = `${ev.data.height}px`;
+    f.dataset.w = String(ev.data.width);
+    f.dataset.h = String(ev.data.height);
+    fit(f);
+  }
+});
+
+/**
+ * Widget có bề rộng cố định (rộng hơn khi có cột thời tiết): khung xem trước hẹp hơn thì thu nhỏ cả widget
+ * cho nằm trọn và căn giữa, thay vì để khung cắt mất bên phải.
+ */
+function fit(f: HTMLIFrameElement) {
+  const w = Number(f.dataset.w), hgt = Number(f.dataset.h);
+  const holder = f.parentElement as HTMLElement | null;
+  const box = holder?.parentElement as HTMLElement | null;
+  if (!w || !hgt || !holder || !box) return;
+  const cs = getComputedStyle(box);
+  const avail = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  const k = avail > 0 ? Math.min(1, avail / w) : 1;
+  f.style.width = `${w}px`;
+  f.style.height = `${hgt}px`;
+  f.style.transform = k < 1 ? `scale(${k})` : '';
+  holder.style.width = `${Math.floor(w * k)}px`;
+  holder.style.height = `${Math.ceil(hgt * k)}px`;
+}
+
+const refit = new ResizeObserver((entries) => {
+  for (const e of entries) {
+    const f = e.target.querySelector<HTMLIFrameElement>('.w-preview');
+    if (f) fit(f);
   }
 });
 
@@ -35,7 +62,9 @@ export function widgetPreview(kind: 'desktop' | 'mobile'): HTMLElement {
   const f = h('iframe', { class: 'w-preview', src: 'widget.html?preview=1', title: 'Xem trước widget', tabindex: -1 }) as HTMLIFrameElement;
   f.dataset.kind = kind;
   frames.add(f);
-  return h('div', { class: 'w-preview-box' }, h('span', { class: 'muted small-note' }, 'Xem trước'), f);
+  const box = h('div', { class: 'w-preview-box' }, h('span', { class: 'muted small-note' }, 'Xem trước'), h('div', { class: 'w-preview-fit' }, f));
+  refit.observe(box);
+  return box;
 }
 
 interface Opts {
