@@ -57,10 +57,6 @@ export const HOLIDAYS: Holiday[] = [
   { id: 'giaothua', name: 'Giao thừa (Tất niên)', calendar: 'special', day: 0, month: 0, dayOff: true, major: true },
 ];
 
-export function holidayById(id: string): Holiday | undefined {
-  return HOLIDAYS.find((h) => h.id === id);
-}
-
 /** Các ngày lễ rơi vào ngày dương dd/mm/yy. */
 export function holidaysOn(dd: number, mm: number, yy: number): Holiday[] {
   const lunar = solarToLunar(dd, mm, yy);
@@ -73,23 +69,6 @@ export function holidaysOn(dd: number, mm: number, yy: number): Holiday[] {
       const nl = solarToLunar(next.day, next.month, next.year);
       if (nl.day === 1 && nl.month === 1) out.push(h);
     }
-  }
-  return out;
-}
-
-/** Ngày dương của ngày lễ trong năm dương `year` (ngày lễ âm có thể rơi vào năm âm year-1 hoặc year). */
-export function holidayDatesInSolarYear(h: Holiday, year: number): { day: number; month: number; year: number }[] {
-  if (h.calendar === 'solar') return [{ day: h.day, month: h.month, year }];
-  const out: { day: number; month: number; year: number }[] = [];
-  for (const ly of [year - 1, year]) {
-    let d;
-    if (h.calendar === 'lunar') {
-      d = lunarToSolar(h.day, h.month, ly);
-    } else {
-      const tet = lunarToSolar(1, 1, ly + 1);
-      if (tet) d = jdToDate(jdFromDate(tet.day, tet.month, tet.year) - 1);
-    }
-    if (d && d.year === year) out.push(d);
   }
   return out;
 }

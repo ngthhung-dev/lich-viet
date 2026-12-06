@@ -23,11 +23,15 @@ type FB = {
   fs: typeof import('firebase/firestore');
 };
 
+/** Ghi nhớ máy có đang đăng nhập không, để lần mở sau biết có cần nạp Firebase ngay. */
+const SESSION_KEY = 'lichviet.cloudSession';
+
 const VI_ERRORS: Record<string, string> = {
   'auth/invalid-email': 'Email không hợp lệ.',
   'auth/missing-email': 'Hãy nhập email.',
   'auth/missing-password': 'Hãy nhập mật khẩu.',
   'auth/invalid-credential': 'Sai email hoặc mật khẩu.',
+  'auth/invalid-login-credentials': 'Sai email hoặc mật khẩu.',
   'auth/wrong-password': 'Sai email hoặc mật khẩu.',
   'auth/user-not-found': 'Chưa có tài khoản với email này.',
   'auth/email-already-in-use': 'Email này đã có tài khoản, hãy đăng nhập.',
@@ -53,6 +57,7 @@ export class CloudSync {
   readonly available = !!FIREBASE_CONFIG;
   status: SyncStatus = { phase: FIREBASE_CONFIG ? 'signed-out' : 'off' };
   private fb?: FB;
+  private loading?: Promise<void>;
   private auth?: import('firebase/auth').Auth;
   private db?: import('firebase/firestore').Firestore;
   private uid?: string;
@@ -78,36 +83,53 @@ export class CloudSync {
     this.onStatus(this.status);
   }
 
-  /** Nạp Firebase (chỉ khi đã cấu hình) và theo dõi trạng thái đăng nhập. */
+  /**
+   * Khởi động đồng bộ. Firebase (~750 KB) chỉ được nạp khi máy đang có phiên đăng nhập;
+   * chưa đăng nhập thì để dành tới lúc người dùng gõ email hoặc bấm Đăng nhập / Tạo tài khoản,
+   * cho app mở nhanh hơn.
+   */
   async init() {
     if (!FIREBASE_CONFIG) return;
-    const d = this.getData();
-    if (d.sync) this.set({ phase: 'connecting', email: d.sync.email });
-    const [app, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
-    this.fb = { app, auth, fs };
-    const fbApp = app.initializeApp(FIREBASE_CONFIG);
-    this.auth = auth.initializeAuth(fbApp, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
-    this.db = fs.initializeFirestore(fbApp, { localCache: fs.memoryLocalCache() });
-    this.auth.languageCode = 'vi';
-    auth.onAuthStateChanged(this.auth, (user) => {
-      if (!user) this.stop(false);
-      else if (!user.emailVerified) this.waitVerify(user.email ?? undefined);
-      else this.start(user.uid, user.email ?? undefined);
-    });
     window.addEventListener('online', () => this.schedulePush(500));
     // Người dùng bấm liên kết xác thực trong email rồi quay lại app: tự kiểm tra lại.
     window.addEventListener('focus', () => { if (this.status.phase === 'unverified') this.checkVerified().catch(() => {}); });
+    const d = this.getData();
+    if (d.sync) this.set({ phase: 'connecting', email: d.sync.email });
+    // SESSION_KEY: '1' có phiên, '0' không có; chưa từng ghi (bản cũ) thì nạp để kiểm tra một lần.
+    if (d.sync || localStorage.getItem(SESSION_KEY) !== '0') await this.load();
+  }
+
+  /** Nạp Firebase một lần (gọi lại nhiều lần vẫn chỉ nạp một lần). */
+  load(): Promise<void> {
+    this.loading ??= (async () => {
+      const [app, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
+      this.fb = { app, auth, fs };
+      const fbApp = app.initializeApp(FIREBASE_CONFIG!);
+      this.auth = auth.initializeAuth(fbApp, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] });
+      this.db = fs.initializeFirestore(fbApp, { localCache: fs.memoryLocalCache() });
+      this.auth.languageCode = 'vi';
+      await new Promise<void>((ready) => {
+        auth.onAuthStateChanged(this.auth!, (user) => {
+          try { localStorage.setItem(SESSION_KEY, user ? '1' : '0'); } catch { /* bỏ qua */ }
+          if (!user) this.stop(false);
+          else if (!user.emailVerified) this.waitVerify(user.email ?? undefined);
+          else this.start(user.uid, user.email ?? undefined);
+          ready();
+        });
+      });
+    })().catch((err) => { this.loading = undefined; throw err; });
+    return this.loading;
   }
 
   async signIn(email: string, password: string) {
-    if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
-    await this.fb.auth.signInWithEmailAndPassword(this.auth, email.trim(), password);
+    await this.load();
+    await this.fb!.auth.signInWithEmailAndPassword(this.auth!, email.trim(), password);
   }
 
   async signUp(email: string, password: string) {
-    if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
-    const cred = await this.fb.auth.createUserWithEmailAndPassword(this.auth, email.trim(), password);
-    await this.fb.auth.sendEmailVerification(cred.user);
+    await this.load();
+    const cred = await this.fb!.auth.createUserWithEmailAndPassword(this.auth!, email.trim(), password);
+    await this.fb!.auth.sendEmailVerification(cred.user);
   }
 
   /** Gửi lại email xác thực cho tài khoản đang đăng nhập (chưa xác thực). */
@@ -144,8 +166,8 @@ export class CloudSync {
   }
 
   async resetPassword(email: string) {
-    if (!this.fb || !this.auth) throw new Error('Chưa sẵn sàng');
-    await this.fb.auth.sendPasswordResetEmail(this.auth, email.trim());
+    await this.load();
+    await this.fb!.auth.sendPasswordResetEmail(this.auth!, email.trim());
   }
 
   async signOut() {
@@ -206,6 +228,8 @@ export class CloudSync {
     if (!switching) {
       const d = this.getData();
       if (d.sync) { d.sync = undefined; this.persist(); }
+      // Đang ở trạng thái chưa đăng nhập rồi thì không vẽ lại thẻ (tránh nháy khi vừa nạp Firebase).
+      if (this.status.phase === 'signed-out' && !this.status.email) return;
       this.set({ phase: 'signed-out', email: undefined, message: undefined, lastSync: undefined });
     }
   }

@@ -11,7 +11,7 @@ import {
   isRepeating, noteOccursOn, nextNoteDate, noteRepeatLabel,
 } from './reminders.ts';
 import {
-  uid, pad, isoDate, parseIso, DATA_VERSION, cleanTimes, eventTimes, noteTimes, noteLeads, leadLabel, MAX_LEAD, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
+  uid, pad, isoDate, parseIso, DATA_VERSION, normalize, cleanTimes, eventTimes, noteTimes, noteLeads, leadLabel, MAX_LEAD, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
   type NoteRepeat, type NoteRepeatKind, type Priority, PRIORITY_LABEL,
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission, type WidgetPrefs } from './platform.ts';
@@ -839,10 +839,12 @@ function renderNotesView() {
     ),
     h('div', { class: 'quick card' }, icon('plus', 18), quick),
     h('div', { class: 'filters' },
-      filterBtn('open', `Chưa xong (${counts.open})`),
-      filterBtn('important', `Quan trọng (${counts.important})`),
-      filterBtn('done', `Đã xong (${counts.done})`),
-      filterBtn('all', 'Tất cả'),
+      h('div', { class: 'pills' },
+        filterBtn('open', `Chưa xong (${counts.open})`),
+        filterBtn('important', `Quan trọng (${counts.important})`),
+        filterBtn('done', `Đã xong (${counts.done})`),
+        filterBtn('all', 'Tất cả'),
+      ),
       h('div', { class: 'search' }, icon('search', 16), search),
     ),
     notesList(),
@@ -1491,12 +1493,26 @@ function renderSyncCard(): HTMLElement {
       }
     };
     pass.addEventListener('keydown', (e) => { if (e.key === 'Enter') run('in', loginBtn); });
+    email.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pass.focus(); } });
+    // Người dùng bắt đầu gõ: nạp sẵn Firebase trong lúc gõ để bấm Đăng nhập không phải chờ.
+    const warm = () => { cloud!.load().catch(() => {}); };
+    email.addEventListener('focus', warm, { once: true });
+    pass.addEventListener('focus', warm, { once: true });
+    const eye = h('button', { type: 'button', class: 'pass-eye', title: 'Hiện mật khẩu', 'aria-label': 'Hiện mật khẩu' }, icon('eye', 17));
+    eye.addEventListener('click', () => {
+      const show = pass.type === 'password';
+      pass.type = show ? 'text' : 'password';
+      eye.replaceChildren(icon(show ? 'eyeOff' : 'eye', 17));
+      eye.title = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+      eye.setAttribute('aria-label', eye.title);
+      pass.focus();
+    });
     const loginBtn = h('button', { class: 'btn', onclick: () => run('in', loginBtn) }, icon('login', 17), h('span', null, 'Đăng nhập'));
     const signupBtn = h('button', { class: 'btn outline', onclick: () => run('up', signupBtn) }, icon('userPlus', 17), h('span', null, 'Tạo tài khoản'));
     const resetBtn = h('button', { class: 'link-btn', title: 'Gửi email đặt lại mật khẩu tới địa chỉ đã nhập', onclick: () => run('reset', resetBtn) }, icon('key', 15), h('span', null, 'Quên mật khẩu?'));
     card.append(
       h('p', { class: 'muted' }, 'Đăng nhập để đồng bộ ngày quan trọng, nhắc nhở và cài đặt nhắc giữa máy tính và điện thoại. Không đăng nhập thì dữ liệu chỉ lưu trên máy này.'),
-      h('div', { class: 'sync-form' }, email, pass),
+      h('div', { class: 'sync-form' }, email, h('div', { class: 'pass-wrap' }, pass, eye)),
       msg,
       h('div', { class: 'day-actions sync-actions btn-pair' }, loginBtn, signupBtn),
       h('div', { class: 'sync-forgot' }, resetBtn),
@@ -1584,9 +1600,11 @@ async function importData() {
     try {
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.events) || !Array.isArray(parsed.notes)) throw new Error('sai định dạng');
-      confirmDialog(`Khôi phục ${parsed.events.length} ngày quan trọng và ${parsed.notes.length} nhắc nhở? Dữ liệu hiện tại sẽ bị thay thế.`, () => {
-        const fired = data.fired;
-        data = { ...data, ...parsed, settings: { ...data.settings, ...(parsed.settings ?? {}) }, fired, version: DATA_VERSION };
+      // Chuẩn hóa như lúc mở app (bỏ mục hỏng, thêm trường thiếu); giữ phiên đồng bộ và lịch sử đã nhắc của máy này.
+      const n = normalize({ ...parsed, sync: undefined });
+      confirmDialog(`Khôi phục ${n.events.length} ngày quan trọng và ${n.notes.length} nhắc nhở? Dữ liệu hiện tại sẽ bị thay thế.`, () => {
+        data = { ...n, settings: { ...data.settings, ...(parsed.settings ?? {}) }, fired: data.fired, sync: data.sync, version: DATA_VERSION };
+        migrateZeroRows(data.settings);
         changed();
         toast('Đã khôi phục');
       });
