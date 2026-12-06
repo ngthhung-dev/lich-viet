@@ -291,7 +291,7 @@ function createWidget() {
   }
   widget.on('moved', () => {
     if (embedder.isEmbedded(widget)) return;
-    const { x, y } = snapWidget(widget.getBounds());
+    const { x, y } = widget.getBounds(); // thả ở đâu nằm đúng đó (không tự hít vào mép màn hình)
     saveWidgetPrefs({ ...widgetPrefs(), x, y });
   });
   hookWidgetRightClick(widget);
@@ -381,18 +381,6 @@ ipcMain.on('widget:bounds', (e, b) => {
   widgetHeight = r.height;
   sizeWidget(() => widget.setBounds(r));
 });
-/** Thả widget gần mép vùng làm việc của màn hình (≤ 16px) thì hít mép thẻ sát vào mép đó. */
-function snapWidget(b) {
-  const wa = screen.getDisplayMatching(b).workArea;
-  const i = widgetInset, S = 16;
-  let { x, y } = b;
-  if (Math.abs(x + i.l - wa.x) <= S) x = wa.x - i.l;
-  else if (Math.abs(x + b.width - i.r - (wa.x + wa.width)) <= S) x = wa.x + wa.width - b.width + i.r;
-  if (Math.abs(y + i.t - wa.y) <= S) y = wa.y - i.t;
-  else if (Math.abs(y + b.height - i.b - (wa.y + wa.height)) <= S) y = wa.y + wa.height - b.height + i.b;
-  if (x !== b.x || y !== b.y) widget.setPosition(x, y);
-  return { x, y };
-}
 
 ipcMain.on('widget:resize', (e, height, width, inset) => {
   if (!widget || widget.isDestroyed() || e.sender !== widget.webContents) return;
