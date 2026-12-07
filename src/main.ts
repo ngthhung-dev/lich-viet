@@ -1491,18 +1491,20 @@ function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
       h('input', { type: 'radio', name: 'wmode', checked: p.mode === m, disabled: !p.enabled || (m === 'desktop' && !p.embedSupported), onchange: () => set({ mode: m }) }),
       h('span', null, label, h('small', { class: 'muted block' }, note)));
   const top = h('input', { type: 'checkbox', checked: p.onTop, disabled: !p.enabled || p.mode !== 'float', onchange: () => set({ onTop: top.checked }) });
+  const isFit = !p.w && !p.h;
+  const fit = h('input', { type: 'checkbox', checked: isFit, disabled: !p.enabled, onchange: () => set({ fit: fit.checked }) });
   body.replaceChildren(
     h('label', { class: 'check' }, on, 'Hiện widget'),
     mode('desktop', 'Gắn vào màn hình nền', 'Nằm dưới các icon, không bị ẩn khi bấm Show desktop (Win+D). Muốn dời chỗ thì bấm "Đổi vị trí".'),
     mode('float', 'Cửa sổ nổi', 'Kéo phần đầu để dời chỗ, bấm vào để mở app; bị ẩn khi bấm Show desktop.'),
     h('label', { class: 'check sub' }, top, 'Luôn nằm trên các cửa sổ khác'),
-    h('div', { class: 'w-box-row' },
-      h('span', null, 'Khung widget'),
-      h('b', null, p.w || p.h ? `${p.w ? `rộng ${p.w}` : 'rộng tự động'}, ${p.h ? `cao ${p.h}` : 'cao tự động'}` : 'Tự vừa nội dung'),
-      p.w || p.h ? h('button', { class: 'btn outline small', disabled: !p.enabled, onclick: () => set({ w: null, h: null }) }, 'Tự vừa nội dung') : null),
-    h('p', { class: 'muted small-note' }, p.mode === 'float'
-      ? 'Kéo cạnh hoặc góc widget để đổi rộng / cao.'
-      : 'Bấm "Đổi vị trí", rồi kéo cạnh hoặc góc widget để đổi rộng / cao.'),
+    h('label', { class: 'check' }, fit, 'Khung tự vừa nội dung',
+      !isFit ? h('small', { class: 'muted' }, ` (đang cố định: ${p.w ? `rộng ${p.w}` : 'rộng tự động'}, ${p.h ? `cao ${p.h}` : 'cao tự động'})`) : null),
+    h('p', { class: 'muted small-note' }, isFit
+      ? 'Bật: widget tự co giãn theo nội dung. Tắt: giữ khung hiện tại, danh sách dài hơn khung thì cuộn.'
+      : p.mode === 'float'
+        ? 'Kéo cạnh hoặc góc widget để đổi rộng / cao; danh sách dài hơn khung thì cuộn.'
+        : 'Bấm "Đổi vị trí", rồi kéo cạnh hoặc góc widget để đổi rộng / cao; danh sách dài hơn khung thì cuộn.'),
     widgetSizeEditor('desktop', !!p.h),
     h('p', { class: 'muted small-note' }, 'Màu nền, độ trong suốt và màu chữ của widget chỉnh ở thẻ Màu sắc → Widget.'),
     widgetMenuEditor(),

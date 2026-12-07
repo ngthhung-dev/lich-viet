@@ -354,7 +354,16 @@ function setWidget(change) {
 }
 
 ipcMain.handle('widget:get', () => publicPrefs());
+/** Tắt "tự vừa nội dung": giữ đúng khung thẻ đang hiện làm khung cố định. */
+function currentCard() {
+  if (!widget || widget.isDestroyed()) return { w: 360, h: 420 };
+  // Theo cỡ widget tự báo (cửa sổ gắn nền có thể rộng hơn thẻ), trừ lề trong suốt quanh thẻ.
+  const i = widgetInset;
+  return { w: cardSize(widgetWidth - i.l - i.r, 'w'), h: cardSize(widgetHeight - i.t - i.b, 'h') };
+}
+
 ipcMain.handle('widget:set', (_e, c) => setWidget({
+  ...(c?.fit === true ? { w: null, h: null } : c?.fit === false ? currentCard() : {}),
   ...(typeof c?.enabled === 'boolean' ? { enabled: c.enabled } : {}),
   ...(c?.mode === 'desktop' || c?.mode === 'float' ? { mode: c.mode } : {}),
   ...(typeof c?.onTop === 'boolean' ? { onTop: c.onTop } : {}),

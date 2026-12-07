@@ -546,7 +546,7 @@ function customMenu(item: ItemFn): MenuSpec[] {
       item(`${Math.round(v * 100)}%`, 'radioOn', () => setSize({ scale: v }), { type: 'radio', checked: Math.abs(size.scale - v) < 0.01 })) },
     { label: 'Số dòng sắp tới', icon: 'rows', submenu: [3, 5, 7, 10, 15, 20].map((v) =>
       item(`${v} dòng`, 'radioOn', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
-    ...(prefs?.w || prefs?.h ? [item('Khung tự vừa nội dung', 'fit', () => desktop!.widgetSet?.({ w: null, h: null }))] : []),
+    item('Khung tự vừa nội dung', 'checkOn', () => desktop!.widgetSet?.({ fit: !!(prefs?.w || prefs?.h) }), { type: 'checkbox', checked: !prefs?.w && !prefs?.h }),
   ];
 }
 
