@@ -123,3 +123,14 @@ test('Sắp tới: có cả ghi chú / nhắc nhở, việc lặp chỉ hiện l
     ['Training Claude', 4, '09:00'],
   ]);
 });
+
+test('Widget: đủ số dòng đã chọn dù việc nằm xa hơn 30 ngày; gói Android có việc xa', async () => {
+  const { widgetItems, androidWidgetPayload } = await import('../src/widget-data.ts');
+  const data = emptyData();
+  data.notes = Array.from({ length: 12 }, (_, i) => ({ ...note(`2027-0${1 + (i % 6)}-1${Math.floor(i / 6)}`), id: 'x' + i, text: 'Việc ' + i }));
+  const now = new Date(2026, 11, 7, 10, 0);
+  assert.equal(widgetItems(data, now, 365, 10).length, 10);
+  assert.equal(widgetItems(data, now, 30, 10).length < 10, true, 'chỉ 30 ngày thì không đủ (lỗi cũ)');
+  const items = JSON.parse(androidWidgetPayload(data, now)).items as { id: string }[];
+  assert.ok(items.length >= 20, 'đủ 20 dòng (tối đa) cho widget Android');
+});

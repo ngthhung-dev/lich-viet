@@ -136,8 +136,8 @@ export interface WidgetSize { scale: number; rows: number }
 export const WIDGET_SIZE_DESKTOP: WidgetSize = { scale: 1, rows: 7 };
 export const WIDGET_SIZE_MOBILE: WidgetSize = { scale: 1, rows: 5 };
 export const SIZE_LIMITS = {
-  desktop: { scale: [0.7, 1.8], rows: [1, 15] },
-  mobile: { scale: [0.8, 1.5], rows: [1, 8] },
+  desktop: { scale: [0.7, 1.8], rows: [1, 20] },
+  mobile: { scale: [0.8, 1.5], rows: [1, 20] },
 } as const;
 
 export function widgetSize(v: Partial<WidgetSize> | undefined, kind: 'desktop' | 'mobile'): WidgetSize {

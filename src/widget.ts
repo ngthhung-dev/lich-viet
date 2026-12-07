@@ -102,8 +102,9 @@ function render() {
   // Khung người dùng kéo (DIP màn hình); khi đang kéo thì dùng kích thước tạm.
   const boxW = preview ? null : drag?.w ?? prefs?.w ?? null;
   const boxH = preview ? null : drag?.h ?? prefs?.h ?? null;
-  const rows = boxH ? 30 : size.rows; // khung cố định: đủ việc 30 ngày, danh sách cuộn trong khung
-  const items = rows && show('list') ? widgetItems(data, now, 30, rows) : [];
+  // Đúng số dòng người dùng chọn (tìm xa tới 1 năm cho đủ); khung cố định thấp hơn thì danh sách cuộn trong khung.
+  const rows = size.rows;
+  const items = rows && show('list') ? widgetItems(data, now, 365, rows) : [];
   const floating = preview || !prefs || prefs.mode === 'float' || prefs.moving;
   document.body.classList.toggle('floating', floating && !preview);
   document.body.classList.toggle('moving', !!prefs?.moving && !preview);
@@ -147,7 +148,7 @@ function render() {
           // Không hiện thanh cuộn: chỉ có mũi tên báo còn nội dung phía trên / dưới (bấm để cuộn một trang).
           h('button', { class: 'w-more up', title: 'Cuộn lên', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(-1); } }, icon('up', 14)),
           h('button', { class: 'w-more down', title: 'Cuộn xuống', tabindex: -1, onclick: (e: Event) => { e.stopPropagation(); scrollPage(1); } }, icon('down', 14)))
-        : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay nhắc nhở nào trong 30 ngày tới.'),
+        : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay nhắc nhở nào trong 1 năm tới.'),
     ].filter((x) => !!x) as HTMLElement[]),
   };
   const body = lay.order.map((p) => parts[p]).filter((x) => !!x) as HTMLElement[];
@@ -528,7 +529,6 @@ function customMenu(item: ItemFn): MenuSpec[] {
   }), { type: 'checkbox', checked: !lay.hide.includes(key) });
   const [lo, hi] = SIZE_LIMITS.desktop.scale;
   const scales = [0.8, 0.9, 1, 1.15, 1.3, 1.5].filter((v) => v >= lo && v <= hi);
-  const fixedH = !!prefs?.h;
   return [
     toggle('head', 'Ngày hôm nay'),
     toggle('lunar', 'Ngày âm lịch'),
@@ -544,7 +544,7 @@ function customMenu(item: ItemFn): MenuSpec[] {
       item(l, 'radioOn', () => setLay({ dayPos: v }), { type: 'radio', checked: lay.dayPos === v })) },
     { label: 'Cỡ chữ', icon: 'textSize', submenu: scales.map((v) =>
       item(`${Math.round(v * 100)}%`, 'radioOn', () => setSize({ scale: v }), { type: 'radio', checked: Math.abs(size.scale - v) < 0.01 })) },
-    { label: 'Số dòng sắp tới', icon: 'rows', enabled: !fixedH, submenu: [3, 5, 7, 10, 15].map((v) =>
+    { label: 'Số dòng sắp tới', icon: 'rows', submenu: [3, 5, 7, 10, 15, 20].map((v) =>
       item(`${v} dòng`, 'radioOn', () => setSize({ rows: v }), { type: 'radio', checked: size.rows === v })) },
     ...(prefs?.w || prefs?.h ? [item('Khung tự vừa nội dung', 'fit', () => desktop!.widgetSet?.({ w: null, h: null }))] : []),
   ];

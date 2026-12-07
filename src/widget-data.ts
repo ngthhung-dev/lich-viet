@@ -1,5 +1,5 @@
 // Dữ liệu cho widget (Windows và Android): hôm nay + các việc sắp tới (ngày nhớ, ghi chú, ngày lễ).
-import { resolveColors, widgetSize, widgetLayout, WIDGET_TOKENS } from './theme.ts';
+import { resolveColors, widgetSize, widgetLayout, WIDGET_TOKENS, SIZE_LIMITS } from './theme.ts';
 import { solarToLunar, yearCanChi, dayCanChi, jdFromDate, jdToDate, lunarMonthName } from './lunar.ts';
 import { holidaysOn } from './holidays.ts';
 import { dayInfo, eventOccursOn, eventAge, noteOccursOn, isRepeating } from './reminders.ts';
@@ -59,15 +59,15 @@ export function widgetToday(now = new Date()): WidgetToday {
   };
 }
 
-/** Các việc trong `days` ngày tới, sắp theo ngày/giờ; tối đa `max` mục. Ngày lễ chỉ lấy ngày lễ lớn. */
-export function widgetItems(data: AppData, now = new Date(), days = 30, max = 12, dedupe = true): WidgetItem[] {
+/** Các việc trong `days` ngày tới (bắt đầu từ ngày thứ `from`), sắp theo ngày/giờ; tối đa `max` mục. Ngày lễ chỉ lấy ngày lễ lớn. */
+export function widgetItems(data: AppData, now = new Date(), days = 30, max = 12, dedupe = true, from = 0): WidgetItem[] {
   const startJd = jdFromDate(now.getDate(), now.getMonth() + 1, now.getFullYear());
   const nowHm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const out: WidgetItem[] = [];
   // Việc lặp (tập thể dục hằng ngày, giỗ hằng tháng…) chỉ hiện lần gần nhất để danh sách không bị lấp đầy.
   const seen = new Set<string>();
   const once = (key: string) => !dedupe || (seen.has(key) ? false : (seen.add(key), true));
-  for (let i = 0; i <= days && out.length < max * 3; i++) {
+  for (let i = from; i <= days && out.length < max * 3; i++) {
     const t = jdToDate(startJd + i);
     const d = dayInfo(t.day, t.month, t.year);
     const iso = isoDate(t.day, t.month, t.year);
@@ -112,7 +112,8 @@ export function widgetWhen(it: WidgetItem): string {
 
 /** Gói dữ liệu cho widget Android: việc trong 45 ngày tới (cả các lần lặp) + tên ngày lễ theo ngày. */
 export function androidWidgetPayload(data: AppData, now = new Date()): string {
-  const items = widgetItems(data, now, 45, 80, false).map(({ offset: _o, ...rest }) => rest);
+  // 45 ngày đầu: mọi lần lặp (widget tự bỏ lần đã qua khi app lâu chưa mở); xa hơn tới 1 năm: mỗi việc một lần, đủ số dòng người dùng chọn.
+  const items = [...widgetItems(data, now, 45, 80, false), ...widgetItems(data, now, 365, SIZE_LIMITS.mobile.rows[1], true, 46)].map(({ offset: _o, ...rest }) => rest);
   const holidays: Record<string, string[]> = {};
   const startJd = jdFromDate(now.getDate(), now.getMonth() + 1, now.getFullYear());
   for (let i = 0; i <= 45; i++) {

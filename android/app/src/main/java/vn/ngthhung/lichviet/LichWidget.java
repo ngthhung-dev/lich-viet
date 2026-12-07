@@ -46,7 +46,7 @@ public class LichWidget extends AppWidgetProvider {
     static final String KEY = "payload";
     private static final String[] WEEKDAYS = {"Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
     private static final String[] WD_SHORT = {"CN", "T2", "T3", "T4", "T5", "T6", "T7"};
-    private static final int ROWS = 8;
+    private static final int ROWS = 20;
 
     /** Cỡ nhỏ chỉ hiện ngày; lớp con ghi đè. */
     protected boolean large() { return true; }
@@ -280,13 +280,13 @@ public class LichWidget extends AppWidgetProvider {
             text(t, R.id.w_sec, st.muted, 1f, 11, st.scale);
             v.addView(R.id.w_parts, t);
         }
-        // Android 12+: danh sách cuộn được trong khung widget (như widget Windows khi khung cố định): tối đa 30 việc.
+        // Android 12+: danh sách cuộn được trong khung widget (như widget Windows khi khung cố định): đúng số dòng người dùng chọn.
         boolean scroll = Build.VERSION.SDK_INT >= 31;
         List<JSONObject> rows = new ArrayList<>();
         if (payload != null) {
             JSONArray items = payload.optJSONArray("items");
             Set<String> seen = new HashSet<>();
-            for (int i = 0; items != null && i < items.length() && rows.size() < (scroll ? 30 : Math.min(ROWS, st.rows)); i++) {
+            for (int i = 0; items != null && i < items.length() && rows.size() < Math.min(ROWS, st.rows); i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null) continue;
                 String date = it.optString("date");

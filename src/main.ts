@@ -1552,8 +1552,8 @@ function widgetSizeEditor(kind: 'desktop' | 'mobile', fixedHeight = false) {
   };
   return h('div', null,
     slider('Cỡ chữ', lim.scale[0] * 100, lim.scale[1] * 100, 5, Math.round(cur.scale * 100), (v) => `${v}%`, (v) => save({ scale: v / 100 })),
-    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => String(v), (v) => save({ rows: v }), fixedHeight),
-    fixedHeight ? h('p', { class: 'muted small-note' }, 'Đang dùng chiều cao đã kéo: nhiều việc hơn chỗ hiện thì lăn chuột trên danh sách để cuộn (có mũi tên báo còn nội dung).') : null,
+    slider('Số dòng sắp tới', lim.rows[0], lim.rows[1], 1, cur.rows, (v) => String(v), (v) => save({ rows: v })),
+    fixedHeight ? h('p', { class: 'muted small-note' }, 'Đang dùng chiều cao đã kéo: số dòng nhiều hơn chỗ hiện thì lăn chuột trên danh sách để cuộn (có mũi tên báo còn nội dung).') : null,
   );
 }
 
