@@ -530,8 +530,8 @@ function renderUpcoming(): HTMLElement {
       ? h('div', { class: 'up-list' }, list.map((u) =>
         h('button', { class: 'up-row', onclick: () => selectDay(u.date) },
           h('span', { class: 'up-when' + (u.offset === 0 ? ' now' : '') }, u.offset === 0 ? 'Hôm nay' : u.offset === 1 ? 'Ngày mai' : `${u.offset} ngày`),
-          h('span', { class: 'up-label ' + u.kind }, u.label),
-          h('span', { class: 'up-date' }, `${u.date.day}/${u.date.month} · ${u.date.lunar.day}/${u.date.lunar.month} âm`),
+          h('span', { class: 'up-label ' + u.kind }, u.kind === 'note' ? icon('bell', 14) : null, u.label),
+          h('span', { class: 'up-date' }, `${u.time ? u.time + ' · ' : ''}${u.date.day}/${u.date.month} · ${u.date.lunar.day}/${u.date.lunar.month} âm`),
         )))
       : h('p', { class: 'muted' }, `Không có sự kiện nào trong ${span === 45 ? '45 ngày' : '1 năm'} tới.`),
     moreBtn || lessBtn ? h('div', { class: 'up-more btn-pair' }, moreBtn, lessBtn) : null,

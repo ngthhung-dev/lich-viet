@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { remindersBetween, eventOccursOn, dayInfo, noteOccursOn, nextNoteDate, noteRepeatLabel } from '../src/reminders.ts';
+import { remindersBetween, eventOccursOn, dayInfo, noteOccursOn, nextNoteDate, noteRepeatLabel, upcoming } from '../src/reminders.ts';
 import { emptyData, type PersonalEvent, type Note, type NoteRepeat } from '../src/model.ts';
 
 const note = (date: string, repeat?: NoteRepeat): Note => ({
@@ -106,4 +106,20 @@ test('Ghi chú lặp nhắc trước 2 ngày: lần nhắc rơi trước khoản
   const rs = remindersBetween(data, from, to);
   assert.equal(rs.length, 1);
   assert.equal(new Date(rs[0].at).getDate(), 6, 'lần 8/12 được nhắc từ 6/12');
+});
+
+test('Sắp tới: có cả ghi chú / nhắc nhở, việc lặp chỉ hiện lần gần nhất, bỏ việc đã xong', () => {
+  const data = emptyData();
+  data.notes = [
+    { ...note('2026-12-11'), id: 'a', text: 'Training Claude\nchi tiết' },
+    { ...note('2026-12-08', { kind: 'daily' }), id: 'b', text: 'Tập thể dục', time: '06:00' },
+    { ...note('2026-12-09'), id: 'c', text: 'Đã xong', done: true },
+    { ...note('2026-12-10'), id: 'd', text: 'Không nhắc', remind: false },
+  ];
+  const list = upcoming(data, dayInfo(7, 12, 2026), 45).filter((u) => u.kind === 'note');
+  assert.deepEqual(list.map((u) => [u.label, u.offset, u.time]), [
+    ['Tập thể dục', 1, '06:00'],
+    ['Không nhắc', 3, undefined],
+    ['Training Claude', 4, '09:00'],
+  ]);
 });

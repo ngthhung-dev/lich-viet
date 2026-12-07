@@ -47,7 +47,7 @@ export function renderHelp(onClose?: () => void) {
         ['Chấm ', b('vàng'), ' ở góc ô là có ngày quan trọng, chấm ', b('xanh'), ' là có nhắc nhở.'],
         ['Bấm vào một ngày để xem chi tiết: can chi ngày/tháng/năm, tiết khí, giờ hoàng đạo, ngày lễ, việc cần làm.'],
         ['Chuyển tháng bằng nút ‹ ›', isWin ? '' : ' hoặc vuốt ngang trên lịch', '. Nút ', b('Hôm nay'), ' quay về ngày hiện tại.'],
-        ['Mục ', b('Sắp tới'), ' liệt kê ngày lễ và ngày quan trọng trong 45 ngày tới.'],
+        ['Mục ', b('Sắp tới'), ' liệt kê ngày lễ, ngày quan trọng và ghi chú / nhắc nhở trong 45 ngày tới.'],
         ['Mỗi ngày có một câu ', b('ca dao, tục ngữ hoặc thơ'), ' kèm giải nghĩa; bấm nút ↻ để xem câu khác.'],
         ['Ngày lễ, mùng 1, ngày rằm, ngày giỗ có nút ', b('Ý nghĩa & văn khấn'), ': giải thích nguồn gốc, phong tục, lễ vật và bài văn khấn tham khảo (có nút sao chép).'],
       )),

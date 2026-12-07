@@ -291,19 +291,32 @@ export function remindersBetween(data: AppData, from: number, to: number): Remin
 /** Danh sách ngày lễ + sự kiện sắp tới (để hiện ở trang chủ). */
 export function upcoming(data: AppData, fromDay: DayInfo, days: number) {
   const startJd = jdFromDate(fromDay.day, fromDay.month, fromDay.year);
-  const list: { date: DayInfo; offset: number; label: string; kind: 'holiday' | 'event'; dayOff?: boolean }[] = [];
+  const list: { date: DayInfo; offset: number; label: string; kind: 'holiday' | 'event' | 'note'; dayOff?: boolean; time?: string; id?: string }[] = [];
+  // Ghi chú / nhắc nhở lặp lại (hằng ngày, hằng tuần…) chỉ hiện lần gần nhất để không lấp đầy danh sách.
+  const seenNote = new Set<string>();
   for (let i = 0; i <= days; i++) {
     const t = jdToDate(startJd + i);
     const d = dayInfo(t.day, t.month, t.year);
+    const iso = isoDate(t.day, t.month, t.year);
+    const day: typeof list = [];
     for (const e of data.events) {
       if (eventOccursOn(e, d)) {
         const age = eventAge(e, d);
-        list.push({ date: d, offset: i, label: e.title + (age > 0 ? ` (${age} năm)` : ''), kind: 'event' });
+        day.push({ date: d, offset: i, label: e.title + (age > 0 ? ` (${age} năm)` : ''), kind: 'event' });
       }
     }
     for (const h of holidaysOn(t.day, t.month, t.year)) {
-      list.push({ date: d, offset: i, label: h.name, kind: 'holiday', dayOff: h.dayOff });
+      day.push({ date: d, offset: i, label: h.name, kind: 'holiday', dayOff: h.dayOff });
     }
+    const notes: typeof list = [];
+    for (const n of data.notes) {
+      if (n.done || !n.date || seenNote.has(n.id)) continue;
+      if (!(n.date === iso || (isRepeating(n) && noteOccursOn(n, d)))) continue;
+      seenNote.add(n.id);
+      notes.push({ date: d, offset: i, label: n.text.split('\n')[0].slice(0, 120) || '(Ghi chú trống)', kind: 'note', time: n.remind ? noteTimes(n)[0] : undefined, id: n.id });
+    }
+    notes.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
+    list.push(...day, ...notes);
   }
   return list;
 }
