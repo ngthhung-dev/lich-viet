@@ -4,8 +4,8 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
     android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="3dp" android:paddingBottom="3dp">
-    <TextView android:id="@+id/w_dot" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="●" android:textSize="10sp" android:layout_marginEnd="8dp" android:textColor="@color/w_note" />
+    <ImageView android:id="@+id/w_dot" android:layout_width="14dp" android:layout_height="14dp"
+        android:src="@drawable/wi_bell" android:layout_marginEnd="8dp" />
     <TextView android:id="@+id/w_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:textColor="@color/w_text" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
     <FrameLayout android:id="@+id/w_label_mq" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"

@@ -319,7 +319,7 @@ public class LichWidget extends AppWidgetProvider {
             if (Build.VERSION.SDK_INT >= 31 && !narrow) r.setViewLayoutWidth(R.id.w_when, 62 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
             show(r, R.id.w_when, st.shows("when"));
             String kind = it.optString("kind");
-            text(r, R.id.w_dot, "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note, 1f, 10, st.scale);
+            kindIcon(r, kind, !it.optString("time", "").isEmpty(), "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note, st.scale);
             show(r, R.id.w_dot, st.shows("icon"));
             r.setTextViewText(R.id.w_label, it.optString("label"));
             text(r, R.id.w_label, st.text, 1f, 14, st.scale);
@@ -332,7 +332,7 @@ public class LichWidget extends AppWidgetProvider {
             float avail = (wDp - 28) * density;
             if (!narrow) {
             if (st.shows("when")) avail -= 62 * st.scale * density;
-            if (st.shows("icon")) avail -= textWidth(ctx, "●", 10 * st.scale, false) + 6 * density;
+            if (st.shows("icon")) avail -= (14 * st.scale + 6) * density;
             if (st.shows("time") && !extra.isEmpty()) avail -= textWidth(ctx, extra, 12 * st.scale, false) + 6 * density;
             }
             ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, it.optString("label"), 14 * st.scale, st.text, avail);
@@ -409,6 +409,17 @@ public class LichWidget extends AppWidgetProvider {
         v.addView(boxId, t);
         show(v, textId, false);
         show(v, boxId, true);
+    }
+
+    /** Icon theo loại như widget Windows: ngày nhớ = sao, ngày lễ = cờ, nhắc nhở có giờ = chuông, ghi chú = tờ giấy. */
+    static void kindIcon(RemoteViews r, String kind, boolean timed, int color, float scale) {
+        r.setImageViewResource(R.id.w_dot, "event".equals(kind) ? R.drawable.wi_star : "holiday".equals(kind) ? R.drawable.wi_flag
+            : timed ? R.drawable.wi_bell : R.drawable.wi_note);
+        r.setInt(R.id.w_dot, "setColorFilter", color | 0xFF000000);
+        if (Build.VERSION.SDK_INT >= 31) {
+            r.setViewLayoutWidth(R.id.w_dot, 14 * scale, TypedValue.COMPLEX_UNIT_DIP);
+            r.setViewLayoutHeight(R.id.w_dot, 14 * scale, TypedValue.COMPLEX_UNIT_DIP);
+        }
     }
 
     static void show(RemoteViews v, int id, boolean on) {

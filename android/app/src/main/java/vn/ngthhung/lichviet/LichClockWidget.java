@@ -25,7 +25,7 @@ import java.util.Set;
 
 /**
  * Widget "Đồng hồ, thời tiết và lịch": đồng hồ chạy (TextClock, hệ thống tự cập nhật nên không tốn pin),
- * ngày dương + âm, thời tiết, ngày lễ hôm nay và việc sắp tới gom theo ngày (tiêu đề ngày + đếm ngược, chấm màu theo loại).
+ * ngày dương + âm, thời tiết, ngày lễ hôm nay và việc sắp tới gom theo ngày (tiêu đề ngày + đếm ngược, icon theo loại).
  * Dùng chung dữ liệu, màu và số dòng với widget Lịch Việt kia (LichWidget).
  */
 public class LichClockWidget extends AppWidgetProvider {
@@ -151,7 +151,7 @@ public class LichClockWidget extends AppWidgetProvider {
             String kind = it.optString("kind");
             RemoteViews r = new RemoteViews(pkg, R.layout.widget_clock_row);
             int color = "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note;
-            LichWidget.text(r, R.id.w_dot, color, 1f, 10, st.scale);
+            LichWidget.kindIcon(r, kind, !it.optString("time", "").isEmpty(), color, st.scale);
             String label = it.optString("label");
             r.setTextViewText(R.id.w_label, label);
             LichWidget.text(r, R.id.w_label, st.text, 1f, 14, st.scale);
@@ -161,7 +161,7 @@ public class LichClockWidget extends AppWidgetProvider {
             LichWidget.text(r, R.id.w_time, st.muted, 1f, 12, st.scale);
             LichWidget.show(r, R.id.w_time, !extra.isEmpty());
             // Bề rộng cho nội dung: trừ lề 2 bên, chấm màu và giờ.
-            float avail = (wDp - 32) * den - LichWidget.textWidth(ctx, "●", 10 * st.scale, false) - 8 * den;
+            float avail = (wDp - 32 - 14 * st.scale - 8) * den;
             if (!extra.isEmpty()) avail -= LichWidget.textWidth(ctx, extra, 12 * st.scale, false) + 8 * den;
             LichWidget.ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, label, 14 * st.scale, st.text, avail);
             built.add(r);
