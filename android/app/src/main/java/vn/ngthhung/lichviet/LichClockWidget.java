@@ -58,10 +58,11 @@ public class LichClockWidget extends AppWidgetProvider {
         if (wDp < 40) wDp = 300;
         float den = ctx.getResources().getDisplayMetrics().density;
 
-        RemoteViews v = new RemoteViews(pkg, R.layout.widget_clock);
+        // Ẩn danh sách: dùng bản khung cao vừa nội dung (không chừa vùng trống phía dưới).
+        RemoteViews v = new RemoteViews(pkg, st.ckShows("list") ? R.layout.widget_clock : R.layout.widget_clock_short);
         v.setInt(R.id.w_bg_img, "setColorFilter", st.bg | 0xFF000000);
         v.setInt(R.id.w_bg_img, "setImageAlpha", Color.alpha(st.bg));
-        v.setOnClickPendingIntent(R.id.w_root, LichWidget.openPi(ctx, "day"));
+        v.setOnClickPendingIntent(R.id.w_card, LichWidget.openPi(ctx, "day"));
 
         // Phần đầu: nền chuyển màu theo theme (màu Phần đầu ở Cài đặt → Màu sắc → Widget), bo góc trên như widget Lịch.
         float leftDp = (st.ckShows("clock") ? 46 * 1.2f : 0) + (st.ckShows("date") ? 4 + 19 : 0) + (st.ckShows("lunar") ? 17 : 0);
@@ -101,7 +102,7 @@ public class LichClockWidget extends AppWidgetProvider {
             LichWidget.show(v, R.id.w_ck_place_row, !place.isEmpty());
             LichWidget.tint(v, R.id.w_ck_pin, st.wx);
             boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
-            v.setTextViewText(R.id.w_ck_hl, hl ? "↑" + Math.round(wx.hi) + "°  ↓" + Math.round(wx.lo) + "°" : "");
+            v.setTextViewText(R.id.w_ck_hl, hl ? "↓" + Math.round(wx.lo) + "°  ↑" + Math.round(wx.hi) + "°" : "");
             LichWidget.text(v, R.id.w_ck_hl, st.wx, 0.85f, 12, st.scale);
             LichWidget.show(v, R.id.w_ck_hl, hl);
             if (Build.VERSION.SDK_INT >= 31) {

@@ -115,8 +115,9 @@ public class LichWidget extends AppWidgetProvider {
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        RemoteViews v = new RemoteViews(pkg, R.layout.widget_large);
-        v.setOnClickPendingIntent(R.id.w_root, pi);
+        // Ẩn danh sách sắp tới: dùng bản khung cao vừa nội dung (không chừa vùng trống phía dưới).
+        RemoteViews v = new RemoteViews(pkg, st.shows("list") ? R.layout.widget_large : R.layout.widget_large_short);
+        v.setOnClickPendingIntent(R.id.w_card, pi);
         v.setInt(R.id.w_bg_img, "setColorFilter", st.bg | 0xFF000000);
         v.setInt(R.id.w_bg_img, "setImageAlpha", Color.alpha(st.bg));
         v.removeAllViews(R.id.w_parts);
@@ -197,7 +198,7 @@ public class LichWidget extends AppWidgetProvider {
                     show(hv, R.id.w_wx_place_row, !place.isEmpty());
                     tint(hv, R.id.w_wx_pin, st.wx);
                     boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
-                    hv.setTextViewText(R.id.w_wx_hl, hl ? "↑" + Math.round(wx.hi) + "°  ↓" + Math.round(wx.lo) + "°" : "");
+                    hv.setTextViewText(R.id.w_wx_hl, hl ? "↓" + Math.round(wx.lo) + "°  ↑" + Math.round(wx.hi) + "°" : "");
                     show(hv, R.id.w_wx_hl, hl);
                     hv.setContentDescription(R.id.w_wx, (place.isEmpty() ? "" : place + " · ") + lb + " " + Math.round(wx.temp) + " độ"
                         + (hl ? ", cao nhất " + Math.round(wx.hi) + ", thấp nhất " + Math.round(wx.lo) : ""));

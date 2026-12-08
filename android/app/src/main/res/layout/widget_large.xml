@@ -2,8 +2,10 @@
 <!-- Widget cỡ lớn: nền tô màu được; các phần (đầu, ngày lễ, danh sách) được app thêm vào w_parts theo bố trí. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
-    <ImageView android:id="@+id/w_bg_img" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitXY" android:src="@drawable/widget_shape" android:tint="@color/w_bg" />
-    <LinearLayout android:id="@+id/w_parts" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:orientation="vertical" />
+    <FrameLayout android:id="@+id/w_card" android:layout_width="match_parent" android:layout_height="match_parent">
+        <ImageView android:id="@+id/w_bg_img" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitXY" android:src="@drawable/widget_shape" android:tint="@color/w_bg" />
+        <LinearLayout android:id="@+id/w_parts" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="vertical" />
+    </FrameLayout>
 </FrameLayout>

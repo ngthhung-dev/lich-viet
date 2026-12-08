@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bản ẩn danh sách sắp tới: khung chỉ cao vừa nội dung (không chừa vùng trống). Widget "Đồng hồ & lịch": đồng hồ chạy (TextClock, không tốn pin), ngày dương / âm, thời tiết, việc sắp tới gom theo ngày. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:id="@+id/w_card" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <ImageView android:id="@+id/w_bg_img" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitXY" android:src="@drawable/widget_shape" android:tint="@color/w_bg" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <!-- Phần đầu tô nền chuyển màu theo theme như widget Lịch (ảnh vẽ theo khung), có hạt mưa / tuyết khi trời mưa. -->
+            <FrameLayout android:id="@+id/w_ck_headbox" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <ImageView android:id="@+id/w_ck_head_img" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="fitXY" android:src="@drawable/widget_head" />
+            <FrameLayout android:id="@+id/w_fx" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="true" />
+            <LinearLayout android:id="@+id/w_ck_head" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="14dp">
+                <LinearLayout android:id="@+id/w_ck_date_col" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical">
+                    <TextClock android:id="@+id/w_ck_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:format24Hour="HH:mm" android:format12Hour="hh:mm" android:textSize="46sp" android:textStyle="bold"
+                        android:includeFontPadding="false" android:textColor="@color/w_text" android:letterSpacing="-0.02" />
+                    <TextView android:id="@+id/w_ck_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:text="Thứ Hai, 1/1" android:textSize="14sp" android:textStyle="bold"
+                        android:textColor="@color/w_text" android:maxLines="1" />
+                    <TextView android:id="@+id/w_ck_lunar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="1/1 âm" android:textSize="12.5sp" android:textColor="@color/w_muted" android:maxLines="1" />
+                </LinearLayout>
+                <!-- Cột thời tiết cao bằng cột giờ / ngày: vị trí ở trên, nhiệt độ ở giữa, cao / thấp ở dưới. -->
+                <LinearLayout android:id="@+id/w_ck_wx" android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="end" android:layout_marginStart="8dp" android:visibility="gone">
+                    <LinearLayout android:id="@+id/w_ck_place_row" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <ImageView android:id="@+id/w_ck_pin" android:layout_width="10dp" android:layout_height="10dp" android:src="@drawable/w_pin" />
+                        <TextView android:id="@+id/w_ck_place" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="3dp" android:textSize="12sp" android:textColor="@color/w_muted" android:maxLines="1"
+                            android:maxWidth="130dp" android:ellipsize="end" />
+                    </LinearLayout>
+                    <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <ImageView android:id="@+id/w_ck_ico" android:layout_width="36dp" android:layout_height="38dp" android:scaleType="fitCenter" />
+                        <TextView android:id="@+id/w_ck_temp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp" android:textSize="26sp" android:textStyle="bold" android:textColor="@color/w_text"
+                            android:includeFontPadding="false" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/w_ck_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="12sp" android:textColor="@color/w_muted" android:maxLines="1" android:maxWidth="130dp" android:ellipsize="end" />
+                    <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+                    <TextView android:id="@+id/w_ck_hl" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="12sp" android:textColor="@color/w_muted" android:maxLines="1" />
+                </LinearLayout>
+            </LinearLayout>
+            </FrameLayout>
+            <TextView android:id="@+id/w_ck_hol" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="8dp" android:textSize="13sp" android:textStyle="bold"
+                android:textColor="@color/w_hol" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+            <FrameLayout android:layout_width="match_parent" android:layout_height="2dp" />
+            <ListView android:id="@+id/w_ck_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"
+                android:scrollbars="none" android:requiresFadingEdge="vertical" android:fadingEdgeLength="10dp" />
+            <LinearLayout android:id="@+id/w_ck_items" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                android:orientation="vertical" android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

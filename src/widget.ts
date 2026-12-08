@@ -35,11 +35,11 @@ function weatherBox(w: Weather) {
   const pin = h('span', { class: 'w-wx-pin' });
   pin.innerHTML = PIN;
   return h('div', { class: 'w-wx', title: [[w.place, w.region].filter(Boolean).join(', '), label,
-    w.src === 'ip' ? 'Vị trí đoán theo mạng: bật Dịch vụ vị trí của Windows để lấy đúng phường / xã' : '', hl ? `Cao nhất ${Math.round(w.hi!)}°, thấp nhất ${Math.round(w.lo!)}°` : ''].filter(Boolean).join(' · ') },
+    w.src === 'ip' ? 'Vị trí đoán theo mạng: bật Dịch vụ vị trí của Windows để lấy đúng phường / xã' : '', hl ? `Thấp nhất ${Math.round(w.lo!)}°, cao nhất ${Math.round(w.hi!)}°` : ''].filter(Boolean).join(' · ') },
     place ? h('div', { class: 'w-wx-place' }, pin, h('span', null, place)) : null,
     h('div', { class: 'w-wx-now' }, ico, h('span', { class: 'w-wx-temp' }, `${Math.round(w.temp)}°`)),
     h('div', { class: 'w-wx-label' }, label),
-    hl ? h('div', { class: 'w-wx-hl' }, arrow(true), `${Math.round(w.hi!)}°`, arrow(false), `${Math.round(w.lo!)}°`) : null);
+    hl ? h('div', { class: 'w-wx-hl' }, arrow(false), `${Math.round(w.lo!)}°`, arrow(true), `${Math.round(w.hi!)}°`) : null);
 }
 
 /** Mũi tên lên (cao nhất) / xuống (thấp nhất). */
