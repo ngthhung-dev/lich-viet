@@ -11,7 +11,7 @@ import {
   isRepeating, noteOccursOn, nextNoteDate, noteRepeatLabel,
 } from './reminders.ts';
 import {
-  uid, pad, isoDate, parseIso, DATA_VERSION, normalize, cleanTimes, eventTimes, noteTimes, noteLeads, leadLabel, MAX_LEAD, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
+  uid, pad, isoDate, parseIso, DATA_VERSION, DEFAULT_SETTINGS, normalize, cleanTimes, eventTimes, noteTimes, noteLeads, leadLabel, MAX_LEAD, holidayTimes, ramTimes, type AppData, type PersonalEvent, type Note, type Repeat, type CalendarKind,
   type NoteRepeat, type NoteRepeatKind, type Priority, PRIORITY_LABEL,
 } from './model.ts';
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission, type WidgetPrefs } from './platform.ts';
@@ -27,6 +27,7 @@ import { colorCard } from './color-editor.ts';
 import { layoutCard, refreshWidgetPreviews } from './layout-editor.ts';
 import { updateAndroidWidget, onAndroidWidgetOpen, openAndroidLocationSettings, refreshAndroidWeather, canPinAndroidWidget, pinAndroidWidget, openAndroidAppPermissions, androidWeatherStatus, requestAndroidLocation, type WeatherStatus } from './android-widget.ts';
 import { WIDGET_MENU, menuShown, type WidgetAction } from './widget-menu.ts';
+import { widgetLook, setWidgetLook, setWidgetSync } from './widget-look.ts';
 import { guideFor, MUNG1_RAM, GIO, type DayGuide } from './content/customs.ts';
 import { appIconUrl, applyFavicon } from './app-icon.ts';
 
@@ -116,8 +117,8 @@ function handleWidgetAction(a: WidgetAction) {
       setTimeout(() => document.getElementById('widget-card')?.scrollIntoView({ block: 'start' }), 50);
       break;
     case 'look':
-      if (a.widgetLayout) data.settings.widgetLayout = widgetLayout(a.widgetLayout as Partial<WidgetLayout>);
-      if (a.widgetDesktop) data.settings.widgetDesktop = widgetSize(a.widgetDesktop as Partial<WidgetSize>, 'desktop');
+      if (a.widgetLayout) setWidgetLook(data.settings, 'desktop', { layout: widgetLayout(a.widgetLayout as Partial<WidgetLayout>) });
+      if (a.widgetDesktop) setWidgetLook(data.settings, 'desktop', { size: widgetSize(a.widgetDesktop as Partial<WidgetSize>, 'desktop') });
       lookChanged();
       if (view === 'settings') render();
       break;
@@ -1400,6 +1401,12 @@ function renderSettingsView() {
       ),
     ),
     h('section', { class: 'card' },
+      h('h3', null, 'Khôi phục mặc định'),
+      h('p', { class: 'muted' }, 'Đưa nhắc nhở, giao diện, màu sắc và widget về như lúc mới cài. Sự kiện và ghi chú vẫn giữ nguyên.'),
+      h('div', { class: 'day-actions' },
+        h('button', { class: 'btn outline', onclick: () => confirmDialog('Khôi phục tất cả cài đặt về mặc định? Các tùy chỉnh nhắc nhở, màu sắc và widget sẽ mất.', resetAllSettings) },
+          'Khôi phục mặc định'))),
+    h('section', { class: 'card' },
       h('h3', null, 'Trợ giúp'),
       h('button', { class: 'link-row', onclick: () => go('help') }, icon('help', 18), h('span', null, 'Hướng dẫn sử dụng'), icon('right', 16)),
       h('button', { class: 'link-row', onclick: () => go('about') }, icon('info', 18), h('span', null, 'Giới thiệu & bản quyền'), icon('right', 16)),    ),
@@ -1484,15 +1491,50 @@ function renderWidgetCard(): HTMLElement | null {
         ' và bật ', h('b', null, 'Lối tắt màn hình chính'), ', rồi bấm lại. Vẫn không thấy trong danh sách tiện ích thì vào Cài đặt → Ứng dụng → Màn hình chính hệ thống → Xóa bộ nhớ đệm.'),
       h('p', { class: 'muted' }, 'Đổi khung widget: giữ ngón tay trên widget rồi kéo các nút ở viền. Cỡ chữ và số dòng chỉnh bên dưới; màu chỉnh ở thẻ Màu sắc → Widget.'),
       androidWeatherRow(),
+      widgetSyncRow('mobile'),
       widgetSizeEditor('mobile'));
   }
   if (!desktop?.widgetGet) return null;
   const card = h('section', { class: 'card', id: 'widget-card' }, h('h3', null, 'Widget màn hình nền'),
-    h('p', { class: 'muted' }, intro));
+    h('p', { class: 'muted' }, intro), widgetSyncRow('desktop'));
   const body = h('div', { class: 'widget-opts' });
   card.append(body);
   desktop.widgetGet().then((p) => drawWidgetOpts(body, p));
   return card;
+}
+
+/** Bật / tắt đồng bộ thuộc tính widget (màu, bố trí, cỡ chữ...) của máy này qua tài khoản. */
+function widgetSyncRow(kind: 'desktop' | 'mobile'): HTMLElement {
+  const c = h('input', {
+    type: 'checkbox', checked: !!data.settings.widgetSync,
+    onchange: () => { setWidgetSync(data.settings, kind, c.checked); lookChanged(); render(); },
+  });
+  const other = kind === 'desktop' ? 'các máy Windows khác' : 'các điện thoại khác';
+  return h('div', { class: 'widget-sync' },
+    h('label', { class: 'check' }, c, 'Đồng bộ thuộc tính widget qua tài khoản'),
+    h('p', { class: 'muted small-note' }, data.settings.widgetSync
+      ? `Màu, bố trí, cỡ chữ và số dòng của widget dùng chung với ${other} cùng tài khoản. Widget Windows và điện thoại vẫn chỉnh riêng.`
+      : 'Màu, bố trí, cỡ chữ và số dòng của widget chỉ lưu trên máy này, không đồng bộ. Widget Windows và điện thoại chỉnh riêng.'));
+}
+
+/** Đưa mọi tùy chỉnh (nhắc nhở, giao diện, màu, widget) về mặc định. Sự kiện và ghi chú giữ nguyên. */
+function resetAllSettings() {
+  const s = data.settings;
+  const keep = { autoStart: s.autoStart, guideSeen: s.guideSeen, widgetSync: s.widgetSync };
+  const kind = widgetKind();
+  // Khóa đồng bộ phải có giá trị (không để undefined) thì máy khác mới nhận được lần đặt lại.
+  Object.assign(s, { ...DEFAULT_SETTINGS, holidayRemindDays: [...DEFAULT_SETTINGS.holidayRemindDays], holidayMuted: [],
+    holidayRemindTimes: [], ramRemindTimes: [], colors: {}, noteSort: undefined, ...keep });
+  if (s.widgetSync) {
+    if (kind) setWidgetLook(s, kind, kind === 'desktop' ? { colors: {}, size: {}, layout: {}, menu: {} } : { colors: {}, size: {}, layout: {}, clock: {} });
+  } else s.widgetOwn = {};
+  themePreview = null;
+  applyTheme();
+  lookChanged();
+  scheduler.refresh();
+  desktop?.widgetSet?.({ fit: true });
+  render();
+  toast('Đã khôi phục cài đặt mặc định');
 }
 
 function drawWidgetOpts(body: HTMLElement, p: WidgetPrefs) {
@@ -1533,8 +1575,8 @@ function widgetMenuEditor() {
     h('summary', null, 'Menu chuột phải trên widget'),
     h('p', { class: 'muted small-note' }, 'Bấm chuột phải vào widget để hoàn thành, dời, sửa nhắc nhở hoặc thêm mới. Chọn các mục muốn hiện; giữ Shift khi bấm chuột phải để hiện tất cả.'),
     ...WIDGET_MENU.map((m) => {
-      const c = h('input', { type: 'checkbox', checked: menuShown(data.settings.widgetMenu, m.id), onchange: () => {
-        data.settings.widgetMenu = { ...data.settings.widgetMenu, [m.id]: c.checked };
+      const c = h('input', { type: 'checkbox', checked: menuShown(widgetLook(data.settings, 'desktop').menu, m.id), onchange: () => {
+        setWidgetLook(data.settings, 'desktop', { menu: { ...widgetLook(data.settings, 'desktop').menu, [m.id]: c.checked } });
         lookChanged();
       } });
       return h('label', { class: 'check' }, c, m.label);
@@ -1551,9 +1593,8 @@ function widgetKind(): 'desktop' | 'mobile' | null {
 
 /** Thanh kéo kích thước (phóng to) và số dòng việc sắp tới của widget. */
 function widgetSizeEditor(kind: 'desktop' | 'mobile', fixedHeight = false) {
-  const k = kind === 'desktop' ? 'widgetDesktop' : 'widgetMobile';
   const lim = SIZE_LIMITS[kind];
-  const cur = widgetSize(data.settings[k], kind);
+  const cur = widgetSize(widgetLook(data.settings, kind).size, kind);
   const slider = (label: string, min: number, max: number, step: number, value: number, fmt: (v: number) => string, set: (v: number) => void, disabled = false) => {
     const out = h('b', null, fmt(value));
     const input = h('input', { type: 'range', min, max, step, value, disabled });
@@ -1561,7 +1602,7 @@ function widgetSizeEditor(kind: 'desktop' | 'mobile', fixedHeight = false) {
     return h('label', { class: 'w-size' }, h('span', null, label), input, out);
   };
   const save = (c: Partial<{ scale: number; rows: number }>) => {
-    data.settings[k] = { ...widgetSize(data.settings[k], kind), ...c };
+    setWidgetLook(data.settings, kind, { size: { ...widgetSize(widgetLook(data.settings, kind).size, kind), ...c } });
     lookChanged();
   };
   return h('div', null,

@@ -1,5 +1,6 @@
 // Kiểu dữ liệu và lưu trữ. Dữ liệu là một object JSON, lưu qua adapter của từng nền tảng.
 import type { ColorSets, WidgetSize, WidgetLayout, ClockLayout } from './theme.ts';
+import type { WidgetLook } from './widget-look.ts';
 
 export type CalendarKind = 'solar' | 'lunar';
 export type Repeat = 'none' | 'yearly' | 'monthly';
@@ -95,18 +96,28 @@ export interface Settings {
   guideSeen: boolean;
   /** Màu tùy chỉnh của app (theo chế độ Sáng / Tối). */
   colors?: ColorSets;
-  /** Màu tùy chỉnh của widget (Windows và Android). */
+  // ---- Thuộc tính widget trên tài khoản (đồng bộ), tách riêng Windows và điện thoại ----
+  /** Màu widget Windows (bản cũ: dùng chung cả điện thoại). */
   widgetColors?: ColorSets;
+  /** Màu widget điện thoại (chưa có thì lấy theo widgetColors). */
+  widgetColorsMobile?: ColorSets;
+  /** Bố trí widget Lịch trên điện thoại (chưa có thì lấy theo widgetLayout). */
+  widgetLayoutMobile?: Partial<WidgetLayout>;
   /** Kích thước widget Windows. */
   widgetDesktop?: Partial<WidgetSize>;
   /** Kích thước widget điện thoại. */
   widgetMobile?: Partial<WidgetSize>;
-  /** Bố trí các thành phần trên widget (dùng chung Windows và Android). */
+  /** Bố trí widget Windows (bản cũ: dùng chung cả điện thoại). */
   widgetLayout?: Partial<WidgetLayout>;
   /** Bố trí widget Đồng hồ (Android). */
   widgetClockLayout?: Partial<ClockLayout>;
   /** Các mục menu chuột phải của widget Windows đã bật/tắt (id -> hiện). */
   widgetMenu?: Record<string, boolean>;
+  // ---- Riêng từng máy (không đồng bộ) ----
+  /** true = widget máy này dùng thuộc tính trên tài khoản; false / chưa đặt = thuộc tính riêng lưu trên máy. */
+  widgetSync?: boolean;
+  /** Thuộc tính widget riêng của máy này (khi không đồng bộ). */
+  widgetOwn?: WidgetLook;
 }
 
 export interface AppData {

@@ -3,6 +3,7 @@ import { h, icon } from './dom.ts';
 import { widgetPreview } from './layout-editor.ts';
 import { openColorPicker, closeColorPicker } from './colorpicker.ts';
 import type { Settings } from './model.ts';
+import { widgetLook, setWidgetLook } from './widget-look.ts';
 import {
   APP_TOKENS, WIDGET_TOKENS, PRESETS, resolveColors, splitColor, toHex8, cssColor, isColor,
   type ColorSets, type ColorToken, type ThemeMode,
@@ -31,14 +32,16 @@ export function colorCard(o: Opts): HTMLElement {
     h('p', { class: 'muted' }, 'Đổi màu và độ trong suốt của từng thành phần. Ứng dụng: màu chữ luôn đục; widget: mọi thành phần đều chỉnh được độ trong suốt (chữ, biểu tượng đậm tối thiểu 30% để không biến mất). Mỗi chế độ Sáng / Tối có bộ màu riêng; màu được đồng bộ cùng tài khoản.'),
     body);
 
-  const key = (): 'colors' | 'widgetColors' => (target === 'app' ? 'colors' : 'widgetColors');
+  // Màu widget theo loại thiết bị (Windows / điện thoại), lưu riêng máy hoặc trên tài khoản tùy chế độ đồng bộ.
+  const wk = o.widgetKind ?? 'desktop';
+  const sets = (): ColorSets | undefined => (target === 'app' ? o.settings.colors : widgetLook(o.settings, wk).colors);
   const tokens = (): ColorToken[] => (target === 'app' ? APP_TOKENS : WIDGET_TOKENS.filter((t) => !t.only || t.only === o.widgetKind));
-  const own = () => o.settings[key()]?.[mode] ?? {};
+  const own = () => sets()?.[mode] ?? {};
   const write = (map: Record<string, string>) => {
-    const sets: ColorSets = { ...(o.settings[key()] ?? {}) };
-    if (Object.keys(map).length) sets[mode] = map; else delete sets[mode];
+    const next: ColorSets = { ...(sets() ?? {}) };
+    if (Object.keys(map).length) next[mode] = map; else delete next[mode];
     // Giữ object rỗng (không xóa khóa) để lệnh đặt lại cũng được đồng bộ sang máy khác.
-    o.settings[key()] = sets;
+    if (target === 'app') o.settings.colors = next; else setWidgetLook(o.settings, wk, { colors: next });
     o.onChange(target);
   };
 
@@ -47,7 +50,7 @@ export function colorCard(o: Opts): HTMLElement {
       h('button', { class: 'seg-btn' + (v === val ? ' on' : ''), onclick: () => { pick(v); draw(); } }, label)));
 
   function row(t: ColorToken) {
-    const cur = resolveColors([t], o.settings[key()], mode)[t.key];
+    const cur = resolveColors([t], sets(), mode)[t.key];
     const { rgb, alpha } = splitColor(cur);
     const sw = h('span', { class: 'ce-sw' }, h('i', { style: `background:${cssColor(cur)}` }));
     const pct = h('span', { class: 'ce-pct' }, `${Math.round(alpha * 100)}%`);

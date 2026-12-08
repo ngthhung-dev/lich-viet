@@ -3,6 +3,7 @@ import { h, icon } from './dom.ts';
 import type { AppData } from './model.ts';
 import { widgetLayout, clockLayout, WIDGET_PARTS, WIDGET_DETAILS, CLOCK_DETAILS, DEFAULT_LAYOUT, type WidgetLayout, type ThemeMode } from './theme.ts';
 import { androidWidgetsInstalled } from './android-widget.ts';
+import { widgetLook, setWidgetLook } from './widget-look.ts';
 
 const frames = new Set<HTMLIFrameElement>();
 let getData: () => AppData;
@@ -158,10 +159,10 @@ export function layoutCard(o: Opts): HTMLElement {
     poll();
   }
 
-  const lay = (): WidgetLayout => widgetLayout(o.data().settings.widgetLayout);
+  const lay = (): WidgetLayout => widgetLayout(widgetLook(o.data().settings, o.kind).layout);
   const save = (l: WidgetLayout) => {
     if (WIDGET_PARTS.every((p) => l.hide.includes(p.key))) return; // phải còn ít nhất một phần
-    o.data().settings.widgetLayout = l;
+    setWidgetLook(o.data().settings, o.kind, { layout: l });
     o.onChange();
     draw();
   };
@@ -188,8 +189,8 @@ export function layoutCard(o: Opts): HTMLElement {
     }
     if (k === 'clock') { intro.textContent = 'Ẩn hoặc hiện từng thành phần trên widget Đồng hồ, thời tiết và lịch.'; drawClock(); return; }
     intro.textContent = o.kind === 'mobile'
-      ? 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget Lịch. Bố trí dùng chung với widget Windows.'
-      : 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget. Bố trí dùng chung cho widget Windows và điện thoại.';
+      ? 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget Lịch.'
+      : 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget.';
     const l = lay();
     const move = (i: number, d: number) => {
       const order = [...l.order];
@@ -221,10 +222,10 @@ export function layoutCard(o: Opts): HTMLElement {
   }
   /** Widget Đồng hồ: ẩn / hiện từng thành phần (không đổi thứ tự). */
   function drawClock() {
-    const cl = clockLayout(o.data().settings.widgetClockLayout);
+    const cl = clockLayout(widgetLook(o.data().settings, 'mobile').clock);
     const saveC = (hide: string[]) => {
       if (CLOCK_DETAILS.filter((d) => d.group !== 'list').every((d) => hide.includes(d.key))) return; // phải còn ít nhất một thành phần
-      o.data().settings.widgetClockLayout = { hide };
+      setWidgetLook(o.data().settings, 'mobile', { clock: { hide } });
       o.onChange();
       draw();
     };

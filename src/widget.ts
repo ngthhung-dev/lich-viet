@@ -10,6 +10,7 @@ import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
 import { solarToLunar, yearCanChi } from './lunar.ts';
+import { widgetLook } from './widget-look.ts';
 import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, RAIN_DROPS, shortPlace, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
@@ -75,11 +76,14 @@ function weatherFx(w: Weather) {
   return layer;
 }
 
+/** Thuộc tính widget đang dùng: widget Windows, hoặc widget điện thoại khi xem trước trong Cài đặt của app Android. */
+const look = () => widgetLook(data.settings, preview && previewKind !== 'desktop' ? 'mobile' : 'desktop');
+
 function applyTheme() {
   const t = data.settings.theme;
   const mode: ThemeMode = previewMode ?? (t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t);
   document.documentElement.dataset.theme = mode;
-  applyWidgetColors(document.documentElement, data.settings.widgetColors, mode);
+  applyWidgetColors(document.documentElement, look().colors, mode);
 }
 
 function itemRow(it: WidgetItem, show: (k: string) => boolean) {
@@ -105,8 +109,8 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 function renderClock() {
   const now = new Date();
   const t = widgetToday(now);
-  const size = widgetSize(data.settings.widgetMobile, 'mobile');
-  const cl = clockLayout(data.settings.widgetClockLayout);
+  const size = widgetSize(look().size, 'mobile');
+  const cl = clockLayout(look().clock);
   const show = (k: string) => !cl.hide.includes(k);
   document.documentElement.style.setProperty('--w-scale', String(size.scale));
   document.body.classList.remove('compact', 'fixed-w', 'fixed-h', 'embedded');
@@ -158,8 +162,8 @@ function render() {
   const now = new Date();
   const t = widgetToday(now);
   const kind: 'desktop' | 'mobile' = preview && previewKind === 'mobile' ? 'mobile' : 'desktop';
-  const size = widgetSize(kind === 'desktop' ? data.settings.widgetDesktop : data.settings.widgetMobile, kind);
-  const lay = widgetLayout(data.settings.widgetLayout);
+  const size = widgetSize(look().size, kind);
+  const lay = widgetLayout(look().layout);
   const show = (k: string) => !lay.hide.includes(k);
   // Khung người dùng kéo (DIP màn hình); khi đang kéo thì dùng kích thước tạm.
   const boxW = preview ? null : drag?.w ?? prefs?.w ?? null;
@@ -499,7 +503,7 @@ async function withIcons(spec: MenuSpec[], dark: boolean): Promise<MenuSpec[]> {
 async function openMenu(target: Element | null, all: boolean) {
   if (preview || !desktop?.widgetMenu || !data) return;
   const now = new Date();
-  const on = (id: string) => all || menuShown(data.settings.widgetMenu, id);
+  const on = (id: string) => all || menuShown(look().menu, id);
   const rid = target?.closest<HTMLElement>('.w-item')?.dataset.id ?? '';
   const note = rid.startsWith('n') ? data.notes.find((n) => n.id === rid.slice(1)) : undefined;
   const event = rid.startsWith('e') ? data.events.find((e) => e.id === rid.slice(1)) : undefined;
@@ -583,10 +587,10 @@ async function openMenu(target: Element | null, all: boolean) {
 
 /** Menu con "Tùy chỉnh widget": ẩn/hiện phần, kiểu gọn, vị trí số ngày, cỡ chữ, số dòng, khung. */
 function customMenu(item: ItemFn): MenuSpec[] {
-  const lay = widgetLayout(data.settings.widgetLayout);
-  const size = widgetSize(data.settings.widgetDesktop, 'desktop');
+  const lay = widgetLayout(look().layout);
+  const size = widgetSize(look().size, 'desktop');
   const setLay = (c: Partial<WidgetLayout>) => desktop!.widgetAction?.({ type: 'look', widgetLayout: { ...lay, ...c } });
-  const setSize = (c: Partial<typeof size>) => desktop!.widgetAction?.({ type: 'look', widgetDesktop: { ...data.settings.widgetDesktop, ...c } });
+  const setSize = (c: Partial<typeof size>) => desktop!.widgetAction?.({ type: 'look', widgetDesktop: { ...look().size, ...c } });
   const toggle = (key: string, label: string) => item(label, 'checkOn', () => setLay({
     hide: lay.hide.includes(key) ? lay.hide.filter((k) => k !== key) : [...lay.hide, key],
   }), { type: 'checkbox', checked: !lay.hide.includes(key) });

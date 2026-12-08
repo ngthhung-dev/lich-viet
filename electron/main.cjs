@@ -610,7 +610,9 @@ function weatherWanted() {
   if (!widgetPrefs().enabled) return false;
   try {
     const s = JSON.parse(fs.readFileSync(dataFile(), 'utf8')).settings || {};
-    const hide = (s.widgetLayout && s.widgetLayout.hide) || [];
+    // Bố trí đang dùng: bộ trên tài khoản khi bật đồng bộ, không thì bộ riêng của máy (xem src/widget-look.ts).
+    const lay = s.widgetSync ? s.widgetLayout : (s.widgetOwn ? s.widgetOwn.layout : s.widgetLayout);
+    const hide = (lay && lay.hide) || [];
     return !hide.includes('weather') && !hide.includes('head');
   } catch {
     return true;

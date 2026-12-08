@@ -26,7 +26,7 @@ export interface RemoteSettings {
 export const SYNCED_SETTINGS = [
   'holidayRemind', 'holidayMajorOnly', 'holidayRemindDays', 'holidayRemindTime', 'holidayRemindTimes',
   'holidayMuted', 'remindRam', 'ramRemindTime', 'ramRemindTimes', 'ramRemindDayBefore', 'weekStartsMonday',
-  'colors', 'widgetColors', 'widgetDesktop', 'widgetMobile', 'widgetLayout', 'widgetClockLayout', 'widgetMenu',
+  'colors', 'widgetColors', 'widgetColorsMobile', 'widgetLayoutMobile', 'widgetDesktop', 'widgetMobile', 'widgetLayout', 'widgetClockLayout', 'widgetMenu',
 ] as const satisfies readonly (keyof Settings)[];
 
 export const docId = (kind: ItemKind, id: string) => `${kind === 'event' ? 'e' : 'n'}_${id}`;
