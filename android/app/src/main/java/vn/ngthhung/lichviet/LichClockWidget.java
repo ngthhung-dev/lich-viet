@@ -69,9 +69,9 @@ public class LichClockWidget extends AppWidgetProvider {
 
         // Đồng hồ + ngày dương / âm
         LichWidget.text(v, R.id.w_ck_clock, st.headText, 1f, 46, st.scale);
-        v.setTextViewText(R.id.w_ck_date, LichWidget.WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1] + ", " + d + "/" + m + "/" + y);
+        v.setTextViewText(R.id.w_ck_date, LichWidget.WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1] + ", " + p2(d) + "/" + p2(m) + "/" + y);
         LichWidget.text(v, R.id.w_ck_date, st.headText, 1f, 14, st.scale);
-        v.setTextViewText(R.id.w_ck_lunar, l[0] + "/" + l[1] + (l[3] == 1 ? " nhuận" : "") + " âm · Năm " + LunarCalc.yearCanChi(l[2]));
+        v.setTextViewText(R.id.w_ck_lunar, p2(l[0]) + "/" + p2(l[1]) + (l[3] == 1 ? " nhuận" : "") + " Năm " + LunarCalc.yearCanChi(l[2]));
         LichWidget.text(v, R.id.w_ck_lunar, 0xFFFCD34D, 1f, 12.5f, st.scale); // vàng như số ngày âm của widget Lịch
         v.setOnClickPendingIntent(R.id.w_ck_date_col, LichWidget.openPi(ctx, "day"));
         v.setOnClickPendingIntent(R.id.w_ck_clock, clockPi(ctx));
@@ -212,6 +212,9 @@ public class LichClockWidget extends AppWidgetProvider {
     }
 
     /** "Hôm nay", "Ngày mai", "T6 11/12 · còn 3 ngày". */
+    /** Số nhỏ hơn 10 thêm số 0 phía trước (8 -> 08). */
+    private static String p2(int n) { return n < 10 ? "0" + n : String.valueOf(n); }
+
     private static String dayTitle(String date, Calendar now) {
         try {
             String[] p = date.split("-");
@@ -222,7 +225,7 @@ public class LichClockWidget extends AppWidgetProvider {
             if (diff == 1) return "Ngày mai";
             Calendar c = Calendar.getInstance();
             c.set(y, m - 1, d);
-            return LichWidget.WD_SHORT[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + d + "/" + m + (y != now.get(Calendar.YEAR) ? "/" + y : "")
+            return LichWidget.WD_SHORT[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + p2(d) + "/" + p2(m) + (y != now.get(Calendar.YEAR) ? "/" + y : "")
                 + " · còn " + diff + " ngày";
         } catch (Exception e) {
             return date;

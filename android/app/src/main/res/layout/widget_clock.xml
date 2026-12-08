@@ -16,7 +16,7 @@
             <LinearLayout android:id="@+id/w_ck_date_col" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:orientation="vertical">
                 <TextClock android:id="@+id/w_ck_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:format24Hour="HH:mm" android:format12Hour="h:mm" android:textSize="46sp" android:textStyle="bold"
+                    android:format24Hour="HH:mm" android:format12Hour="hh:mm" android:textSize="46sp" android:textStyle="bold"
                     android:includeFontPadding="false" android:textColor="@color/w_text" android:letterSpacing="-0.02" />
                 <TextView android:id="@+id/w_ck_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="4dp" android:text="Thứ Hai, 1/1" android:textSize="14sp" android:textStyle="bold"
