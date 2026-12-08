@@ -203,6 +203,10 @@ h3 { margin: 0 0 10px; font-size: 16px; }
 .note-row:hover .drag-handle { opacity: 1; }
 .notes-list.sorting { user-select: none; }
 .notes-list.sorting .drag-handle { cursor: grabbing; }
+/* Sắp theo ngày: không kéo thả được nên ẩn tay cầm. */
+.notes-list.by-date .drag-handle { display: none; }
+.note-sort { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.note-sort select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
 .note-row.dragging { background: var(--accent-soft); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent); position: relative; z-index: 2; }
 
 /* Nhiều giờ nhắc */

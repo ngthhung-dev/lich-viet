@@ -72,6 +72,8 @@ export interface Note {
 }
 
 export interface Settings {
+  /** Thứ tự danh sách Nhắc nhở: theo ngày nhắc (mặc định) hay tự kéo thả. */
+  noteSort?: 'date' | 'manual';
   holidayRemind: boolean;
   /** Chỉ nhắc ngày lễ lớn (major) hay mọi ngày lễ. */
   holidayMajorOnly: boolean;

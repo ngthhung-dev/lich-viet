@@ -927,6 +927,10 @@ function renderNotesView() {
         filterBtn('all', 'Tất cả'),
       ),
       h('div', { class: 'search' }, icon('search', 16), search),
+      h('label', { class: 'note-sort' }, 'Sắp xếp',
+        h('select', { onchange: (e: Event) => { data.settings.noteSort = (e.target as HTMLSelectElement).value as 'date' | 'manual'; notesPage = 1; changed(); } },
+          h('option', { value: 'date', selected: data.settings.noteSort !== 'manual' }, 'Theo ngày nhắc'),
+          h('option', { value: 'manual', selected: data.settings.noteSort === 'manual' }, 'Tự kéo thả'))),
     ),
     notesList(),
   );
@@ -956,6 +960,7 @@ function topOrder(): number {
 
 function notesList() {
   ensureNoteOrder();
+  const byDate = data.settings.noteSort !== 'manual';
   const q = noteSearch.trim().toLowerCase();
   const list = data.notes
     .filter((n) => noteFilter === 'all' ? true
@@ -965,13 +970,19 @@ function notesList() {
     .filter((n) => !q || n.text.toLowerCase().includes(q))
     .sort((a, b) => {
       if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      if (byDate) {
+        // Theo ngày nhắc: ngày gần trước (cùng ngày thì giờ sớm trước); việc không có ngày xuống cuối.
+        if (!!a.date !== !!b.date) return a.date ? -1 : 1;
+        const ka = `${a.date ?? ''} ${noteTimes(a)[0] ?? ''}`, kb = `${b.date ?? ''} ${noteTimes(b)[0] ?? ''}`;
+        if (ka !== kb) return ka < kb ? -1 : 1;
+      }
       return (a.order ?? 0) - (b.order ?? 0);
     });
   notesPage = clampPage(notesPage, list.length);
   const shown = list.slice((notesPage - 1) * PAGE_SIZE, notesPage * PAGE_SIZE);
-  const box = h('div', { class: 'notes-list card' },
+  const box = h('div', { class: 'notes-list card' + (byDate ? ' by-date' : '') },
     shown.length ? shown.map((n) => noteRow(n)) : h('p', { class: 'muted pad' }, q ? 'Không tìm thấy.' : 'Chưa có nhắc nhở nào ở đây.'));
-  enableDragSort(box);
+  if (!byDate) enableDragSort(box);
   const wrap = h('div', { class: 'notes-wrap' }, box, pager(notesPage, list.length, (p) => {
     notesPage = p;
     wrap.replaceWith(notesList());
