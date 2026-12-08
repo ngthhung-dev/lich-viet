@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiêu đề một ngày trong danh sách (Hôm nay, Ngày mai, T6 11/12 · còn 3 ngày). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_ck_day"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="2dp"
+    android:textSize="11.5sp" android:textStyle="bold" android:letterSpacing="0.03" android:textColor="@color/w_accent" android:maxLines="1" />

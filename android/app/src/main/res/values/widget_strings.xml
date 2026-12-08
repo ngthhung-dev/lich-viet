@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_large_name">Lịch Việt – Lịch và việc sắp tới</string>
+    <string name="widget_clock_name">Lịch Việt – Đồng hồ, thời tiết và lịch</string>
+    <string name="widget_clock_desc">Đồng hồ, thời tiết, ngày âm và việc sắp tới gom theo ngày</string>
     <string name="widget_large_desc">Ngày dương, ngày âm, ngày lễ, ngày nhớ và nhắc nhở sắp tới</string>
 </resources>

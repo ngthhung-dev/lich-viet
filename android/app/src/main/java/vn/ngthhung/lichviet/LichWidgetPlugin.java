@@ -62,7 +62,7 @@ public class LichWidgetPlugin extends Plugin {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(ctx);
             ok = m != null && m.isRequestPinAppWidgetSupported()
-                && m.requestPinAppWidget(new ComponentName(ctx, LichWidget.class), null, null);
+                && m.requestPinAppWidget(new ComponentName(ctx, "clock".equals(call.getString("kind")) ? LichClockWidget.class : LichWidget.class), null, null);
         } catch (Exception e) {
             ok = false;
         }

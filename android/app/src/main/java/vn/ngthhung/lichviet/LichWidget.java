@@ -44,9 +44,9 @@ import java.util.Set;
 public class LichWidget extends AppWidgetProvider {
     static final String PREFS = "lich_widget";
     static final String KEY = "payload";
-    private static final String[] WEEKDAYS = {"Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
-    private static final String[] WD_SHORT = {"CN", "T2", "T3", "T4", "T5", "T6", "T7"};
-    private static final int ROWS = 20;
+    static final String[] WEEKDAYS = {"Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
+    static final String[] WD_SHORT = {"CN", "T2", "T3", "T4", "T5", "T6", "T7"};
+    static final int ROWS = 20;
 
     /** Cỡ nhỏ chỉ hiện ngày; lớp con ghi đè. */
     protected boolean large() { return true; }
@@ -69,6 +69,7 @@ public class LichWidget extends AppWidgetProvider {
         YearIcon.apply(ctx);
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, LichWidget.class))) mgr.updateAppWidget(id, build(ctx, true, mgr.getAppWidgetOptions(id)));
+        for (int id : mgr.getAppWidgetIds(new ComponentName(ctx, LichClockWidget.class))) mgr.updateAppWidget(id, LichClockWidget.build(ctx, id, mgr.getAppWidgetOptions(id)));
         scheduleMidnight(ctx);
         Weather.refresh(ctx, false, false, null);
     }
@@ -245,7 +246,7 @@ public class LichWidget extends AppWidgetProvider {
     /** Địa chỉ trang trong app khi bấm widget: lichviet://open/day[/YYYY-MM-DD] | events | notes (MainActivity chuyển cho app). */
     static final String ROUTE = "lichviet://open/";
 
-    private static PendingIntent openPi(Context ctx, String route) {
+    static PendingIntent openPi(Context ctx, String route) {
         Intent i = new Intent(ctx, MainActivity.class).setData(Uri.parse(ROUTE + route))
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -258,7 +259,7 @@ public class LichWidget extends AppWidgetProvider {
         "com.transsion.weather", "com.motorola.weather", "com.google.android.apps.weather",
     };
 
-    private static PendingIntent weatherPi(Context ctx, Weather.Now wx) {
+    static PendingIntent weatherPi(Context ctx, Weather.Now wx) {
         Intent i = null;
         for (String p : WEATHER_APPS) {
             i = ctx.getPackageManager().getLaunchIntentForPackage(p);
@@ -365,7 +366,7 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /** Bề rộng (px) của chữ ở cỡ sp. */
-    private static float textWidth(Context ctx, String s, float sp, boolean bold) {
+    static float textWidth(Context ctx, String s, float sp, boolean bold) {
         android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, ctx.getResources().getDisplayMetrics()));
         if (bold) p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -383,7 +384,7 @@ public class LichWidget extends AppWidgetProvider {
      * -100% bề rộng của nó (= chữ + khoảng cách), nên vòng sau nối liền vòng trước. Hệ thống tự vẽ từng khung hình.
      * Tốc độ chọn theo mức thời gian gần nhất. Cần Android 12+ (đặt bề rộng từ xa); máy cũ giữ dấu "…".
      */
-    private static void ticker(Context ctx, RemoteViews v, int textId, int boxId, boolean bold, String s, float sp, int color, float availPx) {
+    static void ticker(Context ctx, RemoteViews v, int textId, int boxId, boolean bold, String s, float sp, int color, float availPx) {
         if (Build.VERSION.SDK_INT < 31) return;
         // Dòng trong danh sách cuộn được dùng lại cho dòng khác: xoá chữ chạy cũ và trả về chữ tĩnh trước,
         // nếu không chữ chạy của dòng trước chồng lên (addView cộng dồn, ô chữ tĩnh còn bị ẩn).
@@ -410,7 +411,7 @@ public class LichWidget extends AppWidgetProvider {
         show(v, boxId, true);
     }
 
-    private static void show(RemoteViews v, int id, boolean on) {
+    static void show(RemoteViews v, int id, boolean on) {
         v.setViewVisibility(id, on ? View.VISIBLE : View.GONE);
     }
 
@@ -424,7 +425,7 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /** Màu (nhân thêm độ đậm) và cỡ chữ (sp, nhân tỉ lệ) cho một TextView. */
-    private static void text(RemoteViews v, int id, int color, float alphaMul, float sp, float scale) {
+    static void text(RemoteViews v, int id, int color, float alphaMul, float sp, float scale) {
         int a = Math.round(Color.alpha(color) * alphaMul);
         v.setTextColor(id, (color & 0xFFFFFF) | (a << 24));
         v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * scale);
@@ -513,7 +514,7 @@ public class LichWidget extends AppWidgetProvider {
         }
     }
 
-    private static String whenLabel(String date, String today, Calendar now) {
+    static String whenLabel(String date, String today, Calendar now) {
         try {
             String[] p = date.split("-");
             int y = Integer.parseInt(p[0]), m = Integer.parseInt(p[1]), d = Integer.parseInt(p[2]);

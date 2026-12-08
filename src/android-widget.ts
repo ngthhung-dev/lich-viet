@@ -6,7 +6,7 @@ import type { AppData } from './model.ts';
 interface LichWidgetPlugin {
   update(o: { json: string }): Promise<void>;
   canPin(): Promise<{ supported: boolean }>;
-  pin(): Promise<{ requested: boolean }>;
+  pin(o?: { kind?: 'clock' | 'list' }): Promise<{ requested: boolean }>;
   openPermissions(): Promise<void>;
   weatherStatus(): Promise<WeatherStatus>;
   requestLocation(): Promise<WeatherStatus>;
@@ -43,8 +43,8 @@ export async function canPinAndroidWidget(): Promise<boolean> {
 }
 
 /** Nhờ launcher thêm widget ra màn hình chính; false khi launcher từ chối. */
-export async function pinAndroidWidget(): Promise<boolean> {
-  try { return (await LichWidget.pin()).requested; } catch { return false; }
+export async function pinAndroidWidget(kind: 'clock' | 'list' = 'list'): Promise<boolean> {
+  try { return (await LichWidget.pin({ kind })).requested; } catch { return false; }
 }
 
 export function openAndroidAppPermissions() {

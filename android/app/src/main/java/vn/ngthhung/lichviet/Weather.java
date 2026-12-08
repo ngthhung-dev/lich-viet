@@ -78,7 +78,10 @@ final class Weather {
     /** Widget có đang đặt trên màn hình chính và có hiện thời tiết không. */
     static boolean wanted(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-        if (mgr == null || mgr.getAppWidgetIds(new ComponentName(ctx, LichWidget.class)).length == 0) return false;
+        if (mgr == null) return false;
+        // Widget "Đồng hồ & lịch" luôn hiện thời tiết.
+        if (mgr.getAppWidgetIds(new ComponentName(ctx, LichClockWidget.class)).length > 0) return true;
+        if (mgr.getAppWidgetIds(new ComponentName(ctx, LichWidget.class)).length == 0) return false;
         try {
             String s = ctx.getSharedPreferences(LichWidget.PREFS, Context.MODE_PRIVATE).getString(LichWidget.KEY, null);
             if (s == null) return true;

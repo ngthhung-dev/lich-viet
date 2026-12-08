@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một việc: vạch màu theo loại (nhắc nhở / ngày nhớ / ngày lễ), nội dung, giờ. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_row"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="3dp" android:paddingBottom="3dp">
+    <ImageView android:id="@+id/w_ck_bar" android:layout_width="3dp" android:layout_height="17dp"
+        android:src="@drawable/w_bar" android:scaleType="fitXY" android:layout_marginEnd="9dp" />
+    <TextView android:id="@+id/w_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:textColor="@color/w_text" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+    <FrameLayout android:id="@+id/w_label_mq" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:visibility="gone" />
+    <TextView android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/w_muted" android:textSize="12sp" android:layout_marginStart="8dp" android:maxLines="1" />
+</LinearLayout>

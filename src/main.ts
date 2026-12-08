@@ -1415,12 +1415,13 @@ function backupJson(): string {
 
 function androidPinRow(): HTMLElement {
   const note = h('p', { class: 'muted' });
-  const pin = async () => {
-    if (await pinAndroidWidget()) note.textContent = 'Đã gửi yêu cầu: bấm Thêm trên hộp thoại của màn hình chính.';
+  const pin = async (kind: 'clock' | 'list') => {
+    if (await pinAndroidWidget(kind)) note.textContent = 'Đã gửi yêu cầu: bấm Thêm trên hộp thoại của màn hình chính.';
     else { note.textContent = 'Màn hình chính không cho thêm tự động. Mở quyền của app hoặc thêm tay như hướng dẫn dưới.'; }
   };
   const row = h('div', { class: 'day-actions' },
-    h('button', { class: 'btn', onclick: () => pin() }, 'Thêm widget'),
+    h('button', { class: 'btn', onclick: () => pin('list') }, 'Thêm widget Lịch'),
+    h('button', { class: 'btn', onclick: () => pin('clock') }, 'Thêm widget Đồng hồ'),
     h('button', { class: 'btn outline', onclick: openAndroidAppPermissions }, 'Quyền của app'));
   canPinAndroidWidget().then((ok) => { if (!ok) note.textContent = 'Màn hình chính này không hỗ trợ thêm tự động, hãy thêm tay như hướng dẫn dưới.'; });
   return h('div', null, row, note);
