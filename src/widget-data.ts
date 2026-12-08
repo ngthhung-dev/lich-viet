@@ -1,5 +1,5 @@
 // Dữ liệu cho widget (Windows và Android): hôm nay + các việc sắp tới (ngày nhớ, ghi chú, ngày lễ).
-import { resolveColors, widgetSize, widgetLayout, WIDGET_TOKENS, SIZE_LIMITS } from './theme.ts';
+import { resolveColors, widgetSize, widgetLayout, clockLayout, WIDGET_TOKENS, SIZE_LIMITS } from './theme.ts';
 import { solarToLunar, yearCanChi, dayCanChi, jdFromDate, jdToDate, lunarMonthName } from './lunar.ts';
 import { holidaysOn } from './holidays.ts';
 import { dayInfo, eventOccursOn, eventAge, noteOccursOn, isRepeating } from './reminders.ts';
@@ -128,6 +128,7 @@ export function androidWidgetPayload(data: AppData, now = new Date()): string {
     dark: resolveColors(WIDGET_TOKENS, sets, 'dark'),
     ...widgetSize(data.settings.widgetMobile, 'mobile'),
     layout: widgetLayout(data.settings.widgetLayout),
+    clockLayout: clockLayout(data.settings.widgetClockLayout),
   };
   return JSON.stringify({ v: 1, made: now.getTime(), items, holidays, style });
 }

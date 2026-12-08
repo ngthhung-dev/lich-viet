@@ -1,11 +1,22 @@
 // Thẻ "Bố trí widget" trong Cài đặt: thứ tự các phần, ẩn/hiện từng thành phần, vị trí số ngày, kiểu gọn; kèm xem trước.
 import { h, icon } from './dom.ts';
 import type { AppData } from './model.ts';
-import { widgetLayout, WIDGET_PARTS, WIDGET_DETAILS, DEFAULT_LAYOUT, type WidgetLayout, type ThemeMode } from './theme.ts';
+import { widgetLayout, clockLayout, WIDGET_PARTS, WIDGET_DETAILS, CLOCK_DETAILS, DEFAULT_LAYOUT, type WidgetLayout, type ThemeMode } from './theme.ts';
+import { androidWidgetsInstalled } from './android-widget.ts';
 
 const frames = new Set<HTMLIFrameElement>();
 let getData: () => AppData;
 let getMode: () => ThemeMode;
+/** Android có 2 widget: Lịch ('mobile') và Đồng hồ ('clock'); khung xem trước theo widget đang chọn. */
+let mobileKind: 'mobile' | 'clock' = 'mobile';
+/** 'mobile' = theo widget đang chọn; 'list' / 'clock' = cố định (2 trang vuốt khi có cả 2 widget). */
+const kindOf = (k: string | undefined) => (k === 'mobile' ? mobileKind : k === 'list' ? 'mobile' : k);
+
+function setMobileKind(k: 'mobile' | 'clock') {
+  if (k === mobileKind) return;
+  mobileKind = k;
+  refreshWidgetPreviews();
+}
 
 /** Gửi dữ liệu mới nhất cho mọi khung xem trước widget đang mở. */
 export function refreshWidgetPreviews() {
@@ -17,7 +28,7 @@ export function refreshWidgetPreviews() {
 
 function post(f: HTMLIFrameElement) {
   if (!getData) return;
-  f.contentWindow?.postMessage({ type: 'lich-preview', data: JSON.parse(JSON.stringify(getData())), kind: f.dataset.kind, mode: getMode() }, '*');
+  f.contentWindow?.postMessage({ type: 'lich-preview', data: JSON.parse(JSON.stringify(getData())), kind: kindOf(f.dataset.kind), mode: getMode() }, '*');
 }
 
 addEventListener('message', (ev: MessageEvent) => {
@@ -58,11 +69,11 @@ const refit = new ResizeObserver((entries) => {
 });
 
 /** Khung xem trước widget (dùng chính trang widget.html ở chế độ xem trước). */
-export function widgetPreview(kind: 'desktop' | 'mobile'): HTMLElement {
+export function widgetPreview(kind: 'desktop' | 'mobile' | 'list' | 'clock', label = 'Xem trước'): HTMLElement {
   const f = h('iframe', { class: 'w-preview', src: 'widget.html?preview=1', title: 'Xem trước widget', tabindex: -1 }) as HTMLIFrameElement;
   f.dataset.kind = kind;
   frames.add(f);
-  const box = h('div', { class: 'w-preview-box' }, h('span', { class: 'muted small-note' }, 'Xem trước'), h('div', { class: 'w-preview-fit' }, f));
+  const box = h('div', { class: 'w-preview-box' }, h('span', { class: 'muted small-note' }, label), h('div', { class: 'w-preview-fit' }, f));
   refit.observe(box);
   return box;
 }
@@ -78,11 +89,74 @@ export function layoutCard(o: Opts): HTMLElement {
   getData = o.data;
   getMode = o.mode;
   const body = h('div', { class: 'wl' });
+  const intro = h('p', { class: 'muted' });
+  const tabs = h('div');
   const card = h('section', { class: 'card', id: 'widget-layout-card' },
     h('h3', null, 'Bố trí widget'),
-    h('p', { class: 'muted' }, 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget. Bố trí dùng chung cho widget Windows và điện thoại.'),
+    tabs,
+    intro,
     body,
-    widgetPreview(o.kind));
+    o.kind === 'mobile' ? h('div', { class: 'w-preview-slot' }) : widgetPreview(o.kind));
+  const slot = (o.kind === 'mobile' ? card.lastElementChild : null) as HTMLElement | null;
+  let slotKey = '';
+  let carousel: HTMLElement | null = null;
+  /** Khung xem trước: 1 widget thì 1 khung; có cả 2 widget thì 2 trang, vuốt ngang để xem qua lại. */
+  const drawPreview = (ks: ('mobile' | 'clock')[], k: 'mobile' | 'clock') => {
+    if (!slot) return;
+    const key = ks.join();
+    if (key !== slotKey) {
+      slotKey = key;
+      carousel = null;
+      if (ks.length < 2) slot.replaceChildren(widgetPreview('mobile'));
+      else {
+        const name = (x: 'mobile' | 'clock') => (x === 'clock' ? 'Widget Đồng hồ' : 'Widget Lịch');
+        carousel = h('div', { class: 'w-carousel' }, ks.map((x) => h('div', { class: 'w-slide', 'data-k': x },
+          widgetPreview(x === 'clock' ? 'clock' : 'list', `Xem trước: ${name(x)} · vuốt ngang để xem widget kia`))));
+        let tm = 0;
+        carousel.addEventListener('scroll', () => {
+          clearTimeout(tm);
+          tm = window.setTimeout(() => {
+            const c = carousel!;
+            const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth));
+            const x = ks[Math.max(0, Math.min(ks.length - 1, i))];
+            if (x !== current()) { picked = x; draw(false); }
+          }, 120);
+        });
+        slot.replaceChildren(carousel);
+      }
+    }
+    if (carousel) {
+      const i = ks.indexOf(k);
+      const left = i * carousel.clientWidth;
+      if (Math.abs(carousel.scrollLeft - left) > 4) carousel.scrollTo({ left, behavior: slotKey && carousel.isConnected ? 'smooth' : 'auto' });
+    }
+  };
+
+  // Android: hỏi màn hình chính đang có widget nào để xem trước và chỉnh đúng widget đó.
+  let inst: { list: number; clock: number } | null = null;
+  let picked: 'mobile' | 'clock' | null = null;
+  const kinds = (): ('mobile' | 'clock')[] => {
+    if (!inst || (!!inst.list === !!inst.clock)) return ['mobile', 'clock'];
+    return inst.clock ? ['clock'] : ['mobile'];
+  };
+  const current = (): 'desktop' | 'mobile' | 'clock' => {
+    if (o.kind === 'desktop') return 'desktop';
+    const ks = kinds();
+    return picked && ks.includes(picked) ? picked : ks[0];
+  };
+  if (o.kind === 'mobile') {
+    let seen = false;
+    const poll = async () => {
+      if (!card.isConnected) { if (seen) { clearInterval(timer); return; } } else seen = true;
+      const r = await androidWidgetsInstalled();
+      if (!r) return;
+      const was = JSON.stringify([!!inst?.list, !!inst?.clock]);
+      inst = r;
+      if (JSON.stringify([!!r.list, !!r.clock]) !== was) draw();
+    };
+    const timer = setInterval(poll, 3000);
+    poll();
+  }
 
   const lay = (): WidgetLayout => widgetLayout(o.data().settings.widgetLayout);
   const save = (l: WidgetLayout) => {
@@ -99,7 +173,23 @@ export function layoutCard(o: Opts): HTMLElement {
       onchange: (ev: Event) => toggle(l, k, (ev.target as HTMLInputElement).checked),
     }), label);
 
-  function draw() {
+  function draw(scroll = true) {
+    const k = current();
+    if (k !== 'desktop') setMobileKind(k);
+    if (o.kind === 'mobile') {
+      const ks = kinds();
+      if (scroll || !carousel) drawPreview(ks, k as 'mobile' | 'clock');
+      const using = (x: 'mobile' | 'clock') => !!inst && (x === 'clock' ? inst.clock : inst.list) > 0;
+      tabs.replaceChildren(ks.length > 1
+        ? h('div', { class: 'seg wl-kind' }, ks.map((x) => h('button', {
+          class: 'seg-btn' + (k === x ? ' on' : ''), onclick: () => { picked = x; draw(); },
+        }, (x === 'clock' ? 'Widget Đồng hồ' : 'Widget Lịch') + (using(x) ? ' (đang dùng)' : ''))))
+        : '');
+    }
+    if (k === 'clock') { intro.textContent = 'Ẩn hoặc hiện từng thành phần trên widget Đồng hồ, thời tiết và lịch.'; drawClock(); return; }
+    intro.textContent = o.kind === 'mobile'
+      ? 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget Lịch. Bố trí dùng chung với widget Windows.'
+      : 'Sắp xếp các phần, ẩn hoặc hiện từng thành phần trên widget. Bố trí dùng chung cho widget Windows và điện thoại.';
     const l = lay();
     const move = (i: number, d: number) => {
       const order = [...l.order];
@@ -129,6 +219,28 @@ export function layoutCard(o: Opts): HTMLElement {
       h('div', { class: 'day-actions' }, h('button', { class: 'btn outline', onclick: () => save({ ...DEFAULT_LAYOUT, order: [...DEFAULT_LAYOUT.order], hide: [] }) }, 'Đặt lại bố trí')),
     );
   }
+  /** Widget Đồng hồ: ẩn / hiện từng thành phần (không đổi thứ tự). */
+  function drawClock() {
+    const cl = clockLayout(o.data().settings.widgetClockLayout);
+    const saveC = (hide: string[]) => {
+      if (CLOCK_DETAILS.filter((d) => d.group !== 'list').every((d) => hide.includes(d.key))) return; // phải còn ít nhất một thành phần
+      o.data().settings.widgetClockLayout = { hide };
+      o.onChange();
+      draw();
+    };
+    const ck = (d: (typeof CLOCK_DETAILS)[number]) => h('label', { class: 'check' }, h('input', {
+      type: 'checkbox', checked: !cl.hide.includes(d.key), disabled: d.group === 'list' && cl.hide.includes('list'),
+      onchange: (ev: Event) => saveC((ev.target as HTMLInputElement).checked ? cl.hide.filter((x) => x !== d.key) : [...cl.hide, d.key]),
+    }), d.label);
+    const group = (g: 'head' | 'part' | 'list') => h('div', { class: 'checks' }, CLOCK_DETAILS.filter((d) => d.group === g).map(ck));
+    body.replaceChildren(
+      h('div', { class: 'wl-title' }, 'Phần đầu hiện'), group('head'),
+      h('div', { class: 'wl-title' }, 'Phần dưới hiện'), group('part'),
+      h('div', { class: 'wl-title' }, 'Danh sách sắp tới hiện'), group('list'),
+      h('div', { class: 'day-actions' }, h('button', { class: 'btn outline', onclick: () => saveC([]) }, 'Đặt lại bố trí')),
+    );
+  }
+
   draw();
   return card;
 }

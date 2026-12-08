@@ -740,3 +740,13 @@ legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px;
 /* Chữ trên nền nhạt màu nhấn 2 (giờ hoàng đạo, nhãn lặp lại...): bỏ độ trong suốt người dùng đặt cho màu nhấn,
    kẻo chữ mờ chìm vào nền. Trình duyệt cũ không hiểu "rgb(from ...)" thì giữ dòng trên. */
 .chip, .ev-badge.solar, .tag.repeat, .preview { color: var(--accent-2); color: rgb(from var(--accent-2) r g b / 1); }
+
+/* Khung xem trước 2 widget Android: 2 trang, vuốt ngang để xem qua lại. */
+.w-preview-slot { min-width: 0; }
+.w-carousel { width: 100%; contain: inline-size; margin-top: 14px; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: flex-start; overscroll-behavior-x: contain; }
+.w-carousel::-webkit-scrollbar { display: none; }
+.w-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.w-slide > .w-preview-box { margin-top: 0; }
+.wl-kind { margin-bottom: 8px; }
+/* Vuốt trên widget xem trước: iframe không nhận chạm để cử chỉ vuốt về khung chứa. */
+.w-slide .w-preview { pointer-events: none; }

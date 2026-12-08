@@ -1,5 +1,5 @@
 // Kiểu dữ liệu và lưu trữ. Dữ liệu là một object JSON, lưu qua adapter của từng nền tảng.
-import type { ColorSets, WidgetSize, WidgetLayout } from './theme.ts';
+import type { ColorSets, WidgetSize, WidgetLayout, ClockLayout } from './theme.ts';
 
 export type CalendarKind = 'solar' | 'lunar';
 export type Repeat = 'none' | 'yearly' | 'monthly';
@@ -103,6 +103,8 @@ export interface Settings {
   widgetMobile?: Partial<WidgetSize>;
   /** Bố trí các thành phần trên widget (dùng chung Windows và Android). */
   widgetLayout?: Partial<WidgetLayout>;
+  /** Bố trí widget Đồng hồ (Android). */
+  widgetClockLayout?: Partial<ClockLayout>;
   /** Các mục menu chuột phải của widget Windows đã bật/tắt (id -> hiện). */
   widgetMenu?: Record<string, boolean>;
 }

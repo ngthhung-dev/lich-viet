@@ -470,6 +470,9 @@ public class LichWidget extends AppWidgetProvider {
         boolean compact;
 
         boolean shows(String k) { return !hide.contains(k); }
+        /** Widget Đồng hồ: thành phần ẩn (clock, date, lunar, weather, hol, list, count, icon, time). */
+        Set<String> ckHide = new HashSet<>();
+        boolean ckShows(String k) { return !ckHide.contains(k); }
 
         static Style of(Context ctx, JSONObject payload) {
             Resources r = ctx.getResources();
@@ -513,6 +516,9 @@ public class LichWidget extends AppWidgetProvider {
                 s.dayPos = lay.optString("dayPos", "left");
                 s.compact = lay.optBoolean("compact", false);
             }
+            JSONObject ck = o.optJSONObject("clockLayout");
+            JSONArray ch = ck != null ? ck.optJSONArray("hide") : null;
+            for (int i = 0; ch != null && i < ch.length(); i++) s.ckHide.add(ch.optString(i));
             return s;
         }
 

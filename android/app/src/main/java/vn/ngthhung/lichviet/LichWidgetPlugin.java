@@ -70,6 +70,24 @@ public class LichWidgetPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Số widget Lịch / Đồng hồ đang đặt trên màn hình chính (để Cài đặt xem trước đúng widget đang dùng). */
+    @PluginMethod
+    public void installed(PluginCall call) {
+        Context ctx = getContext();
+        JSObject r = new JSObject();
+        int list = 0, clock = 0;
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+            if (m != null) {
+                list = m.getAppWidgetIds(new ComponentName(ctx, LichWidget.class)).length;
+                clock = m.getAppWidgetIds(new ComponentName(ctx, LichClockWidget.class)).length;
+            }
+        } catch (Exception ignored) { }
+        r.put("list", list);
+        r.put("clock", clock);
+        call.resolve(r);
+    }
+
     /** Mở trang quyền của app (Xiaomi: màn hình quyền MIUI/HyperOS có mục "Lối tắt màn hình chính"). */
     @PluginMethod
     public void openPermissions(PluginCall call) {

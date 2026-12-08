@@ -7,6 +7,7 @@ interface LichWidgetPlugin {
   update(o: { json: string }): Promise<void>;
   canPin(): Promise<{ supported: boolean }>;
   pin(o?: { kind?: 'clock' | 'list' }): Promise<{ requested: boolean }>;
+  installed(): Promise<{ list: number; clock: number }>;
   openPermissions(): Promise<void>;
   weatherStatus(): Promise<WeatherStatus>;
   requestLocation(): Promise<WeatherStatus>;
@@ -45,6 +46,12 @@ export async function canPinAndroidWidget(): Promise<boolean> {
 /** Nhờ launcher thêm widget ra màn hình chính; false khi launcher từ chối. */
 export async function pinAndroidWidget(kind: 'clock' | 'list' = 'list'): Promise<boolean> {
   try { return (await LichWidget.pin({ kind })).requested; } catch { return false; }
+}
+
+/** Widget đang đặt trên màn hình chính: số widget Lịch / Đồng hồ (null khi không phải Android). */
+export async function androidWidgetsInstalled(): Promise<{ list: number; clock: number } | null> {
+  if (Capacitor.getPlatform() !== 'android') return null;
+  try { return await LichWidget.installed(); } catch { return null; }
 }
 
 export function openAndroidAppPermissions() {

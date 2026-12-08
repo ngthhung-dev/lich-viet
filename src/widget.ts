@@ -4,11 +4,12 @@ import { h, icon } from './dom.ts';
 import { loadData, desktop, type WidgetPrefs } from './platform.ts';
 import { widgetToday, widgetItems, widgetWhen, type WidgetItem } from './widget-data.ts';
 import type { AppData } from './model.ts';
-import { applyWidgetColors, widgetSize, widgetLayout, SIZE_LIMITS, type ThemeMode, type WidgetPart, type WidgetLayout } from './theme.ts';
+import { applyWidgetColors, widgetSize, widgetLayout, clockLayout, SIZE_LIMITS, type ThemeMode, type WidgetPart, type WidgetLayout } from './theme.ts';
 import { menuShown, MENU_ICONS, type MenuSpec, type MenuIcon, type WidgetAction } from './widget-menu.ts';
 import { isRepeating } from './reminders.ts';
 import { centerBigNumber } from './big-number.ts';
 import { isoDate, parseIso, type Note } from './model.ts';
+import { solarToLunar, yearCanChi } from './lunar.ts';
 import { weatherKind, weatherLabel, weatherSvg, weatherFresh, isRainy, rainLevel, RAIN_CYCLE_S, RAIN_DROPS, shortPlace, type Weather } from './weather.ts';
 
 const root = document.getElementById('widget')!;
@@ -16,7 +17,7 @@ let data: AppData;
 let prefs: WidgetPrefs | null = null;
 /** Xem trước trong Cài đặt (iframe): dữ liệu do trang cha gửi qua postMessage. */
 const preview = new URLSearchParams(location.search).has('preview');
-let previewKind: 'desktop' | 'mobile' = 'desktop';
+let previewKind: 'desktop' | 'mobile' | 'clock' = 'desktop';
 let previewMode: ThemeMode | null = null;
 /** Thời tiết hiện tại (tiến trình chính gửi sang). Bản xem trước trong Cài đặt dùng dữ liệu mẫu. */
 let wx: Weather | null = null;
@@ -92,10 +93,69 @@ function itemRow(it: WidgetItem, show: (k: string) => boolean) {
   ].filter((x) => !!x) as HTMLElement[]);
 }
 
-function render() {
+/** Số nhỏ hơn 10 thêm số 0 (8 -> 08), như widget Đồng hồ trên Android. */
+const p2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Xem trước widget Android "Đồng hồ, thời tiết và lịch" (LichClockWidget.java): giờ, ngày dương / âm, thời tiết,
+ * ngày lễ hôm nay, việc sắp tới gom theo ngày. Chỉ dùng trong Cài đặt.
+ */
+function renderClock() {
   const now = new Date();
   const t = widgetToday(now);
-  const kind = preview ? previewKind : 'desktop';
+  const size = widgetSize(data.settings.widgetMobile, 'mobile');
+  const cl = clockLayout(data.settings.widgetClockLayout);
+  const show = (k: string) => !cl.hide.includes(k);
+  document.documentElement.style.setProperty('--w-scale', String(size.scale));
+  document.body.classList.remove('compact', 'fixed-w', 'fixed-h', 'embedded');
+  const l = solarToLunar(t.day, t.month, t.year);
+  const w = show('weather') ? (weatherFresh(wx) ? wx : SAMPLE_WX) : null;
+  const keep = (xs: (HTMLElement | null)[]) => xs.filter((x) => !!x) as HTMLElement[];
+  const left = keep([
+    show('clock') ? h('div', { class: 'ck-clock' }, `${p2(now.getHours())}:${p2(now.getMinutes())}`) : null,
+    show('date') ? h('div', { class: 'ck-date' }, `${t.weekday}, ${p2(t.day)}/${p2(t.month)}/${t.year}`) : null,
+    show('lunar') ? h('div', { class: 'ck-lunar' }, `${p2(l.day)}/${p2(l.month)}${l.leap ? ' nhuận' : ''} Năm ${yearCanChi(l.year)}`) : null,
+  ]);
+  const head = left.length || w ? h('div', { class: 'w-head ck-head' }, ...keep([
+    w ? weatherFx(w) : null,
+    h('div', { class: 'ck-left' }, ...left),
+    w ? weatherBox(w) : null,
+  ])) : null;
+  const hol = show('hol') && t.holidays.length ? h('div', { class: 'w-hol ck-hol' }, t.holidays.join(' · ')) : null;
+  let list: HTMLElement | null = null;
+  if (show('list')) {
+    const items = widgetItems(data, now, 365, Math.max(1, size.rows));
+    const ul = h('ul', { class: 'w-list ck-list' });
+    let last = '';
+    for (const it of items) {
+      if (it.date !== last) {
+        last = it.date;
+        const [y, m, d] = it.date.split('-').map(Number);
+        const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(y, m - 1, d).getDay()];
+        const title = it.offset === 0 ? 'Hôm nay' : it.offset === 1 ? 'Ngày mai'
+          : `${wd} ${p2(d)}/${p2(m)}${y !== t.year ? '/' + y : ''}` + (show('count') ? ` · còn ${it.offset} ngày` : '');
+        ul.append(h('li', { class: 'ck-day' + (it.offset === 0 ? ' today' : '') }, title));
+      }
+      ul.append(itemRow(it, (k) => k === 'icon' || k === 'time' ? show(k) : false));
+    }
+    list = items.length ? h('div', { class: 'w-scroll' }, ul) : h('p', { class: 'w-empty' }, 'Không có ngày nhớ hay nhắc nhở nào trong 1 năm tới.');
+  }
+  const body = keep([head, hol, list]);
+  root.classList.add('ck');
+  root.classList.toggle('has-wx', !!w && !!head);
+  root.replaceChildren(h('div', { class: 'w-card' + (body.length ? '' : ' w-blank') }, ...(body.length ? body : [h('p', { class: 'w-empty' }, 'Đã ẩn hết các phần của widget.')])));
+  setTimeout(() => {
+    const r = root.getBoundingClientRect();
+    parent.postMessage({ type: 'lich-preview-size', width: Math.ceil(r.right + r.left), height: Math.ceil(r.bottom + r.top) }, '*');
+  }, 0);
+}
+
+function render() {
+  if (preview && previewKind === 'clock') { renderClock(); return; }
+  root.classList.remove('ck');
+  const now = new Date();
+  const t = widgetToday(now);
+  const kind: 'desktop' | 'mobile' = preview && previewKind === 'mobile' ? 'mobile' : 'desktop';
   const size = widgetSize(kind === 'desktop' ? data.settings.widgetDesktop : data.settings.widgetMobile, kind);
   const lay = widgetLayout(data.settings.widgetLayout);
   const show = (k: string) => !lay.hide.includes(k);
@@ -563,7 +623,7 @@ async function start() {
     addEventListener('message', (ev: MessageEvent) => {
       if (ev.source !== parent || ev.data?.type !== 'lich-preview') return;
       data = ev.data.data as AppData;
-      previewKind = ev.data.kind === 'mobile' ? 'mobile' : 'desktop';
+      previewKind = ev.data.kind === 'mobile' || ev.data.kind === 'clock' ? ev.data.kind : 'desktop';
       previewMode = ev.data.mode === 'dark' ? 'dark' : 'light';
       applyTheme();
       render();

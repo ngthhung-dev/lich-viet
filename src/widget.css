@@ -235,3 +235,21 @@ body.compact .w-wx-ico { width: 28px; height: 30px; }
 #widget.has-wx { width: 390px; }
 .w-head.has-wx:not(.day-top) .w-date, .w-head.has-wx:not(.day-top) .w-lunarbox { flex: 1 1 auto; min-width: 0; }
 .w-head.has-wx .w-wd, .w-head.has-wx .w-my, .w-head.has-wx .w-lmonth, .w-head.has-wx .w-lyear { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Xem trước widget Đồng hồ (Android) trong Cài đặt: khớp LichClockWidget.java / widget_clock.xml. */
+#widget.ck { width: 340px; }
+.ck-head { align-items: center; padding: 14px 16px; cursor: default; }
+.ck-left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ck-clock { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ck-date { font-size: 14px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
+.ck-lunar { font-size: 12.5px; color: #fcd34d; white-space: nowrap; }
+.ck-head .w-wx { width: auto; margin: 0 0 0 8px; align-items: flex-end; text-align: right; }
+.ck-head .w-wx-temp { font-size: 26px; }
+.ck-head .w-wx-ico { width: 36px; height: 38px; }
+.ck-head .w-wx-place, .ck-head .w-wx-label, .ck-head .w-wx-hl { font-size: 12px; }
+.ck-hol { padding: 8px 16px 0; }
+.ck-list { padding: 2px 0 10px; }
+.ck-day { padding: 8px 16px 2px; font-size: 11.5px; font-weight: 700; color: var(--w-muted); list-style: none; }
+.ck-day.today { color: var(--w-accent); }
+#widget.ck .w-item { padding-left: 16px; padding-right: 16px; }
+#widget.ck .w-label { font-size: 14px; }

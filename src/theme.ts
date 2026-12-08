@@ -174,6 +174,24 @@ export const WIDGET_DETAILS: { key: string; label: string; part: WidgetPart; des
   { part: 'list', key: 'icon', label: 'Biểu tượng loại việc' },
   { part: 'list', key: 'time', label: 'Giờ / ngày âm bên phải' },
 ];
+/** Bố trí widget Đồng hồ (Android): chỉ ẩn / hiện từng thành phần. */
+export interface ClockLayout { hide: string[] }
+export const CLOCK_DETAILS: { key: string; label: string; group: 'head' | 'part' | 'list' }[] = [
+  { group: 'head', key: 'clock', label: 'Đồng hồ' },
+  { group: 'head', key: 'date', label: 'Thứ, ngày dương lịch' },
+  { group: 'head', key: 'lunar', label: 'Ngày âm lịch' },
+  { group: 'head', key: 'weather', label: 'Thời tiết (theo vị trí hiện tại)' },
+  { group: 'part', key: 'hol', label: 'Ngày lễ hôm nay' },
+  { group: 'part', key: 'list', label: 'Danh sách sắp tới' },
+  { group: 'list', key: 'count', label: 'Đếm ngược (còn 3 ngày)' },
+  { group: 'list', key: 'icon', label: 'Biểu tượng loại việc' },
+  { group: 'list', key: 'time', label: 'Giờ / ngày âm bên phải' },
+];
+export function clockLayout(v: Partial<ClockLayout> | undefined): ClockLayout {
+  const known = CLOCK_DETAILS.map((d) => d.key);
+  return { hide: Array.isArray(v?.hide) ? v!.hide.filter((k, i, a) => known.includes(k) && a.indexOf(k) === i) : [] };
+}
+
 export const DEFAULT_LAYOUT: WidgetLayout = { order: ['head', 'hol', 'list'], hide: [], dayPos: 'left', compact: false };
 
 export function widgetLayout(v: Partial<WidgetLayout> | undefined): WidgetLayout {
