@@ -94,6 +94,8 @@ function itemRow(it: WidgetItem, show: (k: string) => boolean) {
 }
 
 /** Số nhỏ hơn 10 thêm số 0 (8 -> 08), như widget Đồng hồ trên Android. */
+/** Số dòng Sắp tới trong khung xem trước ở Cài đặt. */
+const PREVIEW_ROWS = 5;
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 /**
@@ -124,7 +126,7 @@ function renderClock() {
   const hol = show('hol') && t.holidays.length ? h('div', { class: 'w-hol ck-hol' }, t.holidays.join(' · ')) : null;
   let list: HTMLElement | null = null;
   if (show('list')) {
-    const items = widgetItems(data, now, 365, Math.max(1, size.rows));
+    const items = widgetItems(data, now, 365, Math.max(1, Math.min(PREVIEW_ROWS, size.rows)));
     const ul = h('ul', { class: 'w-list ck-list' });
     let last = '';
     for (const it of items) {
@@ -163,7 +165,8 @@ function render() {
   const boxW = preview ? null : drag?.w ?? prefs?.w ?? null;
   const boxH = preview ? null : drag?.h ?? prefs?.h ?? null;
   // Đúng số dòng người dùng chọn (tìm xa tới 1 năm cho đủ); khung cố định thấp hơn thì danh sách cuộn trong khung.
-  const rows = size.rows;
+  // Xem trước trong Cài đặt: tối đa 5 dòng cho gọn (widget thật vẫn đủ số dòng đã chọn).
+  const rows = preview ? Math.min(PREVIEW_ROWS, size.rows) : size.rows;
   const items = rows && show('list') ? widgetItems(data, now, 365, rows) : [];
   const floating = preview || !prefs || prefs.mode === 'float' || prefs.moving;
   document.body.classList.toggle('floating', floating && !preview);

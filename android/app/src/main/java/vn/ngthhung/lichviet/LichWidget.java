@@ -161,7 +161,7 @@ public class LichWidget extends AppWidgetProvider {
                 text(hv, R.id.w_weekday, st.headText, 1f, 12.5f, st.scale);
                 text(hv, R.id.w_day, st.headText, 1f, 46, st.scale);
                 text(hv, R.id.w_month, st.headText, 1f, 13, st.scale);
-                text(hv, R.id.w_lnum, 0xFFFCD34D, 1f, top ? 22 : 36, st.scale);
+                text(hv, R.id.w_lnum, st.lunar, 1f, top ? 22 : 36, st.scale);
                 text(hv, R.id.w_lmonth, st.headText, 1f, 13, st.scale);
                 text(hv, R.id.w_lyear, st.headText, 1f, 12, st.scale);
                 // Số ngày dương lớn căn giữa dòng ngắn hơn trong hai dòng kề nó (như widget Windows).
@@ -195,16 +195,16 @@ public class LichWidget extends AppWidgetProvider {
                     String place = Weather.shortPlace(wx.place);
                     hv.setTextViewText(R.id.w_wx_place, place);
                     show(hv, R.id.w_wx_place_row, !place.isEmpty());
-                    hv.setInt(R.id.w_wx_pin, "setColorFilter", st.headText | 0xFF000000);
+                    tint(hv, R.id.w_wx_pin, st.wx);
                     boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
                     hv.setTextViewText(R.id.w_wx_hl, hl ? "↑" + Math.round(wx.hi) + "°  ↓" + Math.round(wx.lo) + "°" : "");
                     show(hv, R.id.w_wx_hl, hl);
                     hv.setContentDescription(R.id.w_wx, (place.isEmpty() ? "" : place + " · ") + lb + " " + Math.round(wx.temp) + " độ"
                         + (hl ? ", cao nhất " + Math.round(wx.hi) + ", thấp nhất " + Math.round(wx.lo) : ""));
-                    text(hv, R.id.w_wx_temp, st.headText, 1f, top ? 16 : 19, st.scale);
-                    text(hv, R.id.w_wx_label, st.headText, 1f, top ? 12 : 10.5f, st.scale);
-                    text(hv, R.id.w_wx_hl, st.headText, 1f, top ? 12 : 10.5f, st.scale);
-                    text(hv, R.id.w_wx_place, st.headText, 1f, top ? 12 : 10.5f, st.scale);
+                    text(hv, R.id.w_wx_temp, st.wx, 1f, top ? 16 : 19, st.scale);
+                    text(hv, R.id.w_wx_label, st.wx, 1f, top ? 12 : 10.5f, st.scale);
+                    text(hv, R.id.w_wx_hl, st.wx, 1f, top ? 12 : 10.5f, st.scale);
+                    text(hv, R.id.w_wx_place, st.wx, 1f, top ? 12 : 10.5f, st.scale);
                     float icoDp = (top ? 28 : 34) * st.scale;
                     if (Build.VERSION.SDK_INT >= 31) {
                         hv.setViewLayoutWidth(R.id.w_wx_ico, icoDp, TypedValue.COMPLEX_UNIT_DIP);
@@ -229,8 +229,8 @@ public class LichWidget extends AppWidgetProvider {
             } else if (part.equals("hol")) {
                 RemoteViews hv = new RemoteViews(pkg, R.layout.widget_part_hol);
                 hv.setTextViewText(R.id.w_hol, hol);
-                text(hv, R.id.w_hol, st.hol, 1f, 13, st.scale);
-                ticker(ctx, hv, R.id.w_hol, R.id.w_hol_mq, true, hol, 13 * st.scale, st.hol,
+                text(hv, R.id.w_hol, st.holLine, 1f, 13, st.scale);
+                ticker(ctx, hv, R.id.w_hol, R.id.w_hol_mq, true, hol, 13 * st.scale, st.holLine,
                     (wDp - 28) * ctx.getResources().getDisplayMetrics().density);
                 PendingIntent dayPi = openPi(ctx, "day");
                 hv.setOnClickPendingIntent(R.id.w_hol, dayPi);
@@ -278,7 +278,7 @@ public class LichWidget extends AppWidgetProvider {
         String pkg = ctx.getPackageName();
         if (st.shows("title")) {
             RemoteViews t = new RemoteViews(pkg, R.layout.widget_part_title);
-            text(t, R.id.w_sec, st.muted, 1f, 11, st.scale);
+            text(t, R.id.w_sec, st.title, 1f, 11, st.scale);
             v.addView(R.id.w_parts, t);
         }
         // Android 12+: danh sách cuộn được trong khung widget (như widget Windows khi khung cố định): đúng số dòng người dùng chọn.
@@ -412,10 +412,16 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /** Icon theo loại như widget Windows: ngày nhớ = sao, ngày lễ = cờ, nhắc nhở có giờ = chuông, ghi chú = tờ giấy. */
+    /** Tô màu ảnh trắng (icon) kèm độ trong suốt của màu. */
+    static void tint(RemoteViews r, int id, int color) {
+        r.setInt(id, "setColorFilter", color | 0xFF000000);
+        r.setInt(id, "setImageAlpha", Color.alpha(color));
+    }
+
     static void kindIcon(RemoteViews r, String kind, boolean timed, int color, float scale) {
         r.setImageViewResource(R.id.w_dot, "event".equals(kind) ? R.drawable.wi_star : "holiday".equals(kind) ? R.drawable.wi_flag
             : timed ? R.drawable.wi_bell : R.drawable.wi_note);
-        r.setInt(R.id.w_dot, "setColorFilter", color | 0xFF000000);
+        tint(r, R.id.w_dot, color);
         if (Build.VERSION.SDK_INT >= 31) {
             r.setViewLayoutWidth(R.id.w_dot, 14 * scale, TypedValue.COMPLEX_UNIT_DIP);
             r.setViewLayoutHeight(R.id.w_dot, 14 * scale, TypedValue.COMPLEX_UNIT_DIP);
@@ -462,6 +468,8 @@ public class LichWidget extends AppWidgetProvider {
     /** Màu và kích thước widget do app gửi (theo chế độ Sáng / Tối); thiếu thì dùng màu mặc định. */
     static final class Style {
         int bg, head1, head2, headText, text, muted, accent, event, hol, note;
+        /** Giờ, ngày âm, chữ thời tiết, tiêu đề (Sắp tới / ngày), dòng ngày lễ hôm nay: app gửi sẵn (mặc định theo màu khác). */
+        int clock, lunar, wx, title, holLine;
         float scale = 1f;
         int rows = 5;
         String[] order = {"head", "hol", "list"};
@@ -470,6 +478,8 @@ public class LichWidget extends AppWidgetProvider {
         boolean compact;
 
         boolean shows(String k) { return !hide.contains(k); }
+        /** Màu theo màu khác khi app bản cũ chưa gửi. */
+        void fill() { clock = headText; wx = headText; title = muted; holLine = hol; }
         /** Widget Đồng hồ: thành phần ẩn (clock, date, lunar, weather, hol, list, count, icon, time). */
         Set<String> ckHide = new HashSet<>();
         boolean ckShows(String k) { return !ckHide.contains(k); }
@@ -487,8 +497,9 @@ public class LichWidget extends AppWidgetProvider {
             s.event = r.getColor(R.color.w_event, null);
             s.hol = r.getColor(R.color.w_hol, null);
             s.note = r.getColor(R.color.w_note, null);
+            s.lunar = 0xFFFCD34D;
             JSONObject o = payload != null ? payload.optJSONObject("style") : null;
-            if (o == null) return s;
+            if (o == null) { s.fill(); return s; }
             String theme = o.optString("theme", "auto");
             boolean night = "dark".equals(theme) || (!"light".equals(theme)
                 && (r.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
@@ -504,7 +515,13 @@ public class LichWidget extends AppWidgetProvider {
                 s.event = col(c, "event", s.event);
                 s.hol = col(c, "hol", s.hol);
                 s.note = col(c, "note", s.note);
-            }
+                s.fill();
+                s.clock = col(c, "clock", s.clock);
+                s.lunar = col(c, "lunar", s.lunar);
+                s.wx = col(c, "wx", s.wx);
+                s.title = col(c, "title", s.title);
+                s.holLine = col(c, "holLine", s.holLine);
+            } else s.fill();
             s.scale = (float) Math.max(0.8, Math.min(1.5, o.optDouble("scale", 1)));
             s.rows = Math.max(0, Math.min(ROWS, o.optInt("rows", 5)));
             JSONObject lay = o.optJSONObject("layout");

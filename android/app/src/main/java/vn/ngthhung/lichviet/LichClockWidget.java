@@ -69,11 +69,11 @@ public class LichClockWidget extends AppWidgetProvider {
         v.setImageViewBitmap(R.id.w_ck_head_img, LichWidget.gradient(wDp, headDp, Math.min(2f, den), st.head1, st.head2, true, false));
 
         // Đồng hồ + ngày dương / âm
-        LichWidget.text(v, R.id.w_ck_clock, st.headText, 1f, 46, st.scale);
+        LichWidget.text(v, R.id.w_ck_clock, st.clock, 1f, 46, st.scale);
         v.setTextViewText(R.id.w_ck_date, LichWidget.WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1] + ", " + p2(d) + "/" + p2(m) + "/" + y);
         LichWidget.text(v, R.id.w_ck_date, st.headText, 1f, 14, st.scale);
         v.setTextViewText(R.id.w_ck_lunar, p2(l[0]) + "/" + p2(l[1]) + (l[3] == 1 ? " nhuận" : "") + " Năm " + LunarCalc.yearCanChi(l[2]));
-        LichWidget.text(v, R.id.w_ck_lunar, 0xFFFCD34D, 1f, 12.5f, st.scale); // vàng như số ngày âm của widget Lịch
+        LichWidget.text(v, R.id.w_ck_lunar, st.lunar, 1f, 12.5f, st.scale); // vàng như số ngày âm của widget Lịch
         v.setOnClickPendingIntent(R.id.w_ck_date_col, LichWidget.openPi(ctx, "day"));
         v.setOnClickPendingIntent(R.id.w_ck_clock, clockPi(ctx));
         // Ẩn / hiện theo Cài đặt → Bố trí widget → Widget Đồng hồ.
@@ -90,18 +90,18 @@ public class LichClockWidget extends AppWidgetProvider {
         if (wx != null) {
             v.setImageViewResource(R.id.w_ck_ico, Weather.icon(Weather.kind(wx.code), wx.day));
             v.setTextViewText(R.id.w_ck_temp, Math.round(wx.temp) + "°");
-            LichWidget.text(v, R.id.w_ck_temp, st.headText, 1f, 26, st.scale);
+            LichWidget.text(v, R.id.w_ck_temp, st.wx, 1f, 26, st.scale);
             String lb = Weather.label(wx.code);
             v.setTextViewText(R.id.w_ck_label, lb);
-            LichWidget.text(v, R.id.w_ck_label, st.headText, 0.85f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_label, st.wx, 0.85f, 12, st.scale);
             String place = Weather.shortPlace(wx.place);
             v.setTextViewText(R.id.w_ck_place, place);
-            LichWidget.text(v, R.id.w_ck_place, st.headText, 0.85f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_place, st.wx, 0.85f, 12, st.scale);
             LichWidget.show(v, R.id.w_ck_place_row, !place.isEmpty());
-            v.setInt(R.id.w_ck_pin, "setColorFilter", st.headText | 0xFF000000);
+            LichWidget.tint(v, R.id.w_ck_pin, st.wx);
             boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
             v.setTextViewText(R.id.w_ck_hl, hl ? "↑" + Math.round(wx.hi) + "°  ↓" + Math.round(wx.lo) + "°" : "");
-            LichWidget.text(v, R.id.w_ck_hl, st.headText, 0.85f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_hl, st.wx, 0.85f, 12, st.scale);
             LichWidget.show(v, R.id.w_ck_hl, hl);
             if (Build.VERSION.SDK_INT >= 31) {
                 v.setViewLayoutWidth(R.id.w_ck_ico, 36 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
@@ -123,7 +123,7 @@ public class LichClockWidget extends AppWidgetProvider {
         JSONArray names = hols != null ? hols.optJSONArray(today) : null;
         for (int i = 0; names != null && i < names.length(); i++) hol += (i > 0 ? " · " : "") + names.optString(i);
         v.setTextViewText(R.id.w_ck_hol, hol);
-        LichWidget.text(v, R.id.w_ck_hol, st.hol, 1f, 13, st.scale);
+        LichWidget.text(v, R.id.w_ck_hol, st.holLine, 1f, 13, st.scale);
         LichWidget.show(v, R.id.w_ck_hol, !hol.isEmpty() && st.ckShows("hol"));
         boolean listOn = st.ckShows("list");
 
@@ -153,7 +153,7 @@ public class LichClockWidget extends AppWidgetProvider {
                 lastDate = date;
                 RemoteViews h = new RemoteViews(pkg, R.layout.widget_clock_day);
                 h.setTextViewText(R.id.w_ck_day, dayTitle(date, now, st.ckShows("count")));
-                LichWidget.text(h, R.id.w_ck_day, date.equals(today) ? st.accent : st.muted, 1f, 11.5f, st.scale);
+                LichWidget.text(h, R.id.w_ck_day, date.equals(today) ? st.accent : st.title, 1f, 11.5f, st.scale);
                 built.add(h);
                 routes.add("day/" + date);
             }

@@ -59,7 +59,7 @@ body {
 .w-head.two:not(.day-top) .w-date { flex: 1.3 1 0; }
 .w-head.two:not(.day-top) .w-lunarbox { flex: 1 1 0; min-width: 0; }
 .w-head.two .w-lunarbox { padding-left: 14px; }
-.w-lnum { font-size: 36px; font-weight: 700; line-height: 1; color: #fcd34d; font-variant-numeric: tabular-nums; }
+.w-lnum { font-size: 36px; font-weight: 700; line-height: 1; color: var(--w-lunar, #fcd34d); font-variant-numeric: tabular-nums; }
 .w-lmonth { font-size: 13px; font-weight: 600; margin-top: 5px; }
 .w-lyear { font-size: 12px; opacity: .8; }
 .w-head .w-open { position: absolute; top: 8px; right: 8px; }
@@ -72,10 +72,10 @@ body:not(.embedded) .w-head:has(.w-open) .w-lunarbox { padding-top: 18px; }
 }
 .w-open:hover { background: color-mix(in srgb, var(--w-head-text) 30%, transparent); }
 .w-hol {
-  padding: 7px 14px; font-weight: 600; color: var(--w-hol);
+  padding: 7px 14px; font-weight: 600; color: var(--w-hol-line, var(--w-hol));
   border-bottom: 1px solid var(--w-line);
 }
-.w-sec { padding: 8px 14px 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--w-muted); }
+.w-sec { padding: 8px 14px 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--w-title, var(--w-muted)); }
 .w-list { list-style: none; margin: 0; padding: 2px 8px 8px; cursor: pointer; }
 .w-item {
   display: flex; align-items: center; gap: 7px;
@@ -193,7 +193,7 @@ body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w
 @keyframes w-mq { 0%, 12% { transform: translateX(0); } 100% { transform: translateX(var(--mq-dist)); } }
 
 /* Thời tiết: cột giữa ngày dương và ngày âm */
-.w-wx { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; margin: 0 -4px; text-align: center; position: relative; z-index: 1; line-height: 1.2; }
+.w-wx { color: var(--w-wx, var(--w-head-text)); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; margin: 0 -4px; text-align: center; position: relative; z-index: 1; line-height: 1.2; }
 .w-wx-place { display: flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; font-size: 10.5px; font-weight: 600; opacity: .9; }
 .w-wx-place span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-wx-pin { flex: none; width: 10px; height: 10px; display: block; }
@@ -240,16 +240,20 @@ body.compact .w-wx-ico { width: 28px; height: 30px; }
 #widget.ck { width: 340px; }
 .ck-head { align-items: center; padding: 14px 16px; cursor: default; }
 .ck-left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ck-clock { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ck-clock { color: var(--w-clock, var(--w-head-text)); font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .ck-date { font-size: 14px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
-.ck-lunar { font-size: 12.5px; color: #fcd34d; white-space: nowrap; }
-.ck-head .w-wx { width: auto; margin: 0 0 0 8px; align-items: flex-end; text-align: right; }
+.ck-lunar { font-size: 12.5px; color: var(--w-lunar, #fcd34d); white-space: nowrap; }
+.ck-head { align-items: stretch; }
+.ck-left { justify-content: center; }
+/* Cột thời tiết cao bằng cột giờ / ngày: vị trí trên cùng, cao / thấp dưới cùng, nhiệt độ ở giữa. */
+.ck-head .w-wx { width: auto; margin: 0 0 0 8px; align-items: flex-end; text-align: right; justify-content: flex-start; }
+.ck-head .w-wx-now, .ck-head .w-wx-hl { margin-top: auto; }
 .ck-head .w-wx-temp { font-size: 26px; }
 .ck-head .w-wx-ico { width: 36px; height: 38px; }
 .ck-head .w-wx-place, .ck-head .w-wx-label, .ck-head .w-wx-hl { font-size: 12px; }
 .ck-hol { padding: 8px 16px 0; }
 .ck-list { padding: 2px 0 10px; }
-.ck-day { padding: 8px 16px 2px; font-size: 11.5px; font-weight: 700; color: var(--w-muted); list-style: none; }
+.ck-day { padding: 8px 16px 2px; font-size: 11.5px; font-weight: 700; color: var(--w-title, var(--w-muted)); list-style: none; }
 .ck-day.today { color: var(--w-accent); }
 #widget.ck .w-item { padding-left: 16px; padding-right: 16px; }
 #widget.ck .w-label { font-size: 14px; }

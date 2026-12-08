@@ -14,11 +14,18 @@ export interface ColorToken {
   dark: string;
   /** Màu dùng cho chữ: luôn đục (bỏ qua độ trong suốt đã lưu), không có thanh kéo độ đậm. */
   solid?: boolean;
+  /** Độ đậm thấp nhất cho phép (chữ, biểu tượng: không cho mờ hẳn mà biến mất). */
+  minAlpha?: number;
+  /** Chưa đổi thì lấy theo màu khác (ví dụ chữ giờ theo chữ phần đầu). */
+  follow?: string;
+  /** Chỉ có trên widget Android ('mobile'). */
+  only?: 'mobile';
 }
 
 // Màu chữ mà trong suốt thì chữ chìm vào nền (đã gặp: vuốt cuộn trên điện thoại chạm trúng thanh độ đậm).
 const SOLID_APP = new Set(['text', 'muted', 'topText', 'accent', 'onAccent', 'accent2', 'red', 'sat', 'gold']);
-const SOLID_WIDGET = new Set(['headText', 'text', 'muted', 'accent', 'event', 'hol', 'note']);
+// Widget: mọi màu chỉnh được độ trong suốt; chữ và biểu tượng giữ tối thiểu 30% để không biến mất.
+const TEXT_WIDGET = new Set(['headText', 'clock', 'lunar', 'wx', 'title', 'text', 'muted', 'accent', 'holLine', 'event', 'hol', 'note']);
 
 export const APP_TOKENS: ColorToken[] = [
   { group: 'Nền và chữ', key: 'bg', label: 'Nền trang', css: '--bg', light: '#f4f7fcff', dark: '#0b1120ff' },
@@ -48,13 +55,18 @@ export const WIDGET_TOKENS: ColorToken[] = [
   { group: 'Khung', key: 'line', label: 'Viền, nền khi rê chuột', css: '--w-line', light: '#0f172a14', dark: '#ffffff14' },
   { group: 'Phần đầu (ngày hôm nay)', key: 'head1', label: 'Màu đầu (trái)', light: '#f77f48ff', dark: '#8a2e14ff' },
   { group: 'Phần đầu (ngày hôm nay)', key: 'head2', label: 'Màu cuối (phải)', light: '#d9342aff', dark: '#7f1d1dff' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'headText', label: 'Chữ phần đầu', css: '--w-head-text', light: '#ffffffff', dark: '#ffffffff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'headText', label: 'Chữ phần đầu (thứ, ngày, tháng)', css: '--w-head-text', light: '#ffffffff', dark: '#ffffffff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'clock', label: 'Giờ (widget Đồng hồ)', css: '--w-clock', light: '#ffffffff', dark: '#ffffffff', follow: 'headText', only: 'mobile' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'lunar', label: 'Ngày âm lịch', css: '--w-lunar', light: '#fcd34dff', dark: '#fcd34dff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'wx', label: 'Chữ, biểu tượng vị trí thời tiết', css: '--w-wx', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Danh sách', key: 'title', label: 'Chữ "Sắp tới", tiêu đề ngày', css: '--w-title', light: '#64748bff', dark: '#94a3b8ff', follow: 'muted' },
   { group: 'Danh sách', key: 'text', label: 'Chữ chính', css: '--w-text', light: '#0f172aff', dark: '#e8edf7ff' },
-  { group: 'Danh sách', key: 'muted', label: 'Chữ phụ (ngày, giờ)', css: '--w-muted', light: '#64748bff', dark: '#94a3b8ff' },
+  { group: 'Danh sách', key: 'muted', label: 'Chữ phụ (cột ngày, giờ)', css: '--w-muted', light: '#64748bff', dark: '#94a3b8ff' },
   { group: 'Danh sách', key: 'accent', label: 'Việc hôm nay', css: '--w-accent', light: '#dc4426ff', dark: '#ff8a63ff' },
-  { group: 'Danh sách', key: 'event', label: 'Ngày nhớ', css: '--w-event', light: '#7c3aedff', dark: '#c4b5fdff' },
-  { group: 'Danh sách', key: 'hol', label: 'Ngày lễ', css: '--w-hol', light: '#e11d48ff', dark: '#fb7185ff' },
-  { group: 'Danh sách', key: 'note', label: 'Nhắc nhở', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
+  { group: 'Danh sách', key: 'holLine', label: 'Dòng ngày lễ hôm nay', css: '--w-hol-line', light: '#e11d48ff', dark: '#fb7185ff', follow: 'hol' },
+  { group: 'Danh sách', key: 'event', label: 'Biểu tượng ngày nhớ', css: '--w-event', light: '#7c3aedff', dark: '#c4b5fdff' },
+  { group: 'Danh sách', key: 'hol', label: 'Biểu tượng ngày lễ', css: '--w-hol', light: '#e11d48ff', dark: '#fb7185ff' },
+  { group: 'Danh sách', key: 'note', label: 'Biểu tượng nhắc nhở, ghi chú', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
 ];
 
 /** Bộ màu nhanh: đổi màu nhấn và thanh trên / phần đầu widget. */
@@ -99,8 +111,9 @@ export function resolveColors(tokens: ColorToken[], sets: ColorSets | undefined,
   const own = sets?.[mode] ?? {};
   const out: ColorMap = {};
   for (const t of tokens) {
-    const c = isColor(own[t.key]) ? own[t.key] : t[mode];
-    out[t.key] = t.solid ? toHex8(splitColor(c).rgb, 1) : c;
+    const c = isColor(own[t.key]) ? own[t.key] : t.follow && isColor(own[t.follow]) ? own[t.follow] : t[mode];
+    const { rgb, alpha } = splitColor(c);
+    out[t.key] = t.solid ? toHex8(rgb, 1) : t.minAlpha && alpha < t.minAlpha ? toHex8(rgb, t.minAlpha) : c;
   }
   return out;
 }
@@ -111,7 +124,7 @@ function applyVars(el: HTMLElement, tokens: ColorToken[], sets: ColorSets | unde
   const c = resolveColors(tokens, sets, mode);
   for (const t of tokens) {
     if (!t.css) continue;
-    if (isColor(own[t.key])) el.style.setProperty(t.css, cssColor(c[t.key]));
+    if (isColor(own[t.key]) || (t.follow && isColor(own[t.follow]))) el.style.setProperty(t.css, cssColor(c[t.key]));
     else el.style.removeProperty(t.css);
   }
 }
@@ -225,4 +238,4 @@ export function migrateZeroRows(s: { widgetDesktop?: Partial<WidgetSize>; widget
 }
 
 for (const t of APP_TOKENS) if (SOLID_APP.has(t.key)) t.solid = true;
-for (const t of WIDGET_TOKENS) if (SOLID_WIDGET.has(t.key)) t.solid = true;
+for (const t of WIDGET_TOKENS) if (TEXT_WIDGET.has(t.key)) t.minAlpha = 0.3;

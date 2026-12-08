@@ -28,11 +28,11 @@ export function colorCard(o: Opts): HTMLElement {
   const body = h('div', { class: 'ce' });
   const card = h('section', { class: 'card' },
     h('h3', null, 'Màu sắc'),
-    h('p', { class: 'muted' }, 'Đổi màu và độ trong suốt của từng thành phần (màu chữ luôn đục để không chìm vào nền). Mỗi chế độ Sáng / Tối có bộ màu riêng; màu được đồng bộ cùng tài khoản.'),
+    h('p', { class: 'muted' }, 'Đổi màu và độ trong suốt của từng thành phần. Ứng dụng: màu chữ luôn đục; widget: mọi thành phần đều chỉnh được độ trong suốt (chữ, biểu tượng đậm tối thiểu 30% để không biến mất). Mỗi chế độ Sáng / Tối có bộ màu riêng; màu được đồng bộ cùng tài khoản.'),
     body);
 
   const key = (): 'colors' | 'widgetColors' => (target === 'app' ? 'colors' : 'widgetColors');
-  const tokens = (): ColorToken[] => (target === 'app' ? APP_TOKENS : WIDGET_TOKENS);
+  const tokens = (): ColorToken[] => (target === 'app' ? APP_TOKENS : WIDGET_TOKENS.filter((t) => !t.only || t.only === o.widgetKind));
   const own = () => o.settings[key()]?.[mode] ?? {};
   const write = (map: Record<string, string>) => {
     const sets: ColorSets = { ...(o.settings[key()] ?? {}) };
@@ -58,7 +58,7 @@ export function colorCard(o: Opts): HTMLElement {
       color.style.background = c;
       update();
     }));
-    const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(alpha * 100), class: 'ce-alpha', title: 'Độ đậm (100% = không trong suốt)' });
+    const range = h('input', { type: 'range', min: Math.round((t.minAlpha ?? 0) * 100), max: 100, step: 1, value: Math.round(alpha * 100), class: 'ce-alpha', title: 'Độ đậm (100% = không trong suốt)' });
     if (t.solid) pct.textContent = '';
     const changed = isColor(own()[t.key]);
     const reset = h('button', { class: 'icon-btn ce-reset', title: 'Về màu mặc định', disabled: !changed, onclick: () => {
