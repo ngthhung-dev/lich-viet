@@ -385,6 +385,11 @@ public class LichWidget extends AppWidgetProvider {
      */
     private static void ticker(Context ctx, RemoteViews v, int textId, int boxId, boolean bold, String s, float sp, int color, float availPx) {
         if (Build.VERSION.SDK_INT < 31) return;
+        // Dòng trong danh sách cuộn được dùng lại cho dòng khác: xoá chữ chạy cũ và trả về chữ tĩnh trước,
+        // nếu không chữ chạy của dòng trước chồng lên (addView cộng dồn, ô chữ tĩnh còn bị ẩn).
+        v.removeAllViews(boxId);
+        show(v, boxId, false);
+        show(v, textId, true);
         s = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFC);
         float dens = ctx.getResources().getDisplayMetrics().density;
         availPx -= 2 * dens;
