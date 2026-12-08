@@ -19,3 +19,9 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Code của app (widget, plugin, receiver): nhỏ, giữ nguyên để widget/launcher gọi được.
+-keep class vn.ngthhung.lichviet.** { *; }
+# Cầu nối WebView của Capacitor.
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod

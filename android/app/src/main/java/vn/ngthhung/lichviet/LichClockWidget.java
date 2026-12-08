@@ -87,6 +87,7 @@ public class LichClockWidget extends AppWidgetProvider {
         Weather.Now wx = st.ckShows("weather") ? Weather.current(ctx) : null;
         LichWidget.show(v, R.id.w_ck_headbox, leftOn || wx != null);
         LichWidget.show(v, R.id.w_ck_wx, wx != null);
+        v.removeAllViews(R.id.w_fx); // khung cũ được dùng lại: không xóa thì hạt mưa cộng dồn mỗi lần cập nhật
         if (wx != null) {
             v.setImageViewResource(R.id.w_ck_ico, Weather.icon(Weather.kind(wx.code), wx.day));
             v.setTextViewText(R.id.w_ck_temp, Math.round(wx.temp) + "°");
@@ -189,6 +190,9 @@ public class LichClockWidget extends AppWidgetProvider {
             LichWidget.show(v, R.id.w_ck_list, false);
             LichWidget.show(v, R.id.w_ck_items, false);
         } else if (Build.VERSION.SDK_INT >= 31) {
+            // Launcher dùng lại khung cũ khi cập nhật: phải bật lại rõ ràng (đã tắt danh sách rồi bật lại vẫn ẩn).
+            LichWidget.show(v, R.id.w_ck_list, true);
+            LichWidget.show(v, R.id.w_ck_items, false);
             // Android 12+: danh sách cuộn được trong khung; bấm dòng mở đúng trang.
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder()
                 .setHasStableIds(true).setViewTypeCount(4);

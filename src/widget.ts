@@ -673,12 +673,9 @@ async function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
   desktop?.onDataChanged?.(() => reload());
   desktop?.onWidgetPrefs?.(async () => { prefs = (await desktop!.widgetGet!().catch(() => null)) ?? prefs; render(); });
-  // Cập nhật mỗi phút (qua ngày mới, ghi chú đã qua giờ).
-  let lastMin = new Date().getMinutes();
-  setInterval(() => {
-    const m = new Date().getMinutes();
-    if (m !== lastMin) { lastMin = m; render(); }
-  }, 5000);
+  // Cập nhật mỗi phút (qua ngày mới, ghi chú đã qua giờ): hẹn đúng đầu phút kế tiếp thay vì kiểm tra 5 giây/lần.
+  const nextMinute = () => setTimeout(() => { render(); nextMinute(); }, 60_000 - (Date.now() % 60_000) + 200);
+  nextMinute();
 }
 
 start();

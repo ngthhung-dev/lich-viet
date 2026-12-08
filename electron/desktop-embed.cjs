@@ -182,21 +182,28 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover, onDouble) {
   // Rê chuột: KHÔNG bắt WM_MOUSEMOVE trong hook (mỗi lần di chuột trên toàn màn hình đều gọi vào JS; app bận
   // quá thời hạn là Windows lặng lẽ gỡ hook, chữ chạy kẹt ở dòng đầu). Đọc vị trí con trỏ định kỳ thay thế.
   let inside = false, last = '';
-  clearInterval(hoverPoll);
-  hoverPoll = onHover ? setInterval(() => {
+  clearTimeout(hoverPoll);
+  // Chuột gần widget: đọc 60 ms/lần cho chữ chạy theo kịp; ở xa: 250 ms/lần cho đỡ tốn CPU / pin.
+  const poll = () => {
+    let near = false;
     try {
-      if (win.isDestroyed()) { clearInterval(hoverPoll); hoverPoll = null; return; }
+      if (win.isDestroyed()) { hoverPoll = null; return; }
       const p = {};
-      if (!a.GetCursorPos(p)) return;
-      const key = p.x + ',' + p.y;
-      if (key === last) return; // chuột đứng yên: không cần tính lại
-      last = key;
-      const c = isEmbedded(win) && win.isVisible() ? getCard() : null;
-      const ok = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom && onDesktop(p.x, p.y);
-      if (ok) { inside = true; onHover({ x: p.x, y: p.y }); }
-      else if (inside) { inside = false; onHover(null); }
+      if (a.GetCursorPos(p)) {
+        const key = p.x + ',' + p.y;
+        const c = isEmbedded(win) && win.isVisible() ? getCard() : null;
+        near = !!c && p.x >= c.left - 150 && p.x < c.right + 150 && p.y >= c.top - 150 && p.y < c.bottom + 150;
+        if (key !== last) { // chuột đứng yên: không cần tính lại
+          last = key;
+          const ok = !!c && p.x >= c.left && p.x < c.right && p.y >= c.top && p.y < c.bottom && onDesktop(p.x, p.y);
+          if (ok) { inside = true; onHover({ x: p.x, y: p.y }); }
+          else if (inside) { inside = false; onHover(null); }
+        }
+      }
     } catch (err) { console.error(err); }
-  }, 60) : null;
+    hoverPoll = setTimeout(poll, near || inside ? 60 : 250);
+  };
+  hoverPoll = onHover ? setTimeout(poll, 60) : null;
   const proc = a.koffi.register((code, wParam, info) => {
     try {
       // Menu của widget gắn nền không tự đóng (widget không bao giờ là cửa sổ đang hoạt động): tự đóng khi bấm ra ngoài.
@@ -257,7 +264,7 @@ function hookRightClick(win, getCard, onRight, onWheel, onHover, onDouble) {
 
 function unhookRightClick() {
   const a = load();
-  clearInterval(hoverPoll);
+  clearTimeout(hoverPoll);
   hoverPoll = null;
   if (!a || !hook) return;
   a.UnhookWindowsHookEx(hook.h);

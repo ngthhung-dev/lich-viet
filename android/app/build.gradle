@@ -32,7 +32,9 @@ android {
     buildTypes {
         release {
             if (ksFile) signingConfig signingConfigs.release
-            minifyEnabled false
+            // Thu gọn code + bỏ tài nguyên thừa (R8): APK nhẹ hơn, nạp nhanh hơn.
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
