@@ -230,8 +230,27 @@ public class LichClockWidget extends AppWidgetProvider {
     }
 
     /** Bấm đồng hồ: mở ứng dụng Đồng hồ của máy (danh sách báo thức). */
+    /** App Đồng hồ của các hãng (Xiaomi/HyperOS dùng com.android.deskclock, không nhận ACTION_SHOW_ALARMS từ app khác). */
+    private static final String[] CLOCK_APPS = {
+        "com.android.deskclock", "com.google.android.deskclock", "com.sec.android.app.clockpackage",
+        "com.coloros.alarmclock", "com.oplus.alarmclock", "com.android.BBKClock", "com.vivo.alarmclock",
+        "com.huawei.deskclock", "com.hihonor.deskclock", "com.oneplus.deskclock", "com.asus.deskclock",
+        "com.transsion.deskclock", "com.motorola.deskclock",
+    };
+
     private static PendingIntent clockPi(Context ctx) {
-        Intent i = new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.content.pm.PackageManager pm = ctx.getPackageManager();
+        Intent i = null;
+        for (String p : CLOCK_APPS) {
+            i = pm.getLaunchIntentForPackage(p);
+            if (i != null) break;
+        }
+        if (i == null) {
+            Intent a = new Intent(AlarmClock.ACTION_SHOW_ALARMS);
+            if (a.resolveActivity(pm) != null) i = a;
+        }
+        if (i == null) i = new Intent(ctx, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(ctx, 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }
