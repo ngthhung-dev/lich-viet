@@ -432,7 +432,7 @@ public class LichWidget extends AppWidgetProvider {
     }
 
     /** Ảnh nền chuyển màu bo góc 18dp (trên / dưới tùy vị trí); vẽ theo kích thước khung để góc không bị méo khi giãn. */
-    private static Bitmap gradient(float wDp, float hDp, float dens, int c1, int c2, boolean roundTop, boolean roundBottom) {
+    static Bitmap gradient(float wDp, float hDp, float dens, int c1, int c2, boolean roundTop, boolean roundBottom) {
         int w = Math.max(8, Math.round(wDp * dens)), h = Math.max(8, Math.round(hDp * dens));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);

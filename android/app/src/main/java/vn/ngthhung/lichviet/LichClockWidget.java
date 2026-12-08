@@ -25,7 +25,7 @@ import java.util.Set;
 
 /**
  * Widget "Đồng hồ, thời tiết và lịch": đồng hồ chạy (TextClock, hệ thống tự cập nhật nên không tốn pin),
- * ngày dương + âm, thời tiết, ngày lễ hôm nay và việc sắp tới gom theo ngày (tiêu đề ngày + đếm ngược, vạch màu theo loại).
+ * ngày dương + âm, thời tiết, ngày lễ hôm nay và việc sắp tới gom theo ngày (tiêu đề ngày + đếm ngược, chấm màu theo loại).
  * Dùng chung dữ liệu, màu và số dòng với widget Lịch Việt kia (LichWidget).
  */
 public class LichClockWidget extends AppWidgetProvider {
@@ -63,12 +63,16 @@ public class LichClockWidget extends AppWidgetProvider {
         v.setInt(R.id.w_bg_img, "setImageAlpha", Color.alpha(st.bg));
         v.setOnClickPendingIntent(R.id.w_root, LichWidget.openPi(ctx, "day"));
 
+        // Phần đầu: nền chuyển màu theo theme (màu Phần đầu ở Cài đặt → Màu sắc → Widget), bo góc trên như widget Lịch.
+        float headDp = 28 + Math.max(46 * 1.2f + 4 + 19 + 17, 16 + 38 + 16 + 16) * st.scale;
+        v.setImageViewBitmap(R.id.w_ck_head_img, LichWidget.gradient(wDp, headDp, Math.min(2f, den), st.head1, st.head2, true, false));
+
         // Đồng hồ + ngày dương / âm
-        LichWidget.text(v, R.id.w_ck_clock, st.text, 1f, 46, st.scale);
+        LichWidget.text(v, R.id.w_ck_clock, st.headText, 1f, 46, st.scale);
         v.setTextViewText(R.id.w_ck_date, LichWidget.WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1] + ", " + d + "/" + m + "/" + y);
-        LichWidget.text(v, R.id.w_ck_date, st.text, 1f, 14, st.scale);
+        LichWidget.text(v, R.id.w_ck_date, st.headText, 1f, 14, st.scale);
         v.setTextViewText(R.id.w_ck_lunar, l[0] + "/" + l[1] + (l[3] == 1 ? " nhuận" : "") + " âm · Năm " + LunarCalc.yearCanChi(l[2]));
-        LichWidget.text(v, R.id.w_ck_lunar, st.muted, 1f, 12.5f, st.scale);
+        LichWidget.text(v, R.id.w_ck_lunar, 0xFFFCD34D, 1f, 12.5f, st.scale); // vàng như số ngày âm của widget Lịch
         v.setOnClickPendingIntent(R.id.w_ck_date_col, LichWidget.openPi(ctx, "day"));
         v.setOnClickPendingIntent(R.id.w_ck_clock, clockPi(ctx));
 
@@ -78,27 +82,26 @@ public class LichClockWidget extends AppWidgetProvider {
         if (wx != null) {
             v.setImageViewResource(R.id.w_ck_ico, Weather.icon(Weather.kind(wx.code), wx.day));
             v.setTextViewText(R.id.w_ck_temp, Math.round(wx.temp) + "°");
-            LichWidget.text(v, R.id.w_ck_temp, st.text, 1f, 26, st.scale);
+            LichWidget.text(v, R.id.w_ck_temp, st.headText, 1f, 26, st.scale);
             String lb = Weather.label(wx.code);
             v.setTextViewText(R.id.w_ck_label, lb);
-            LichWidget.text(v, R.id.w_ck_label, st.muted, 1f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_label, st.headText, 0.85f, 12, st.scale);
             String place = Weather.shortPlace(wx.place);
             v.setTextViewText(R.id.w_ck_place, place);
-            LichWidget.text(v, R.id.w_ck_place, st.muted, 1f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_place, st.headText, 0.85f, 12, st.scale);
             LichWidget.show(v, R.id.w_ck_place_row, !place.isEmpty());
-            v.setInt(R.id.w_ck_pin, "setColorFilter", st.muted | 0xFF000000);
+            v.setInt(R.id.w_ck_pin, "setColorFilter", st.headText | 0xFF000000);
             boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
             v.setTextViewText(R.id.w_ck_hl, hl ? "↑" + Math.round(wx.hi) + "°  ↓" + Math.round(wx.lo) + "°" : "");
-            LichWidget.text(v, R.id.w_ck_hl, st.muted, 1f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_hl, st.headText, 0.85f, 12, st.scale);
             LichWidget.show(v, R.id.w_ck_hl, hl);
-            // Icon thời tiết (vẽ cho nền màu) nằm trên vòng tròn màu phần đầu để rõ trên cả nền sáng lẫn tối.
-            v.setInt(R.id.w_ck_ico_bg, "setColorFilter", st.head1 | 0xFF000000);
             if (Build.VERSION.SDK_INT >= 31) {
-                for (int id : new int[]{R.id.w_ck_ico, R.id.w_ck_ico_bg}) {
-                    v.setViewLayoutWidth(id, 40 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
-                    v.setViewLayoutHeight(id, 40 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
-                }
+                v.setViewLayoutWidth(R.id.w_ck_ico, 36 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
+                v.setViewLayoutHeight(R.id.w_ck_ico, 38 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
             }
+            // Mưa / tuyết: hạt rơi trên nền phần đầu như widget Lịch.
+            int fx = Weather.effect(wx.code);
+            if (fx != 0) v.addView(R.id.w_fx, new RemoteViews(pkg, fx));
             v.setContentDescription(R.id.w_ck_wx, (place.isEmpty() ? "" : place + " · ") + lb + " " + Math.round(wx.temp) + " độ");
             v.setOnClickPendingIntent(R.id.w_ck_wx, LichWidget.weatherPi(ctx, wx));
         }
@@ -114,7 +117,6 @@ public class LichClockWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_ck_hol, hol);
         LichWidget.text(v, R.id.w_ck_hol, st.hol, 1f, 13, st.scale);
         LichWidget.show(v, R.id.w_ck_hol, !hol.isEmpty());
-        v.setInt(R.id.w_ck_line, "setBackgroundColor", st.muted);
 
         // Việc sắp tới: như widget kia (từ hôm nay, việc lặp chỉ lần gần nhất chưa qua giờ), đúng số dòng đã chọn.
         List<JSONObject> rows = new ArrayList<>();
@@ -149,7 +151,7 @@ public class LichClockWidget extends AppWidgetProvider {
             String kind = it.optString("kind");
             RemoteViews r = new RemoteViews(pkg, R.layout.widget_clock_row);
             int color = "event".equals(kind) ? st.event : "holiday".equals(kind) ? st.hol : st.note;
-            r.setInt(R.id.w_ck_bar, "setColorFilter", color | 0xFF000000);
+            LichWidget.text(r, R.id.w_dot, color, 1f, 10, st.scale);
             String label = it.optString("label");
             r.setTextViewText(R.id.w_label, label);
             LichWidget.text(r, R.id.w_label, st.text, 1f, 14, st.scale);
@@ -158,8 +160,8 @@ public class LichClockWidget extends AppWidgetProvider {
             r.setTextViewText(R.id.w_time, extra);
             LichWidget.text(r, R.id.w_time, st.muted, 1f, 12, st.scale);
             LichWidget.show(r, R.id.w_time, !extra.isEmpty());
-            // Bề rộng cho nội dung: trừ lề 2 bên, vạch màu và giờ.
-            float avail = (wDp - 32 - 12) * den;
+            // Bề rộng cho nội dung: trừ lề 2 bên, chấm màu và giờ.
+            float avail = (wDp - 32) * den - LichWidget.textWidth(ctx, "●", 10 * st.scale, false) - 8 * den;
             if (!extra.isEmpty()) avail -= LichWidget.textWidth(ctx, extra, 12 * st.scale, false) + 8 * den;
             LichWidget.ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, label, 14 * st.scale, st.text, avail);
             built.add(r);

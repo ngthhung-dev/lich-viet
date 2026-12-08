@@ -4,10 +4,15 @@
     android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView android:id="@+id/w_bg_img" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitXY" android:src="@drawable/widget_shape" android:tint="@color/w_bg" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
-        android:paddingTop="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <!-- Phần đầu tô nền chuyển màu theo theme như widget Lịch (ảnh vẽ theo khung), có hạt mưa / tuyết khi trời mưa. -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <ImageView android:id="@+id/w_ck_head_img" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitXY" android:src="@drawable/widget_head" />
+        <FrameLayout android:id="@+id/w_fx" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="true" />
         <LinearLayout android:id="@+id/w_ck_head" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="16dp">
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="14dp">
             <LinearLayout android:id="@+id/w_ck_date_col" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:orientation="vertical">
                 <TextClock android:id="@+id/w_ck_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -30,12 +35,7 @@
                 </LinearLayout>
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical">
-                    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
-                        <ImageView android:id="@+id/w_ck_ico_bg" android:layout_width="40dp" android:layout_height="40dp"
-                            android:src="@drawable/w_dot_bg" android:scaleType="fitXY" />
-                        <ImageView android:id="@+id/w_ck_ico" android:layout_width="40dp" android:layout_height="40dp"
-                            android:padding="6dp" android:scaleType="fitCenter" />
-                    </FrameLayout>
+                    <ImageView android:id="@+id/w_ck_ico" android:layout_width="36dp" android:layout_height="38dp" android:scaleType="fitCenter" />
                     <TextView android:id="@+id/w_ck_temp" android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:layout_marginStart="8dp" android:textSize="26sp" android:textStyle="bold" android:textColor="@color/w_text"
                         android:includeFontPadding="false" />
@@ -46,12 +46,11 @@
                     android:textSize="12sp" android:textColor="@color/w_muted" android:maxLines="1" />
             </LinearLayout>
         </LinearLayout>
+        </FrameLayout>
         <TextView android:id="@+id/w_ck_hol" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:textSize="13sp" android:textStyle="bold"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="8dp" android:textSize="13sp" android:textStyle="bold"
             android:textColor="@color/w_hol" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
-        <FrameLayout android:id="@+id/w_ck_line" android:layout_width="match_parent" android:layout_height="1dp"
-            android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="10dp" android:background="@color/w_muted"
-            android:alpha="0.25" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="2dp" />
         <ListView android:id="@+id/w_ck_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"
             android:scrollbarStyle="insideOverlay" android:fadeScrollbars="true" android:requiresFadingEdge="vertical" android:fadingEdgeLength="10dp" />
