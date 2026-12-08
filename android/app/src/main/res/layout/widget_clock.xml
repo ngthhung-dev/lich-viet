@@ -56,7 +56,7 @@
         <FrameLayout android:layout_width="match_parent" android:layout_height="2dp" />
         <ListView android:id="@+id/w_ck_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"
-            android:scrollbarStyle="insideOverlay" android:fadeScrollbars="true" android:requiresFadingEdge="vertical" android:fadingEdgeLength="10dp" />
+            android:scrollbars="none" android:requiresFadingEdge="vertical" android:fadingEdgeLength="10dp" />
         <LinearLayout android:id="@+id/w_ck_items" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:orientation="vertical" android:visibility="gone" />
     </LinearLayout>
