@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shrinkResources: giữ tài nguyên chỉ được gọi bằng tên (capacitor.config.json → LocalNotifications.smallIcon),
+     nếu không bản release sẽ xoá và thông báo hiện icon "i" mặc định. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_lich" />
