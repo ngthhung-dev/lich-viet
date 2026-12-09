@@ -223,6 +223,17 @@ export class CloudSync {
     this.schedulePush(0);
   }
 
+  /** Dữ liệu trên máy vừa khớp với máy chủ: cập nhật giờ đồng bộ. */
+  private markSeen() {
+    const d = this.getData();
+    if (!d.sync) return;
+    d.sync.lastSync = Date.now();
+    this.persist();
+    // Đang đẩy dở thì để push() tự báo trạng thái; lỗi khác (vd. quyền truy cập) thì giữ nguyên thông báo lỗi.
+    if (this.pushing || this.status.phase === 'error') { this.status.lastSync = d.sync.lastSync; return; }
+    this.set({ phase: 'ok', message: undefined, lastSync: d.sync.lastSync });
+  }
+
   /** Ngắt rồi mở lại kết nối Firestore: các listener tải ngay thay đổi đang chờ trên máy chủ. */
   private reconnecting = false;
   private async reconnect() {
@@ -249,15 +260,21 @@ export class CloudSync {
     this.set({ phase: 'syncing', email, message: undefined, lastSync: data.sync.lastSync });
     const { fs } = this.fb!;
     const items = fs.collection(this.db!, 'users', uid, 'items');
-    this.unsubs.push(fs.onSnapshot(items, (snap) => {
+    // includeMetadataChanges: biết được lúc dữ liệu trên máy đã khớp với máy chủ (fromCache = false)
+    // để ghi giờ đồng bộ, kể cả khi chỉ nhận thay đổi từ máy khác hoặc không có gì mới.
+    this.unsubs.push(fs.onSnapshot(items, { includeMetadataChanges: true }, (snap) => {
       const d = this.getData();
       if (!d.sync || d.sync.uid !== uid) return;
-      const remote = snap.docChanges().filter((c) => c.type !== 'removed').map((c) => ({ id: c.doc.id, ...c.doc.data() }) as RemoteItem);
-      stampDirty(d, d.sync);
-      const changed = applyRemote(d, d.sync, remote);
-      this.persist();
-      if (changed) this.onRemoteChange();
-      this.schedulePush(300);
+      const changes = snap.docChanges();
+      if (changes.length) {
+        const remote = changes.filter((c) => c.type !== 'removed').map((c) => ({ id: c.doc.id, ...c.doc.data() }) as RemoteItem);
+        stampDirty(d, d.sync);
+        const changed = applyRemote(d, d.sync, remote);
+        this.persist();
+        if (changed) this.onRemoteChange();
+        this.schedulePush(300);
+      }
+      if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) this.markSeen();
     }, (err) => this.set({ phase: 'error', message: viError(err) })));
     this.unsubs.push(fs.onSnapshot(fs.doc(this.db!, 'users', uid, 'meta', 'settings'), (snap) => {
       const d = this.getData();
