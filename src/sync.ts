@@ -92,7 +92,17 @@ export class CloudSync {
    */
   async init() {
     if (!FIREBASE_CONFIG) return;
-    window.addEventListener('online', () => this.schedulePush(500));
+    window.addEventListener('online', () => { this.reconnect(); this.schedulePush(500); });
+    // Điện thoại: app chạy nền thì hệ điều hành tạm dừng WebView, kết nối nghe thay đổi bị treo
+    // và chỉ tự nối lại sau một lúc. Quay lại app (ẩn hơn 3 giây) thì ép nối lại ngay để tải phần mới.
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 3000) { this.reconnect(); this.schedulePush(300); }
+      hiddenAt = 0;
+    });
+    // Capacitor còn bắn sự kiện 'resume' khi app quay lại (phòng khi WebView không đổi visibility).
+    document.addEventListener('resume', () => { this.reconnect(); this.schedulePush(300); });
     // Người dùng bấm liên kết xác thực trong email rồi quay lại app: tự kiểm tra lại.
     window.addEventListener('focus', () => { if (this.status.phase === 'unverified') this.checkVerified().catch(() => {}); });
     const d = this.getData();
@@ -209,7 +219,21 @@ export class CloudSync {
   }
 
   syncNow() {
+    this.reconnect();
     this.schedulePush(0);
+  }
+
+  /** Ngắt rồi mở lại kết nối Firestore: các listener tải ngay thay đổi đang chờ trên máy chủ. */
+  private reconnecting = false;
+  private async reconnect() {
+    if (!this.uid || !this.db || !this.fb || this.reconnecting) return;
+    this.reconnecting = true;
+    try {
+      await this.fb.fs.disableNetwork(this.db);
+      await this.fb.fs.enableNetwork(this.db);
+    } catch { /* bỏ qua: lần sau thử lại */ } finally {
+      this.reconnecting = false;
+    }
   }
 
   private start(uid: string, email?: string) {
