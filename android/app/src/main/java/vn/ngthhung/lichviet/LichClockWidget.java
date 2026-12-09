@@ -72,7 +72,7 @@ public class LichClockWidget extends AppWidgetProvider {
         // Đồng hồ + ngày dương / âm
         LichWidget.text(v, R.id.w_ck_clock, st.clock, 1f, 46, st.scale);
         v.setTextViewText(R.id.w_ck_date, LichWidget.WEEKDAYS[now.get(Calendar.DAY_OF_WEEK) - 1] + ", " + p2(d) + "/" + p2(m) + "/" + y);
-        LichWidget.text(v, R.id.w_ck_date, st.headText, 1f, 14, st.scale);
+        LichWidget.text(v, R.id.w_ck_date, st.my, 1f, 14, st.scale);
         v.setTextViewText(R.id.w_ck_lunar, p2(l[0]) + "/" + p2(l[1]) + (l[3] == 1 ? " nhuận" : "") + " Năm " + LunarCalc.yearCanChi(l[2]));
         LichWidget.text(v, R.id.w_ck_lunar, st.lunar, 1f, 12.5f, st.scale); // vàng như số ngày âm của widget Lịch
         v.setOnClickPendingIntent(R.id.w_ck_date_col, LichWidget.openPi(ctx, "day"));
@@ -92,10 +92,10 @@ public class LichClockWidget extends AppWidgetProvider {
         if (wx != null) {
             v.setImageViewResource(R.id.w_ck_ico, Weather.icon(Weather.kind(wx.code), wx.day));
             v.setTextViewText(R.id.w_ck_temp, Math.round(wx.temp) + "°");
-            LichWidget.text(v, R.id.w_ck_temp, st.wx, 1f, 26, st.scale);
+            LichWidget.text(v, R.id.w_ck_temp, st.wxTemp, 1f, 26, st.scale);
             String lb = Weather.label(wx.code);
             v.setTextViewText(R.id.w_ck_label, lb);
-            LichWidget.text(v, R.id.w_ck_label, st.wx, 0.85f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_label, st.wxLabel, 0.85f, 12, st.scale);
             String place = Weather.shortPlace(wx.place);
             v.setTextViewText(R.id.w_ck_place, place);
             LichWidget.text(v, R.id.w_ck_place, st.wx, 0.85f, 12, st.scale);
@@ -103,7 +103,7 @@ public class LichClockWidget extends AppWidgetProvider {
             LichWidget.tint(v, R.id.w_ck_pin, st.wx);
             boolean hl = !Double.isNaN(wx.hi) && !Double.isNaN(wx.lo);
             v.setTextViewText(R.id.w_ck_hl, hl ? "↓" + Math.round(wx.lo) + "°  ↑" + Math.round(wx.hi) + "°" : "");
-            LichWidget.text(v, R.id.w_ck_hl, st.wx, 0.85f, 12, st.scale);
+            LichWidget.text(v, R.id.w_ck_hl, st.wxHL, 0.85f, 12, st.scale);
             LichWidget.show(v, R.id.w_ck_hl, hl);
             if (Build.VERSION.SDK_INT >= 31) {
                 v.setViewLayoutWidth(R.id.w_ck_ico, 36 * st.scale, TypedValue.COMPLEX_UNIT_DIP);
@@ -166,17 +166,17 @@ public class LichClockWidget extends AppWidgetProvider {
             LichWidget.show(r, R.id.w_dot, st.ckShows("icon"));
             String label = it.optString("label");
             r.setTextViewText(R.id.w_label, label);
-            LichWidget.text(r, R.id.w_label, st.text, 1f, 14, st.scale);
+            LichWidget.text(r, R.id.w_label, st.textOf(kind), 1f, 14, st.scale);
             String extra = it.optString("time", "");
             if (extra.isEmpty() && it.has("lunar")) extra = it.optString("lunar") + " âm";
             r.setTextViewText(R.id.w_time, extra);
-            LichWidget.text(r, R.id.w_time, st.muted, 1f, 12, st.scale);
+            LichWidget.text(r, R.id.w_time, st.time, 1f, 12, st.scale);
             if (!st.ckShows("time")) extra = "";
             LichWidget.show(r, R.id.w_time, !extra.isEmpty());
             // Bề rộng cho nội dung: trừ lề 2 bên, icon loại việc và giờ.
             float avail = (wDp - 32 - (st.ckShows("icon") ? 14 * st.scale + 8 : 0)) * den;
             if (!extra.isEmpty()) avail -= LichWidget.textWidth(ctx, extra, 12 * st.scale, false) + 8 * den;
-            LichWidget.ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, label, 14 * st.scale, st.text, avail);
+            LichWidget.ticker(ctx, r, R.id.w_label, R.id.w_label_mq, false, label, 14 * st.scale, st.textOf(kind), avail);
             built.add(r);
             routes.add("event".equals(kind) ? "events" : "holiday".equals(kind) ? "day/" + date : "notes");
         }

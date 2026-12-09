@@ -25,7 +25,8 @@ export interface ColorToken {
 // Màu chữ mà trong suốt thì chữ chìm vào nền (đã gặp: vuốt cuộn trên điện thoại chạm trúng thanh độ đậm).
 const SOLID_APP = new Set(['text', 'muted', 'topText', 'accent', 'onAccent', 'accent2', 'red', 'sat', 'gold']);
 // Widget: mọi màu chỉnh được độ trong suốt; chữ và biểu tượng giữ tối thiểu 30% để không biến mất.
-const TEXT_WIDGET = new Set(['headText', 'clock', 'lunar', 'wx', 'title', 'text', 'muted', 'accent', 'holLine', 'event', 'hol', 'note']);
+const TEXT_WIDGET = new Set(['headText', 'clock', 'wd', 'day', 'my', 'lunar', 'lunarSub', 'wx', 'wxTemp', 'wxLabel', 'wxHL', 'title', 'text',
+  'textEvent', 'textHol', 'textNote', 'muted', 'when', 'time', 'accent', 'holLine', 'event', 'hol', 'note']);
 
 export const APP_TOKENS: ColorToken[] = [
   { group: 'Nền và chữ', key: 'bg', label: 'Nền trang', css: '--bg', light: '#f4f7fcff', dark: '#0b1120ff' },
@@ -53,17 +54,29 @@ export const APP_TOKENS: ColorToken[] = [
 export const WIDGET_TOKENS: ColorToken[] = [
   { group: 'Khung', key: 'bg', label: 'Nền widget', css: '--w-bg', light: '#ffffffff', dark: '#141b2dff' },
   { group: 'Khung', key: 'line', label: 'Viền, nền khi rê chuột', css: '--w-line', light: '#0f172a14', dark: '#ffffff14' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'head1', label: 'Màu đầu (trái)', light: '#f77f48ff', dark: '#8a2e14ff' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'head2', label: 'Màu cuối (phải)', light: '#d9342aff', dark: '#7f1d1dff' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'headText', label: 'Chữ phần đầu (thứ, ngày, tháng)', css: '--w-head-text', light: '#ffffffff', dark: '#ffffffff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'head1', label: 'Nền: màu đầu (trái)', light: '#f77f48ff', dark: '#8a2e14ff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'head2', label: 'Nền: màu cuối (phải)', light: '#d9342aff', dark: '#7f1d1dff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'headText', label: 'Chữ phần đầu (chung, các mục dưới mặc định theo màu này)', css: '--w-head-text', light: '#ffffffff', dark: '#ffffffff' },
   { group: 'Phần đầu (ngày hôm nay)', key: 'clock', label: 'Giờ (widget Đồng hồ)', css: '--w-clock', light: '#ffffffff', dark: '#ffffffff', follow: 'headText', only: 'mobile' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'lunar', label: 'Ngày âm lịch', css: '--w-lunar', light: '#fcd34dff', dark: '#fcd34dff' },
-  { group: 'Phần đầu (ngày hôm nay)', key: 'wx', label: 'Chữ, biểu tượng vị trí thời tiết', css: '--w-wx', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'wd', label: 'Thứ', css: '--w-wd', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'day', label: 'Số ngày dương lịch', css: '--w-day', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'my', label: 'Tháng năm dương lịch (widget Đồng hồ: dòng ngày)', css: '--w-my', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'lunar', label: 'Số ngày âm lịch (widget Đồng hồ: dòng âm lịch)', css: '--w-lunar', light: '#fcd34dff', dark: '#fcd34dff' },
+  { group: 'Phần đầu (ngày hôm nay)', key: 'lunarSub', label: 'Tháng, năm âm lịch', css: '--w-lunar-sub', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Thời tiết', key: 'wx', label: 'Chữ thời tiết (chung), tên nơi, biểu tượng vị trí', css: '--w-wx', light: '#ffffffff', dark: '#ffffffff', follow: 'headText' },
+  { group: 'Thời tiết', key: 'wxTemp', label: 'Nhiệt độ hiện tại', css: '--w-wx-temp', light: '#ffffffff', dark: '#ffffffff', follow: 'wx' },
+  { group: 'Thời tiết', key: 'wxLabel', label: 'Mô tả (nắng, mưa...)', css: '--w-wx-label', light: '#ffffffff', dark: '#ffffffff', follow: 'wx' },
+  { group: 'Thời tiết', key: 'wxHL', label: 'Nhiệt độ thấp / cao', css: '--w-wx-hl', light: '#ffffffff', dark: '#ffffffff', follow: 'wx' },
   { group: 'Danh sách', key: 'title', label: 'Chữ "Sắp tới", tiêu đề ngày', css: '--w-title', light: '#64748bff', dark: '#94a3b8ff', follow: 'muted' },
-  { group: 'Danh sách', key: 'text', label: 'Chữ chính', css: '--w-text', light: '#0f172aff', dark: '#e8edf7ff' },
-  { group: 'Danh sách', key: 'muted', label: 'Chữ phụ (cột ngày, giờ)', css: '--w-muted', light: '#64748bff', dark: '#94a3b8ff' },
-  { group: 'Danh sách', key: 'accent', label: 'Việc hôm nay', css: '--w-accent', light: '#dc4426ff', dark: '#ff8a63ff' },
   { group: 'Danh sách', key: 'holLine', label: 'Dòng ngày lễ hôm nay', css: '--w-hol-line', light: '#e11d48ff', dark: '#fb7185ff', follow: 'hol' },
+  { group: 'Danh sách', key: 'text', label: 'Chữ chính (chung, tên các mục)', css: '--w-text', light: '#0f172aff', dark: '#e8edf7ff' },
+  { group: 'Danh sách', key: 'textEvent', label: 'Tên ngày nhớ', css: '--w-text-event', light: '#0f172aff', dark: '#e8edf7ff', follow: 'text' },
+  { group: 'Danh sách', key: 'textHol', label: 'Tên ngày lễ', css: '--w-text-hol', light: '#0f172aff', dark: '#e8edf7ff', follow: 'text' },
+  { group: 'Danh sách', key: 'textNote', label: 'Tên nhắc nhở, ghi chú', css: '--w-text-note', light: '#0f172aff', dark: '#e8edf7ff', follow: 'text' },
+  { group: 'Danh sách', key: 'muted', label: 'Chữ phụ (chung, dòng trống)', css: '--w-muted', light: '#64748bff', dark: '#94a3b8ff' },
+  { group: 'Danh sách', key: 'when', label: 'Cột ngày', css: '--w-when', light: '#64748bff', dark: '#94a3b8ff', follow: 'muted' },
+  { group: 'Danh sách', key: 'time', label: 'Giờ nhắc, ngày âm bên phải', css: '--w-time', light: '#64748bff', dark: '#94a3b8ff', follow: 'muted' },
+  { group: 'Danh sách', key: 'accent', label: 'Ngày hôm nay (cột ngày, tiêu đề), nút "Xem thêm"', css: '--w-accent', light: '#dc4426ff', dark: '#ff8a63ff' },
   { group: 'Danh sách', key: 'event', label: 'Biểu tượng ngày nhớ', css: '--w-event', light: '#7c3aedff', dark: '#c4b5fdff' },
   { group: 'Danh sách', key: 'hol', label: 'Biểu tượng ngày lễ', css: '--w-hol', light: '#e11d48ff', dark: '#fb7185ff' },
   { group: 'Danh sách', key: 'note', label: 'Biểu tượng nhắc nhở, ghi chú', css: '--w-note', light: '#0d9488ff', dark: '#2dd4bfff' },
@@ -111,11 +124,26 @@ export function resolveColors(tokens: ColorToken[], sets: ColorSets | undefined,
   const own = sets?.[mode] ?? {};
   const out: ColorMap = {};
   for (const t of tokens) {
-    const c = isColor(own[t.key]) ? own[t.key] : t.follow && isColor(own[t.follow]) ? own[t.follow] : t[mode];
+    const c = rawColor(t, tokens, own, mode);
     const { rgb, alpha } = splitColor(c);
     out[t.key] = t.solid ? toHex8(rgb, 1) : t.minAlpha && alpha < t.minAlpha ? toHex8(rgb, t.minAlpha) : c;
   }
   return out;
+}
+
+const byKey = (tokens: ColorToken[], k: string) => tokens.find((x) => x.key === k);
+
+/** Màu đã đổi, trực tiếp hoặc qua chuỗi "theo màu khác" (ví dụ nhiệt độ theo chữ thời tiết, chữ thời tiết theo chữ phần đầu). */
+function changed(t: ColorToken | undefined, tokens: ColorToken[], own: ColorMap, depth = 0): boolean {
+  if (!t || depth > 5) return false;
+  return isColor(own[t.key]) || (!!t.follow && changed(byKey(tokens, t.follow), tokens, own, depth + 1));
+}
+
+function rawColor(t: ColorToken, tokens: ColorToken[], own: ColorMap, mode: ThemeMode, depth = 0): string {
+  if (isColor(own[t.key])) return own[t.key];
+  const f = t.follow ? byKey(tokens, t.follow) : undefined;
+  if (f && depth < 5 && changed(f, tokens, own)) return rawColor(f, tokens, own, mode, depth + 1);
+  return t[mode];
 }
 
 /** Đặt biến CSS cho những màu đã đổi (các màu khác giữ theo file CSS). */
@@ -124,7 +152,7 @@ function applyVars(el: HTMLElement, tokens: ColorToken[], sets: ColorSets | unde
   const c = resolveColors(tokens, sets, mode);
   for (const t of tokens) {
     if (!t.css) continue;
-    if (isColor(own[t.key]) || (t.follow && isColor(own[t.follow]))) el.style.setProperty(t.css, cssColor(c[t.key]));
+    if (changed(t, tokens, own)) el.style.setProperty(t.css, cssColor(c[t.key]));
     else el.style.removeProperty(t.css);
   }
 }

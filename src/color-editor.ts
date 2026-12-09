@@ -50,7 +50,7 @@ export function colorCard(o: Opts): HTMLElement {
       h('button', { class: 'seg-btn' + (v === val ? ' on' : ''), onclick: () => { pick(v); draw(); } }, label)));
 
   function row(t: ColorToken) {
-    const cur = resolveColors([t], sets(), mode)[t.key];
+    const cur = resolveColors(target === 'app' ? APP_TOKENS : WIDGET_TOKENS, sets(), mode)[t.key];
     const { rgb, alpha } = splitColor(cur);
     const sw = h('span', { class: 'ce-sw' }, h('i', { style: `background:${cssColor(cur)}` }));
     const pct = h('span', { class: 'ce-pct' }, `${Math.round(alpha * 100)}%`);

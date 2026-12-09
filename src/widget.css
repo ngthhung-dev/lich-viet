@@ -51,17 +51,17 @@ body {
 /* Giống thẻ "Hôm nay" của app: trái dương lịch, phải âm lịch, ngăn bằng vạch đứt. */
 .w-head { position: relative; align-items: stretch; justify-content: space-between; }
 .w-date { display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 0; }
-.w-wd { font-size: 12.5px; font-weight: 600; opacity: .85; }
-.w-day { font-size: 46px; font-weight: 750; line-height: 1; margin: 3px 0; font-variant-numeric: tabular-nums; }
-.w-my { font-size: 13px; font-weight: 600; }
+.w-wd { font-size: 12.5px; font-weight: 600; opacity: .85; color: var(--w-wd, var(--w-head-text)); }
+.w-day { color: var(--w-day, var(--w-head-text)); font-size: 46px; font-weight: 750; line-height: 1; margin: 3px 0; font-variant-numeric: tabular-nums; }
+.w-my { font-size: 13px; font-weight: 600; color: var(--w-my, var(--w-head-text)); }
 .w-lunarbox { display: flex; flex-direction: column; justify-content: center; text-align: right; flex: none; }
 /* Chia bề rộng ~56/44 cho dương/âm (trước đây phần âm chỉ ôm vừa chữ, trông chật). */
 .w-head.two:not(.day-top) .w-date { flex: 1.3 1 0; }
 .w-head.two:not(.day-top) .w-lunarbox { flex: 1 1 0; min-width: 0; }
 .w-head.two .w-lunarbox { padding-left: 14px; }
 .w-lnum { font-size: 36px; font-weight: 700; line-height: 1; color: var(--w-lunar, #fcd34d); font-variant-numeric: tabular-nums; }
-.w-lmonth { font-size: 13px; font-weight: 600; margin-top: 5px; }
-.w-lyear { font-size: 12px; opacity: .8; }
+.w-lmonth { font-size: 13px; font-weight: 600; margin-top: 5px; color: var(--w-lunar-sub, var(--w-head-text)); }
+.w-lyear { font-size: 12px; opacity: .8; color: var(--w-lunar-sub, var(--w-head-text)); }
 .w-head .w-open { position: absolute; top: 8px; right: 8px; }
 body:not(.embedded) .w-head:has(.w-open) .w-lunarbox { padding-top: 18px; }
 .w-open {
@@ -84,15 +84,18 @@ body:not(.embedded) .w-head:has(.w-open) .w-lunarbox { padding-top: 18px; }
 /* Chỉ theo lớp .hover do script đặt (không dùng :hover): widget gắn nền không nhận chuột thật, Chromium giữ
    trạng thái :hover ở vị trí chuột cũ nên dòng cứ sáng mãi. */
 .w-item.hover { background: var(--w-line); }
-.w-when { flex: none; width: 62px; font-size: 11.5px; color: var(--w-muted); white-space: nowrap; }
+.w-when { flex: none; width: 62px; font-size: 11.5px; color: var(--w-when, var(--w-muted)); white-space: nowrap; }
 .w-item.today .w-when { color: var(--w-accent); font-weight: 700; }
 .w-ico { flex: none; display: flex; }
 .w-item.event .w-ico { color: var(--w-event); }
 .w-item.holiday .w-ico { color: var(--w-hol); }
 .w-item.note .w-ico { color: var(--w-note); }
+.w-item.event .w-label { color: var(--w-text-event, var(--w-text)); }
+.w-item.holiday .w-label { color: var(--w-text-hol, var(--w-text)); }
+.w-item.note .w-label { color: var(--w-text-note, var(--w-text)); }
 .w-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-item.important .w-label { font-weight: 700; }
-.w-time { flex: none; font-size: 11.5px; color: var(--w-muted); font-variant-numeric: tabular-nums; }
+.w-time { flex: none; font-size: 11.5px; color: var(--w-time, var(--w-muted)); font-variant-numeric: tabular-nums; }
 .w-empty { margin: 4px 14px 12px; color: var(--w-muted); font-size: 12px; }
 
 /* Gắn dưới icon: không bấm/kéo được nên bỏ con trỏ kéo và nút mở. */
@@ -201,9 +204,10 @@ body.moving .w-rs-ne, body.moving .w-rs-nw, body.moving .w-rs-se, body.moving .w
 .w-wx-now { display: flex; align-items: center; justify-content: center; gap: 2px; }
 .w-wx-ico { flex: none; width: 34px; height: 37px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
 .w-wx-ico svg { width: 100%; height: 100%; display: block; }
-.w-wx-temp { font-size: 19px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.w-wx-temp { color: var(--w-wx-temp, var(--w-wx, var(--w-head-text))); font-size: 19px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
 .w-wx-label, .w-wx-hl { font-size: 10.5px; opacity: .85; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-wx-hl { display: flex; align-items: center; justify-content: center; gap: 1px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.w-wx-label { color: var(--w-wx-label, var(--w-wx, var(--w-head-text))); }
+.w-wx-hl { color: var(--w-wx-hl, var(--w-wx, var(--w-head-text))); display: flex; align-items: center; justify-content: center; gap: 1px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .w-wx-arr { width: 8px; height: 10px; display: block; flex: none; }
 .w-wx-arr:not(:first-child) { margin-left: 6px; }
 .w-wx-arr svg { width: 100%; height: 100%; display: block; }
@@ -241,7 +245,7 @@ body.compact .w-wx-ico { width: 28px; height: 30px; }
 .ck-head { align-items: center; padding: 14px 16px; cursor: default; }
 .ck-left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ck-clock { color: var(--w-clock, var(--w-head-text)); font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.ck-date { font-size: 14px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
+.ck-date { color: var(--w-my, var(--w-head-text)); font-size: 14px; font-weight: 700; margin-top: 4px; white-space: nowrap; }
 .ck-lunar { font-size: 12.5px; color: var(--w-lunar, #fcd34d); white-space: nowrap; }
 .ck-head { align-items: stretch; }
 .ck-left { justify-content: center; }

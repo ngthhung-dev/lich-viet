@@ -57,3 +57,22 @@ test('migrateZeroRows: 0 dòng chuyển thành ẩn danh sách, số dòng về 
   assert.equal(migrateZeroRows(s), false);
   assert.equal(widgetSize({ rows: 0 }, 'desktop').rows, 1);
 });
+
+test('màu riêng từng phần tử: theo chuỗi màu chung, đổi riêng không ảnh hưởng màu khác', () => {
+  const base = resolveColors(WIDGET_TOKENS, undefined, 'light');
+  assert.equal(base.wxTemp, base.headText);
+  assert.equal(base.textEvent, base.text);
+  // Đổi chữ phần đầu: thứ, ngày, nhiệt độ (qua chữ thời tiết) đổi theo.
+  const a = resolveColors(WIDGET_TOKENS, { light: { headText: '#112233ff' } }, 'light');
+  assert.equal(a.wd, '#112233ff');
+  assert.equal(a.wxTemp, '#112233ff');
+  assert.equal(a.lunar, base.lunar);
+  // Đổi riêng nhiệt độ: chữ thời tiết khác giữ nguyên.
+  const b = resolveColors(WIDGET_TOKENS, { light: { headText: '#112233ff', wxTemp: '#ff000080' } }, 'light');
+  assert.equal(b.wxTemp, '#ff000080');
+  assert.equal(b.wxLabel, '#112233ff');
+  // Chữ tối thiểu 30%.
+  const c = resolveColors(WIDGET_TOKENS, { light: { textHol: '#00ff0000' } }, 'light');
+  assert.equal(c.textHol, '#00ff004d');
+  assert.equal(c.textNote, base.textNote);
+});
