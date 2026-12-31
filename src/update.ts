@@ -1,4 +1,5 @@
 // Kiểm tra phiên bản mới nhất trên GitHub Releases.
+import { registerPlugin } from '@capacitor/core';
 import { desktop, platformName, type ReleaseInfo } from './platform.ts';
 
 export const RELEASES_PAGE = 'https://github.com/ngthhung-dev/lich-viet/releases/latest';
@@ -40,4 +41,24 @@ export async function fetchLatest(): Promise<UpdateInfo> {
     installer: null,
     asset: a ? { name: a.name, url: a.browser_download_url, size: a.size } : null,
   };
+}
+
+interface AppUpdatePlugin {
+  install(o: { url: string; size: number; classic?: boolean }): Promise<void>;
+  addListener(ev: 'progress', cb: (e: { progress: number }) => void): Promise<{ remove(): Promise<void> }>;
+}
+const AppUpdate = registerPlugin<AppUpdatePlugin>('AppUpdate');
+
+/**
+ * Tải bộ cài và cài luôn (Windows: cài im lặng rồi mở lại app; Android: cài đè APK).
+ * classic: Android dùng trình cài đặt quen thuộc của máy, khi cách cài trong app bị máy từ chối.
+ */
+export async function installUpdate(asset: { url: string; size: number }, onProgress: (p: number) => void, classic = false): Promise<void> {
+  if (desktop) {
+    const off = desktop.onUpdateProgress(onProgress);
+    try { await desktop.installUpdate(asset.url); } finally { off(); }
+    return;
+  }
+  const l = await AppUpdate.addListener('progress', (e) => onProgress(e.progress));
+  try { await AppUpdate.install({ url: asset.url, size: asset.size, classic }); } finally { l.remove().catch(() => {}); }
 }

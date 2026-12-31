@@ -17,7 +17,7 @@ import {
 import { loadData, saveData, Scheduler, desktop, platformName, isNative, ensureNotifyPermission, type WidgetPrefs } from './platform.ts';
 import { App } from '@capacitor/app';
 import { renderHelp, renderAbout, APP_NAME, APP_AUTHOR, APP_COPYRIGHT } from './info.ts';
-import { fetchLatest, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
+import { fetchLatest, installUpdate, compareVersions, RELEASES_PAGE, type UpdateInfo } from './update.ts';
 import { quoteOfDay } from './content/quotes.ts';
 import { timeInput, closePop } from './timepicker.ts';
 import { dateInput, closeDatePop } from './datepicker.ts';
@@ -1928,34 +1928,42 @@ function openUpdateDialog(info: UpdateInfo) {
   const actions: (HTMLElement | null)[] = [];
   const later = h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Để sau');
   let main: HTMLButtonElement;
-  if (desktop && info.asset) {
-    const label = `Tải và cài đặt${sizeMb}`;
+  const selfInstall = !!info.asset && (!!desktop || platformName === 'android');
+  if (selfInstall) {
+    const label = `Cập nhật ngay${sizeMb}`;
+    let classic = false;
     main = h('button', { class: 'btn', onclick: async () => {
       main.disabled = true; later.disabled = true;
       main.textContent = 'Đang tải…';
       bar.style.display = 'block'; status.style.display = 'block';
-      status.textContent = 'Đang tải bộ cài…';
-      const off = desktop!.onUpdateProgress((p) => {
-        const pct = Math.round(p * 100);
-        (bar.firstChild as HTMLElement).style.width = `${pct}%`;
-        status.textContent = `Đang tải bộ cài… ${pct}%`;
-        main.textContent = pct >= 100 ? 'Đang cài…' : `Đang tải ${pct}%`;
-      });
+      status.textContent = 'Đang tải bản mới…';
       try {
         await persistNow();
-        await desktop!.installUpdate(info.asset!.url);
-        main.textContent = 'Đang cài…';
-        status.textContent = 'Đã tải xong. App sẽ tự đóng, cài bản mới và mở lại sau ít giây…';
+        await installUpdate(info.asset!, (p) => {
+          const pct = Math.round(p * 100);
+          (bar.firstChild as HTMLElement).style.width = `${pct}%`;
+          status.textContent = pct >= 100 ? 'Đã tải xong, đang cài bản mới…' : `Đang tải bản mới… ${pct}%`;
+          main.textContent = pct >= 100 ? 'Đang cài…' : `Đang tải ${pct}%`;
+        }, classic);
+        if (desktop) {
+          main.textContent = 'Đang cài…';
+          status.textContent = 'Đã tải xong. App sẽ tự đóng, cài bản mới và mở lại sau ít giây…';
+        } else {
+          // Đã mở trình cài đặt của máy: cho bấm lại nếu lỡ đóng.
+          status.textContent = 'Bấm "Cập nhật" trong cửa sổ cài đặt của máy.';
+          main.disabled = false; later.disabled = false;
+          main.textContent = 'Cài lại';
+        }
       } catch (err) {
-        status.textContent = 'Lỗi: ' + (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
+        const code = (err as { code?: string })?.code;
+        if (code === 'CANCELLED') classic = true;
+        status.textContent = code === 'PERMISSION'
+          ? 'Hãy bật "Cho phép từ nguồn này" cho Lịch Việt (chỉ cần một lần), rồi bấm Cập nhật lại.'
+          : (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err)) + '.';
         main.disabled = false; later.disabled = false;
-        main.textContent = label;
-      } finally {
-        off();
+        main.textContent = code === 'CANCELLED' ? 'Cài lại' : label;
       }
     } }, label);
-  } else if (platformName === 'android' && info.asset) {
-    main = h('button', { class: 'btn', onclick: () => { openExternal(info.asset!.url); dlg.close(); } }, `Tải bản mới (APK)${sizeMb}`);
   } else {
     main = h('button', { class: 'btn', onclick: () => { openExternal(info.page || RELEASES_PAGE); dlg.close(); } }, 'Mở trang tải');
   }
@@ -1966,7 +1974,7 @@ function openUpdateDialog(info: UpdateInfo) {
       h('p', null, `Bạn đang dùng bản ${appVersion}. Bản mới nhất là `, h('b', null, info.version),
         date ? `, phát hành ngày ${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}.` : '.'),
       info.notes ? h('div', { class: 'release-notes' }, info.notes.slice(0, 1500)) : null,
-      platformName === 'android' ? h('p', { class: 'muted' }, 'Sau khi tải xong, mở file APK để cài đè lên bản cũ. Dữ liệu được giữ nguyên.') : null,
+      platformName === 'android' ? h('p', { class: 'muted' }, 'App tự tải và cài đè bản mới. Lần đầu máy sẽ hỏi quyền cài ứng dụng cho Lịch Việt. Dữ liệu được giữ nguyên.') : null,
       platformName === 'ios' ? h('p', { class: 'muted' }, 'Tải file .ipa trên trang GitHub rồi cài lại bằng Sideloadly. Dữ liệu được giữ nguyên.') : null,
       desktop ? h('p', { class: 'muted' }, 'App sẽ tự đóng, cài bản mới và mở lại. Dữ liệu được giữ nguyên.') : null,
       bar, status,
